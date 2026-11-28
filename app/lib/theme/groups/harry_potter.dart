@@ -10,7 +10,8 @@ import '../scene_art.dart';
 // animal of each house (lion, serpent, raven, badger), so stored choices still resolve if
 // the names change. The house colour is the accent,
 // the metal is the trim; as text the dark palettes take the metal, which reads on the
-// night page, and the light ones a deep shade of the house colour.
+// night page, and the light ones a deep shade of the house colour. Behind the scene of each
+// house is the shield of its animal (lib/theme/hogwarts_crests.dart).
 
 /// Gryffindor, the lion: scarlet and gold, by night.
 const lionNightPalette = PaletteSpec(
@@ -18,7 +19,7 @@ const lionNightPalette = PaletteSpec(
   background: Color(0xFF1A0E0E), surface: Color(0xFF261515), surfaceHigh: Color(0xFF311C1B), ink: Color(0xFFF4E8D4), muted: Color(0xFFC4AE98),
   outline: Color(0xFF5A3A30), cardBorder: Color(0xFF452B26), chip: Color(0xFF2C1918),
   accent: Color(0xFFC0392B), onAccent: Color(0xFFFFF4E0), accentText: Color(0xFFF0C766), heading: Color(0xFFF0C766),
-  sceneGlow: 0.5, look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.greatHall), trim: Color(0xFFD4A537),
+  sceneGlow: 0.5, look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.lionCrest), trim: Color(0xFFD4A537),
 );
 
 /// Gryffindor, the lion: scarlet and gold, on parchment.
@@ -27,7 +28,7 @@ const lionDayPalette = PaletteSpec(
   background: Color(0xFFFBF3E6), surface: Color(0xFFFFFBF4), surfaceHigh: Color(0xFFF3E4CF), ink: Color(0xFF2B1210), muted: Color(0xFF6B4A40),
   outline: Color(0xFFD8C2A6), cardBorder: Color(0xFFEADBC4), chip: Color(0xFFF5E6D0),
   accent: Color(0xFF9E1B22), onAccent: Color(0xFFFFF3DC), accentText: Color(0xFF8C1A1F), heading: Color(0xFF7A1418),
-  look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.greatHall), trim: Color(0xFFC99A2E),
+  look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.lionCrest), trim: Color(0xFFC99A2E),
 );
 
 /// Slytherin, the serpent: emerald and silver, by night.
@@ -36,7 +37,7 @@ const serpentNightPalette = PaletteSpec(
   background: Color(0xFF0A1511), surface: Color(0xFF12201A), surfaceHigh: Color(0xFF1A2B23), ink: Color(0xFFE6EEE9), muted: Color(0xFFA4B5AB),
   outline: Color(0xFF2F4A3C), cardBorder: Color(0xFF243A2F), chip: Color(0xFF15251E),
   accent: Color(0xFF34A065), onAccent: Color(0xFF04140C), accentText: Color(0xFFC9D3D8), heading: Color(0xFFC9D3D8),
-  sceneGlow: 0.6, look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.greatHall), trim: Color(0xFFB8C2C8),
+  sceneGlow: 0.6, look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.serpentCrest), trim: Color(0xFFB8C2C8),
 );
 
 /// Slytherin, the serpent: emerald and silver, on a pale green-grey.
@@ -45,7 +46,7 @@ const serpentDayPalette = PaletteSpec(
   background: Color(0xFFF2F5F0), surface: Color(0xFFFBFDFA), surfaceHigh: Color(0xFFE3EBE4), ink: Color(0xFF0F241A), muted: Color(0xFF4E6357),
   outline: Color(0xFFB9C7BD), cardBorder: Color(0xFFD9E2DB), chip: Color(0xFFE6EEE8),
   accent: Color(0xFF1A5E3A), onAccent: Color(0xFFF1F5F2), accentText: Color(0xFF16512F), heading: Color(0xFF124A2C),
-  look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.greatHall), trim: Color(0xFF8A949A),
+  look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.serpentCrest), trim: Color(0xFF8A949A),
 );
 
 /// Ravenclaw, the raven: sapphire and bronze, by night.
@@ -54,7 +55,7 @@ const ravenNightPalette = PaletteSpec(
   background: Color(0xFF0B1020), surface: Color(0xFF141B30), surfaceHigh: Color(0xFF1C2540), ink: Color(0xFFE6EAF4), muted: Color(0xFFA3ADC6),
   outline: Color(0xFF2E3A5C), cardBorder: Color(0xFF242F4C), chip: Color(0xFF172038),
   accent: Color(0xFF5A82D4), onAccent: Color(0xFF050B1A), accentText: Color(0xFFD9A066), heading: Color(0xFFD9A066),
-  sceneGlow: 0.5, look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.greatHall), trim: Color(0xFFCD8A4E),
+  sceneGlow: 0.5, look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.ravenCrest), trim: Color(0xFFCD8A4E),
 );
 
 /// Ravenclaw, the raven: sapphire and bronze, on a cool white.
@@ -63,7 +64,7 @@ const ravenDayPalette = PaletteSpec(
   background: Color(0xFFF1F4FA), surface: Color(0xFFFCFDFF), surfaceHigh: Color(0xFFE1E7F2), ink: Color(0xFF0E1A33), muted: Color(0xFF4E5B75),
   outline: Color(0xFFBCC6D8), cardBorder: Color(0xFFDCE2EE), chip: Color(0xFFE5EBF5),
   accent: Color(0xFF1E3F7A), onAccent: Color(0xFFF2F5FB), accentText: Color(0xFF1E3F7A), heading: Color(0xFF1A356A),
-  look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.greatHall), trim: Color(0xFFA8703A),
+  look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.ravenCrest), trim: Color(0xFFA8703A),
 );
 
 /// Hufflepuff, the badger: honey yellow and black, by night. The page is the black; the trim is a pale
@@ -73,7 +74,7 @@ const badgerNightPalette = PaletteSpec(
   background: Color(0xFF12100B), surface: Color(0xFF1D1A12), surfaceHigh: Color(0xFF27231A), ink: Color(0xFFF4EEDC), muted: Color(0xFFB5AC94),
   outline: Color(0xFF453D2A), cardBorder: Color(0xFF332D1F), chip: Color(0xFF221E15),
   accent: Color(0xFFEDB82F), onAccent: Color(0xFF14110A), accentText: Color(0xFFF2C653), heading: Color(0xFFF2C653),
-  sceneGlow: 0.4, look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.greatHall), trim: Color(0xFFE8D29A),
+  sceneGlow: 0.4, look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.badgerCrest), trim: Color(0xFFE8D29A),
 );
 
 /// Hufflepuff, the badger: honey yellow and black, on a warm cream.
@@ -82,7 +83,7 @@ const badgerDayPalette = PaletteSpec(
   background: Color(0xFFFCF7E6), surface: Color(0xFFFFFDF5), surfaceHigh: Color(0xFFF4EACB), ink: Color(0xFF1E1A12), muted: Color(0xFF5E5440),
   outline: Color(0xFFD9CCA2), cardBorder: Color(0xFFEDE3C4), chip: Color(0xFFF6EBC6),
   accent: Color(0xFFE0A526), onAccent: Color(0xFF1E1A12), accentText: Color(0xFF7A5300), heading: Color(0xFF1E1A12),
-  look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.greatHall), trim: Color(0xFF2A241A),
+  look: arcaneLook, group: PaletteGroup.harryPotter, art: HogwartsArt(HogwartsScene.badgerCrest), trim: Color(0xFF2A241A),
 );
 
 // More of Harry Potter, in the same arcane look and folder as the houses: the castle, the

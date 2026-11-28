@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'arcane.dart' show paintSpark;
 import 'argus_theme.dart';
+import 'hogwarts_crests.dart';
 
 // The drawing of a palette over the home scene and as the "theme" background of a chat
 // ([SceneArtwork], lib/theme/palette_look.dart), and the Harry Potter drawings
@@ -39,11 +40,13 @@ void paintSceneArtFront(
   spec.art?.paintFront(canvas, size, spec, dark: dark, horizon: horizon, strength: strength);
 }
 
-/// The scenes of the Harry Potter palettes.
-enum HogwartsScene { greatHall, castle, forest, patronus, phoenix }
+/// The scenes of the Harry Potter palettes. The houses have the Great Hall with the shield
+/// of their house ([HouseAnimal]); the Great Hall alone stays for the imported themes
+/// (docs/themes.md).
+enum HogwartsScene { greatHall, castle, forest, patronus, phoenix, lionCrest, serpentCrest, ravenCrest, badgerCrest }
 
-/// The drawings of the Harry Potter palettes: the houses the Great Hall's floating candles
-/// under the stars, Hogwarts the castle, the Forest its pines and fireflies, the Patronus
+/// The drawings of the Harry Potter palettes: the houses the shield of the house behind the
+/// Great Hall's floating candles under the stars, Hogwarts the castle, the Forest its pines and fireflies, the Patronus
 /// silver wisps, the Phoenix a fan of feathers and embers.
 class HogwartsArt extends SceneArtwork {
   const HogwartsArt(this.scene);
@@ -72,6 +75,13 @@ class HogwartsArt extends SceneArtwork {
         _wisps(canvas, size, spec, dark, light, strength);
       case HogwartsScene.phoenix:
         _feathers(canvas, size, spec, dark, light, strength);
+      case HogwartsScene.lionCrest:
+      case HogwartsScene.serpentCrest:
+      case HogwartsScene.ravenCrest:
+      case HogwartsScene.badgerCrest:
+        paintStars(canvas, size, spec, dark, strength, seed: 11);
+        paintHouseCrest(canvas, size, spec, houseOf(scene)!, dark: dark, strength: strength);
+        _candles(canvas, size, spec, dark, strength);
     }
   }
 
@@ -105,9 +115,22 @@ class HogwartsArt extends SceneArtwork {
         paintMotes(canvas, size, spec.accent, dark, strength, count: 16, seed: 17, glow: true);
         paintMotes(canvas, size, spec.trim, dark, strength, count: 10, seed: 19, glow: false);
       case HogwartsScene.greatHall:
+      case HogwartsScene.lionCrest:
+      case HogwartsScene.serpentCrest:
+      case HogwartsScene.ravenCrest:
+      case HogwartsScene.badgerCrest:
         return;
     }
   }
+
+  /// The animal of the shield of a house's [scene], or null for another scene.
+  static HouseAnimal? houseOf(HogwartsScene scene) => switch (scene) {
+        HogwartsScene.lionCrest => HouseAnimal.lion,
+        HogwartsScene.serpentCrest => HouseAnimal.serpent,
+        HogwartsScene.ravenCrest => HouseAnimal.raven,
+        HogwartsScene.badgerCrest => HouseAnimal.badger,
+        _ => null,
+      };
 }
 
 /// The whole art as the background of a chat ("theme"): the sky settling into the page,

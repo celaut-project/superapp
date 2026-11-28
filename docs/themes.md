@@ -160,7 +160,7 @@ colours of the palette. The art id is `<group>.<scene>`:
 | Group | Art ids |
 |---|---|
 | — | `none` |
-| Harry Potter | `harryPotter.greatHall`, `harryPotter.castle`, `harryPotter.forest`, `harryPotter.patronus`, `harryPotter.phoenix` |
+| Harry Potter | `harryPotter.greatHall`, `harryPotter.castle`, `harryPotter.forest`, `harryPotter.patronus`, `harryPotter.phoenix`, and the Great Hall with the shield of a house: `harryPotter.lionCrest`, `harryPotter.serpentCrest`, `harryPotter.ravenCrest`, `harryPotter.badgerCrest` |
 | Christmas | `christmas.village`, `christmas.snow`, `christmas.gingerbread`, `christmas.tree` |
 | Grand Theft Auto | `gta.vice`, `gta.santos`, `gta.liberty`, `gta.wanted` |
 | Marvel | `marvel.ironMan`, `marvel.spiderMan`, `marvel.hulk`, `marvel.thor` |

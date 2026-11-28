@@ -7,6 +7,8 @@ import 'package:argus_wallet/celaut/chat_backgrounds.dart';
 import 'package:argus_wallet/l10n/l10n.dart';
 import 'package:argus_wallet/theme/arcane.dart' show ArcaneLook;
 import 'package:argus_wallet/theme/argus_theme.dart';
+import 'package:argus_wallet/theme/argus_tones.dart';
+import 'package:argus_wallet/theme/hogwarts_crests.dart';
 import 'package:argus_wallet/theme/scene_art.dart';
 import 'package:argus_wallet/ui/celaut/cards_look.dart';
 import 'package:argus_wallet/ui/celaut/launch_rocket.dart';
@@ -169,7 +171,49 @@ void main() {
         if (p.group == PaletteGroup.standard) expect(p.art, isNull, reason: p.id);
         expect(p.scene.art, p.art);
       }
-      expect({for (final p in houses) (p.art! as HogwartsArt).scene}, HogwartsScene.values.toSet());
+      // The Great Hall alone is for the imported themes: the houses have their shields.
+      expect(
+        {for (final p in houses) (p.art! as HogwartsArt).scene},
+        HogwartsScene.values.toSet()..remove(HogwartsScene.greatHall),
+      );
+    });
+
+    test('each house has the shield of its animal, by night and by day', () {
+      const animals = {'lion': HouseAnimal.lion, 'serpent': HouseAnimal.serpent, 'raven': HouseAnimal.raven,
+        'badger': HouseAnimal.badger};
+      for (final MapEntry(key: id, value: animal) in animals.entries) {
+        for (final when in ['night', 'day']) {
+          final p = paletteById('${id}_$when', fallback: Brightness.dark);
+          expect(HogwartsArt.houseOf((p.art! as HogwartsArt).scene), animal, reason: p.id);
+        }
+      }
+    });
+
+    test('the text of a house reads over its shield and its animal', () {
+      for (final p in houses.where((p) => HogwartsArt.houseOf((p.art! as HogwartsArt).scene) != null)) {
+        final scene = p.scene;
+        final tints = crestTints(scene, p.isDark);
+        final short = <String>[];
+        for (final under in [scene.sky, Color.alphaBlend(scene.haze, scene.sky)]) {
+          final field = Color.alphaBlend(tints.field, under);
+          // A dark page: the silhouette of the animal; a light page has none, only lines.
+          final emblem = Color.alphaBlend(tints.emblem, field);
+          final text = {
+            'ink': p.ink,
+            'muted': p.muted,
+            'accentText': p.accentText,
+            'an incoming amount': p.isDark ? mossBright : moss,
+            'a fault': p.isDark ? rustBright : rust,
+          };
+          for (final MapEntry(key: what, value: fg) in text.entries) {
+            final grounds = {'the shield': field, 'the animal': emblem};
+            for (final MapEntry(key: where, value: bg) in grounds.entries) {
+              if (contrast(fg, bg) < 4.5) short.add('$what on $where (${contrast(fg, bg).toStringAsFixed(2)})');
+            }
+          }
+        }
+        expect(short, isEmpty, reason: p.id);
+      }
     });
 
     for (final p in allPalettes) {
