@@ -13,6 +13,7 @@ import 'package:argus_wallet/ui/celaut/launch_rocket.dart';
 import 'package:argus_wallet/ui/celaut/raise_rocket.dart';
 import 'package:argus_wallet/ui/home/home_scene.dart';
 import 'package:argus_wallet/ui/settings/display_settings_page.dart';
+import 'package:argus_wallet/ui/settings/palette_picker_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,16 +131,10 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('Display: the palettes in two folders, Standard and Harry Potter', (tester) async {
+  testWidgets('Display: a row for each palette, and the picker in folders, Standard and Harry Potter', (tester) async {
     tester.view.physicalSize = const Size(800, 3200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    // The palette cards have a fixed height that the font of the tests overflows.
-    final onError = FlutterError.onError;
-    FlutterError.onError = (d) {
-      if (!d.toString().contains('overflowed')) onError?.call(d);
-    };
-    addTearDown(() => FlutterError.onError = onError);
     await tester.pumpWidget(const MaterialApp(
       localizationsDelegates: [
         AppLocalizations.delegate,
@@ -150,11 +145,22 @@ void main() {
       home: DisplaySettingsPage(),
     ));
     await tester.pumpAndSettle();
-    // One folder of each kind in the dark section and in the light one.
-    expect(find.byKey(const Key('palette-group-standard')), findsNWidgets(2));
-    expect(find.byKey(const Key('palette-group-harryPotter')), findsNWidgets(2));
-    expect(find.text('Standard'), findsNWidgets(2));
-    expect(find.text('Harry Potter'), findsNWidgets(2));
+    // The page shows the palettes in use only, not the cards of all of them.
+    expect(find.byKey(const Key('display-dark-palette')), findsOneWidget);
+    expect(find.byKey(const Key('display-light-palette')), findsOneWidget);
+    expect(find.byType(PaletteTile), findsNothing);
+
+    await tester.tap(find.byKey(const Key('display-dark-palette')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('palette-folder-group:standard')), findsOneWidget);
+    expect(find.byKey(const Key('palette-folder-group:harryPotter')), findsOneWidget);
+    // The folder of the palette in use is open: the standard dark palettes, no house.
+    expect(find.byKey(const Key('palette-watchful')), findsOneWidget);
+    expect(find.byKey(Key('palette-${houses.firstWhere((p) => p.isDark).id}')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('palette-folder-group:harryPotter')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PaletteTile), findsNWidgets(houses.where((p) => p.isDark).length));
   });
 
   group('the art of the scene', () {

@@ -40,4 +40,5 @@ String paletteGroupLabel(AppLocalizations l, PaletteGroup group) => switch (grou
       PaletteGroup.gta => l.displayPaletteGroupGta,
       PaletteGroup.marvel => l.displayPaletteGroupMarvel,
       PaletteGroup.cyberpunk => l.displayPaletteGroupCyberpunk,
+      PaletteGroup.imported => l.displayPaletteGroupImported,
     };

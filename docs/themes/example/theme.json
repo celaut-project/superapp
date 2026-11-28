@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "id": "dusk",
+  "name": "Dusk",
+  "names": { "es": "Crepúsculo" },
+  "author": "Celaut",
+  "version": "1.0.0",
+  "description": "An example theme of docs/themes.md: plum and amber, a night sky and a saucer.",
+  "palettes": [
+    {
+      "id": "night",
+      "brightness": "dark",
+      "name": "Dusk Night",
+      "names": { "es": "Crepúsculo noche" },
+      "hint": "Plum, amber accent",
+      "hints": { "es": "Ciruela, acento ámbar" },
+      "colors": {
+        "background": "#14101C",
+        "surface": "#1E1829",
+        "surfaceHigh": "#282036",
+        "ink": "#F1EAF5",
+        "muted": "#ADA2BC",
+        "outline": "#3A3049",
+        "cardBorder": "#2E2640",
+        "chip": "#221B2E",
+        "accent": "#F0A35E",
+        "onAccent": "#1F1206",
+        "accentText": "#F5B57A",
+        "heading": "#F5B57A",
+        "trim": "#8FB7E0"
+      },
+      "sceneGlow": 0.6,
+      "look": "rounded",
+      "art": "none",
+      "images": {
+        "scene": { "image": "images/sky.jpg", "opacity": 0.8, "align": "top" },
+        "rocket": { "image": "images/ufo.webp", "motion": "hover" },
+        "trail": { "image": "images/spark.png", "size": 10 },
+        "burst": { "image": "images/burst.gif", "size": 72 },
+        "frame": { "image": "images/frame.png", "slice": 40, "border": 20 }
+      }
+    },
+    {
+      "id": "day",
+      "brightness": "light",
+      "name": "Dusk Day",
+      "names": { "es": "Crepúsculo día" },
+      "hint": "Pale lilac, burnt amber",
+      "hints": { "es": "Lila pálido, ámbar tostado" },
+      "colors": {
+        "background": "#F7F3F8",
+        "surface": "#FFFFFF",
+        "surfaceHigh": "#ECE5EF",
+        "ink": "#1C1622",
+        "muted": "#5E5468",
+        "outline": "#D3C9D8",
+        "cardBorder": "#E6DFEA",
+        "chip": "#EFE8F2",
+        "accent": "#A4511A",
+        "onAccent": "#FFF8F2",
+        "accentText": "#934815",
+        "heading": "#3D2A55",
+        "trim": "#5C7FA8"
+      },
+      "look": "cyberpunk",
+      "art": "cyberpunk.bladeRain"
+    }
+  ]
+}

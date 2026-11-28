@@ -17,7 +17,8 @@ enum LaunchStep { askingNodes, readingService, starting }
 /// rocket stands still and the card goes at once.
 ///
 /// It is drawn with a few paths ([RocketPainter]): no image, no blur, no shader, so it
-/// adds almost nothing to the raster work of a frame (`docs/performance.md`).
+/// adds almost nothing to the raster work of a frame (`docs/performance.md`). A palette of an
+/// imported theme can draw an image in its place ([PaletteLook.paintRocket], docs/themes.md).
 class LaunchRocket {
   LaunchRocket._(this._navigator, this._route, this._stage, this.step);
 
@@ -293,14 +294,26 @@ class RocketPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final phase = still ? 0.0 : hover.value * 2 * pi;
-    final up = Curves.easeIn.transform(lift.value) * h;
-    final dy = sin(phase) * 3 - up;
+    // A rocket of an imported theme can stand in its place, and fade out at the lift-off.
+    final moves = look?.rocketMoves ?? true;
+    final up = moves ? Curves.easeIn.transform(lift.value) * h : 0.0;
+    final dy = moves ? sin(phase) * 3 - up : 0.0;
     canvas.save();
     canvas.translate(w / 2, h * 0.42 + dy);
 
     // The flame flickers: longer and shorter.
     final flicker = still ? 1.0 : 0.75 + 0.25 * sin(phase * 3).abs();
-    paintRocketShape(canvas, body: body, window: window, flame: flame, flicker: flicker, trim: trim, look: look);
+    paintRocketShape(
+      canvas,
+      body: body,
+      window: window,
+      flame: flame,
+      flicker: flicker,
+      trim: trim,
+      look: look,
+      animate: !still,
+      opacity: moves ? 1 : 1 - lift.value,
+    );
     canvas.restore();
 
     final themed = look;
@@ -342,7 +355,9 @@ class RocketPainter extends CustomPainter {
 /// draws no flame. The launch rocket and the raised rocket of an import draw the same shape.
 ///
 /// With a [trim] (a palette with a look) the fins and the flame's core are in it, and the
-/// [look] adds its details over the hull ([PaletteLook.paintRocketDetails]).
+/// [look] adds its details over the hull ([PaletteLook.paintRocketDetails]). A [look] can
+/// also draw a rocket of its own ([PaletteLook.paintRocket]): an imported theme's image,
+/// still or, with [animate], at the frame of the moment.
 void paintRocketShape(
   Canvas canvas, {
   required Color body,
@@ -351,7 +366,10 @@ void paintRocketShape(
   double? flicker,
   Color? trim,
   PaletteLook? look,
+  bool animate = false,
+  double opacity = 1,
 }) {
+  if (look != null && look.paintRocket(canvas, flicker: flicker, animate: animate, opacity: opacity)) return;
   if (flicker != null) {
     final flamePath = Path()
       ..moveTo(-9, 30)

@@ -718,18 +718,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displayAppearance => 'Appearance';
 
   @override
-  String get displayFollowSystem => 'Follow system';
+  String get displayModeSystem => 'System';
 
   @override
-  String get displayAlwaysDark => 'Always dark';
+  String get displayModeDark => 'Dark';
 
   @override
-  String get displayAlwaysLight => 'Always light';
+  String get displayModeLight => 'Light';
 
   @override
-  String displaySystemPalettes(String dark, String light) {
-    return 'Dark → $dark, light → $light';
+  String get displayPaletteGroupImported => 'Imported';
+
+  @override
+  String get themeImportAction => 'Import a theme';
+
+  @override
+  String get themeImportSubtitle => 'A .zip file with a theme.json';
+
+  @override
+  String themeImported(String name) {
+    return 'Imported the theme \"$name\"';
   }
+
+  @override
+  String themeUpdated(String name) {
+    return 'Updated the theme \"$name\"';
+  }
+
+  @override
+  String get themeImportFailed => 'Could not import the theme';
+
+  @override
+  String get themeImportErrorUnreadable =>
+      'The app cannot read this file as a theme. Use a .zip with a theme.json, or a theme.json.';
+
+  @override
+  String get themeImportErrorTooLarge =>
+      'The file is too large. A theme is 8 MB or less, its theme.json 64 KB or less, and each image 2 MB or less.';
+
+  @override
+  String get themeImportErrorNoManifest => 'The .zip has no theme.json.';
+
+  @override
+  String themeImportErrorNewerFormat(String format) {
+    return 'This theme is for a newer version of the app (format $format). Update the app.';
+  }
+
+  @override
+  String get themeImportErrorInvalid => 'The theme.json is not correct.';
+
+  @override
+  String get themeImportErrorContrast =>
+      'Some colours of the theme do not have sufficient contrast to read.';
+
+  @override
+  String themeImportErrorFull(int max) {
+    return 'You have $max imported themes. Remove one, then import again.';
+  }
+
+  @override
+  String get themeImportDetails => 'For the author of the theme:';
+
+  @override
+  String get themeRemove => 'Remove the theme';
+
+  @override
+  String themeRemoveQuestion(String name) {
+    return 'Remove the theme \"$name\"? Its palettes go out of the app. A palette of it that is in use changes to the default.';
+  }
+
+  @override
+  String themeByAuthor(String author) {
+    return 'By $author';
+  }
+
+  @override
+  String themeVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get palettePickerEmpty => 'This theme has no palette of this kind.';
 
   @override
   String get displayDarkPalette => 'Dark palette';

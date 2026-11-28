@@ -1304,29 +1304,137 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get displayAppearance;
 
-  /// No description provided for @displayFollowSystem.
+  /// No description provided for @displayModeSystem.
   ///
   /// In en, this message translates to:
-  /// **'Follow system'**
-  String get displayFollowSystem;
+  /// **'System'**
+  String get displayModeSystem;
 
-  /// No description provided for @displayAlwaysDark.
+  /// No description provided for @displayModeDark.
   ///
   /// In en, this message translates to:
-  /// **'Always dark'**
-  String get displayAlwaysDark;
+  /// **'Dark'**
+  String get displayModeDark;
 
-  /// No description provided for @displayAlwaysLight.
+  /// No description provided for @displayModeLight.
   ///
   /// In en, this message translates to:
-  /// **'Always light'**
-  String get displayAlwaysLight;
+  /// **'Light'**
+  String get displayModeLight;
 
-  /// No description provided for @displaySystemPalettes.
+  /// No description provided for @displayPaletteGroupImported.
   ///
   /// In en, this message translates to:
-  /// **'Dark → {dark}, light → {light}'**
-  String displaySystemPalettes(String dark, String light);
+  /// **'Imported'**
+  String get displayPaletteGroupImported;
+
+  /// No description provided for @themeImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a theme'**
+  String get themeImportAction;
+
+  /// No description provided for @themeImportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A .zip file with a theme.json'**
+  String get themeImportSubtitle;
+
+  /// No description provided for @themeImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported the theme \"{name}\"'**
+  String themeImported(String name);
+
+  /// No description provided for @themeUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated the theme \"{name}\"'**
+  String themeUpdated(String name);
+
+  /// No description provided for @themeImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import the theme'**
+  String get themeImportFailed;
+
+  /// No description provided for @themeImportErrorUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The app cannot read this file as a theme. Use a .zip with a theme.json, or a theme.json.'**
+  String get themeImportErrorUnreadable;
+
+  /// No description provided for @themeImportErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is too large. A theme is 8 MB or less, its theme.json 64 KB or less, and each image 2 MB or less.'**
+  String get themeImportErrorTooLarge;
+
+  /// No description provided for @themeImportErrorNoManifest.
+  ///
+  /// In en, this message translates to:
+  /// **'The .zip has no theme.json.'**
+  String get themeImportErrorNoManifest;
+
+  /// No description provided for @themeImportErrorNewerFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'This theme is for a newer version of the app (format {format}). Update the app.'**
+  String themeImportErrorNewerFormat(String format);
+
+  /// No description provided for @themeImportErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The theme.json is not correct.'**
+  String get themeImportErrorInvalid;
+
+  /// No description provided for @themeImportErrorContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'Some colours of the theme do not have sufficient contrast to read.'**
+  String get themeImportErrorContrast;
+
+  /// No description provided for @themeImportErrorFull.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {max} imported themes. Remove one, then import again.'**
+  String themeImportErrorFull(int max);
+
+  /// No description provided for @themeImportDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'For the author of the theme:'**
+  String get themeImportDetails;
+
+  /// No description provided for @themeRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the theme'**
+  String get themeRemove;
+
+  /// No description provided for @themeRemoveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the theme \"{name}\"? Its palettes go out of the app. A palette of it that is in use changes to the default.'**
+  String themeRemoveQuestion(String name);
+
+  /// No description provided for @themeByAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'By {author}'**
+  String themeByAuthor(String author);
+
+  /// No description provided for @themeVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String themeVersion(String version);
+
+  /// No description provided for @palettePickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This theme has no palette of this kind.'**
+  String get palettePickerEmpty;
 
   /// No description provided for @displayDarkPalette.
   ///

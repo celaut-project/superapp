@@ -10,6 +10,7 @@ import '../../services/token_pricer.dart';
 import '../../services/token_pricing.dart';
 import '../../theme/argus_theme.dart';
 import '../../theme/theme_controller.dart';
+import 'palette_picker_page.dart';
 import 'settings_shared.dart';
 
 class DisplaySettingsPage extends StatelessWidget {
@@ -37,45 +38,62 @@ class DisplaySettingsPage extends StatelessWidget {
             title: context.l10n.displayAppearance,
             scope: context.l10n.settingsScopeAppWide,
             children: [
-              for (final m in ArgusThemeMode.values)
-                SettingsRow(
-                  icon: switch (m) {
-                    ArgusThemeMode.system => Icons.brightness_auto_outlined,
-                    ArgusThemeMode.dark => Icons.dark_mode_outlined,
-                    ArgusThemeMode.light => Icons.light_mode_outlined,
-                  },
-                  title: switch (m) {
-                    ArgusThemeMode.system => context.l10n.displayFollowSystem,
-                    ArgusThemeMode.dark => context.l10n.displayAlwaysDark,
-                    ArgusThemeMode.light => context.l10n.displayAlwaysLight,
-                  },
-                  subtitle: switch (m) {
-                    ArgusThemeMode.system =>
-                      context.l10n.displaySystemPalettes(themeController.darkPalette.name, themeController.lightPalette.name),
-                    ArgusThemeMode.dark => themeController.darkPalette.name,
-                    ArgusThemeMode.light => themeController.lightPalette.name,
-                  },
-                  trailing: _radio(themeController.mode == m),
-                  onTap: () => themeController.setMode(m),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<ArgusThemeMode>(
+                    key: const Key('display-theme-mode'),
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final m in ArgusThemeMode.values)
+                        ButtonSegment(
+                          value: m,
+                          icon: Icon(switch (m) {
+                            ArgusThemeMode.system => Icons.brightness_auto_outlined,
+                            ArgusThemeMode.dark => Icons.dark_mode_outlined,
+                            ArgusThemeMode.light => Icons.light_mode_outlined,
+                          }),
+                          label: Text(switch (m) {
+                            ArgusThemeMode.system => context.l10n.displayModeSystem,
+                            ArgusThemeMode.dark => context.l10n.displayModeDark,
+                            ArgusThemeMode.light => context.l10n.displayModeLight,
+                          }),
+                        ),
+                    ],
+                    selected: {themeController.mode},
+                    onSelectionChanged: (v) => themeController.setMode(v.single),
+                  ),
                 ),
+              ),
+              for (final dark in const [true, false])
+                SettingsRow(
+                  key: Key(dark ? 'display-dark-palette' : 'display-light-palette'),
+                  icon: dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                  title: dark ? context.l10n.displayDarkPalette : context.l10n.displayLightPalette,
+                  subtitle: (dark ? themeController.darkPalette : themeController.lightPalette).name,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PaletteSwatch(palette: dark ? themeController.darkPalette : themeController.lightPalette),
+                      const SizedBox(width: 6),
+                      Icon(Icons.chevron_right, size: 18, color: ArgusColors.of(context).muted),
+                    ],
+                  ),
+                  onTap: () => Navigator.push(
+                    context,
+                    fadeRoute(PalettePickerPage(brightness: dark ? Brightness.dark : Brightness.light)),
+                  ),
+                ),
+              SettingsRow(
+                key: const Key('display-import-theme'),
+                icon: Icons.upload_file_outlined,
+                title: context.l10n.themeImportAction,
+                subtitle: context.l10n.themeImportSubtitle,
+                onTap: () => importThemeFile(context),
+              ),
             ],
           ),
-          SectionLabel(context.l10n.displayDarkPalette, scope: context.l10n.settingsScopeAppWide),
-          const SizedBox(height: 10),
-          _PaletteGroups(
-            palettes: allPalettes.where((p) => p.isDark).toList(),
-            selected: themeController.darkPalette,
-            onPick: themeController.setDarkPalette,
-          ),
-          const SizedBox(height: 24),
-          SectionLabel(context.l10n.displayLightPalette, scope: context.l10n.settingsScopeAppWide),
-          const SizedBox(height: 10),
-          _PaletteGroups(
-            palettes: allPalettes.where((p) => !p.isDark).toList(),
-            selected: themeController.lightPalette,
-            onPick: themeController.setLightPalette,
-          ),
-          const SizedBox(height: 24),
           // A Mac (issue #154) and the computer of the Linux app (issue #153) have no motion
           // sensors: no motion cues.
           if (defaultTargetPlatform != TargetPlatform.macOS && !isLinuxApp) ...[
@@ -145,133 +163,6 @@ class DisplaySettingsPage extends StatelessWidget {
           ),
           SettingsNote(priceSourceBlurb),
         ],
-      ),
-    );
-  }
-}
-
-/// The palettes of one brightness by folder ([PaletteGroup]): the standard ones first, then
-/// the groups, each folder under its name and in a row of its own. An empty folder is left
-/// out.
-class _PaletteGroups extends StatelessWidget {
-  const _PaletteGroups({required this.palettes, required this.selected, required this.onPick});
-  final List<PaletteSpec> palettes;
-  final PaletteSpec selected;
-  final ValueChanged<PaletteSpec> onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = ArgusColors.of(context).muted;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final group in PaletteGroup.values)
-          if (palettes.any((p) => p.group == group)) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 8),
-              child: Row(
-                key: Key('palette-group-${group.name}'),
-                children: [
-                  Icon(
-                    group == selected.group ? Icons.folder_open_outlined : Icons.folder_outlined,
-                    size: 18,
-                    color: muted,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    paletteGroupLabel(context.l10n, group),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: muted),
-                  ),
-                ],
-              ),
-            ),
-            _PaletteRow(
-              palettes: palettes.where((p) => p.group == group).toList(),
-              selected: selected,
-              onPick: onPick,
-            ),
-            const SizedBox(height: 10),
-          ],
-      ],
-    );
-  }
-}
-
-/// Swatch cards for one brightness: background, surface, ink and accent.
-class _PaletteRow extends StatelessWidget {
-  const _PaletteRow({required this.palettes, required this.selected, required this.onPick});
-  final List<PaletteSpec> palettes;
-  final PaletteSpec selected;
-  final ValueChanged<PaletteSpec> onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    // Room for a name and a hint of two lines each (the Harry Potter palettes have long
-    // names, and name their saga in the hint).
-    return SizedBox(
-      height: 162,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: palettes.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, i) {
-          final p = palettes[i];
-          final on = p.id == selected.id;
-          // A palette with a look shows it: its outline, and its trim as the second swatch.
-          final side = BorderSide(color: on ? (p.hasLook ? p.trim : p.accent) : p.cardBorder, width: on ? 2 : 1);
-          return InkWell(
-            onTap: () => onPick(p),
-            customBorder: panelShapeFor(p, 16),
-            child: Container(
-              width: 150,
-              padding: const EdgeInsets.all(12),
-              decoration: ShapeDecoration(color: p.background, shape: panelShapeFor(p, 16, side: side)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    height: 36,
-                    decoration: ShapeDecoration(
-                      color: p.surface,
-                      shape: panelShapeFor(p, 10, side: BorderSide(color: p.hasLook ? p.trim : p.cardBorder)),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '1,277.94',
-                      style: TextStyle(fontFamily: headingFont, fontWeight: FontWeight.w700, fontSize: 16, color: p.ink),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Container(width: 22, height: 22, decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(6))),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: p.hasLook ? p.trim : p.muted,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                      const Spacer(),
-                      if (on) Icon(Icons.check_circle, size: 18, color: p.accentText),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(
-                    p.name,
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: p.ink),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(p.hint, style: TextStyle(fontSize: 11, color: p.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
-                ],
-              ),
-            ),
-          );
-        },
       ),
     );
   }

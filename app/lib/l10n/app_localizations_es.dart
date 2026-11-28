@@ -724,18 +724,87 @@ class AppLocalizationsEs extends AppLocalizations {
   String get displayAppearance => 'Apariencia';
 
   @override
-  String get displayFollowSystem => 'Seguir el sistema';
+  String get displayModeSystem => 'Sistema';
 
   @override
-  String get displayAlwaysDark => 'Siempre oscuro';
+  String get displayModeDark => 'Oscuro';
 
   @override
-  String get displayAlwaysLight => 'Siempre claro';
+  String get displayModeLight => 'Claro';
 
   @override
-  String displaySystemPalettes(String dark, String light) {
-    return 'Oscuro → $dark, claro → $light';
+  String get displayPaletteGroupImported => 'Importados';
+
+  @override
+  String get themeImportAction => 'Importar un tema';
+
+  @override
+  String get themeImportSubtitle => 'Un archivo .zip con un theme.json';
+
+  @override
+  String themeImported(String name) {
+    return 'Tema «$name» importado';
   }
+
+  @override
+  String themeUpdated(String name) {
+    return 'Tema «$name» actualizado';
+  }
+
+  @override
+  String get themeImportFailed => 'No se pudo importar el tema';
+
+  @override
+  String get themeImportErrorUnreadable =>
+      'La app no puede leer este archivo como un tema. Usa un .zip con un theme.json, o un theme.json.';
+
+  @override
+  String get themeImportErrorTooLarge =>
+      'El archivo es demasiado grande. Un tema ocupa 8 MB o menos, su theme.json 64 KB o menos y cada imagen 2 MB o menos.';
+
+  @override
+  String get themeImportErrorNoManifest => 'El .zip no tiene un theme.json.';
+
+  @override
+  String themeImportErrorNewerFormat(String format) {
+    return 'Este tema es para una versión más nueva de la app (formato $format). Actualiza la app.';
+  }
+
+  @override
+  String get themeImportErrorInvalid => 'El theme.json no es correcto.';
+
+  @override
+  String get themeImportErrorContrast =>
+      'Algunos colores del tema no tienen contraste suficiente para leer.';
+
+  @override
+  String themeImportErrorFull(int max) {
+    return 'Tienes $max temas importados. Quita uno y vuelve a importar.';
+  }
+
+  @override
+  String get themeImportDetails => 'Para el autor del tema:';
+
+  @override
+  String get themeRemove => 'Quitar el tema';
+
+  @override
+  String themeRemoveQuestion(String name) {
+    return '¿Quitar el tema «$name»? Sus paletas salen de la app. Si una de ellas está en uso, cambia a la predeterminada.';
+  }
+
+  @override
+  String themeByAuthor(String author) {
+    return 'De $author';
+  }
+
+  @override
+  String themeVersion(String version) {
+    return 'Versión $version';
+  }
+
+  @override
+  String get palettePickerEmpty => 'Este tema no tiene paletas de este tipo.';
 
   @override
   String get displayDarkPalette => 'Paleta oscura';

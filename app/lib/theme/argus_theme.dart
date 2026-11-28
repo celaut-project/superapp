@@ -209,8 +209,9 @@ class SceneSpec {
 }
 
 /// The group (a folder in the picker) that a palette is listed in: the app's own palettes,
-/// or a collection of themed palettes (lib/theme/groups/), each with its own look.
-enum PaletteGroup { standard, harryPotter, christmas, gta, marvel, cyberpunk }
+/// a collection of themed palettes (lib/theme/groups/), each with its own look, or a theme
+/// that the user imported (docs/themes.md), which has a folder of its own ([PaletteSpec.themeId]).
+enum PaletteGroup { standard, harryPotter, christmas, gta, marvel, cyberpunk, imported }
 
 /// One complete palette. Two ship as the defaults, the Celaut palettes (ids
 /// 'watchful' and 'ledger', kept so stored choices still resolve); the rest
@@ -238,6 +239,10 @@ class PaletteSpec {
     this.group = PaletteGroup.standard,
     this.art,
     Color? trim,
+    this.localNames,
+    this.localHints,
+    this.themeId,
+    this.assets,
   })  : _name = name,
         _hint = hint,
         _heading = heading,
@@ -264,7 +269,7 @@ class PaletteSpec {
         'nord' => appL10n.themeNordName,
         'solarized' => appL10n.themeSolarizedName,
         'dracula' => appL10n.themeDraculaName,
-        _ => groupPaletteName(appL10n, id) ?? _name,
+        _ => groupPaletteName(appL10n, id) ?? localNames?[appL10n.localeName.split('_').first] ?? _name,
       };
 
   /// What the palette looks like, in the language of the app.
@@ -284,8 +289,21 @@ class PaletteSpec {
         'nord' => appL10n.themeNordHint,
         'solarized' => appL10n.themeSolarizedHint,
         'dracula' => appL10n.themeDraculaHint,
-        _ => groupPaletteHint(appL10n, id) ?? _hint,
+        _ => groupPaletteHint(appL10n, id) ?? localHints?[appL10n.localeName.split('_').first] ?? _hint,
       };
+
+  /// The name and the hint of an imported palette in other languages, by language code
+  /// ("es"); null for the palettes of the app, which take theirs from the .arb files.
+  final Map<String, String>? localNames;
+  final Map<String, String>? localHints;
+
+  /// The id of the imported theme (docs/themes.md) that the palette comes from, or null for
+  /// a palette of the app.
+  final String? themeId;
+
+  /// What the app loads before it shows the palette (the images of an imported theme), or
+  /// null.
+  final PaletteAssets? assets;
   final Brightness brightness;
   final Color background;
   final Color surface;

@@ -2,6 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'argus_theme.dart';
 
+/// What a palette must load before the app shows it: the images of an imported theme
+/// (lib/theme/theme_images.dart).
+abstract class PaletteAssets {
+  /// Loads what is not loaded yet. It completes also when an image cannot be read: the
+  /// palette then draws what the app draws in its place.
+  Future<void> load();
+}
+
 /// The look that a group of palettes shares beyond its colours (lib/theme/groups/): the
 /// outline of buttons, cards, dialogs and sheets, the face of the labels of the buttons, the
 /// edge of [PaletteSpec.trim] round them, the ornaments on a card, and the dress of the
@@ -33,6 +41,17 @@ abstract class PaletteLook {
   /// Ornaments over a card (a card of the deck, the card of the rocket), in [trim]. They
   /// keep to the edge and the corners: the texts of the card lie inside 20 px from it.
   void paintOrnaments(Canvas canvas, Size size, Color trim) {}
+
+  /// Paints the whole rocket in its place, in its own frame (the nose at (0, -44), the tail
+  /// at y 30, the flame under it), and returns true; or returns false, and the app draws its
+  /// rocket. [flicker] is the length of the flame (null: no flame), [animate] is false when
+  /// the rocket must stand still (the first frame of an animation), [opacity] fades it.
+  /// An imported theme draws its image here (lib/theme/theme_images.dart).
+  bool paintRocket(Canvas canvas, {double? flicker, bool animate = false, double opacity = 1}) => false;
+
+  /// False when the rocket must not hover and lift off: at the lift-off it fades out in its
+  /// place.
+  bool get rocketMoves => true;
 
   /// Details on the rocket, in its own frame ([paintRocketShape]: the nose at (0, -44), the
   /// tail at y 30, the window a circle of 7 at (0, -8)), over the hull. The fins and the

@@ -16,6 +16,13 @@ Then open Celaut from the applications, or run `superapp`. The app does not upda
 Linux: install the `.deb` of the new release the same way. To remove it: `sudo apt remove superapp`.
 See `docs/linux.md` for what is different on Linux and how to build the `.deb`.
 
+## Themes
+
+You can add palettes to the app with a theme: a `.zip` file with a `theme.json`, and images
+if you want them (a picture behind the home scene, an animation in the place of the rocket, a
+frame round the cards). Import it in Settings › Display › Import a theme. See
+`docs/themes.md` for the format, and `docs/themes/example/` for an example.
+
 ## Licence
 
 GPL-3.0-only. See `LICENSE` and `NOTICE.md` (it also keeps the MIT notice of Argus, from which Celaut is forked).

@@ -418,20 +418,77 @@
   "addressBookNoLabelsBody": "Tap any of your addresses on the home or Receive screen to name it.",
   "addressBookRemoveLabel": "Remove label",
   "displayAppearance": "Appearance",
-  "displayFollowSystem": "Follow system",
-  "displayAlwaysDark": "Always dark",
-  "displayAlwaysLight": "Always light",
-  "displaySystemPalettes": "Dark → {dark}, light → {light}",
-  "@displaySystemPalettes": {
+  "displayModeSystem": "System",
+  "displayModeDark": "Dark",
+  "displayModeLight": "Light",
+  "displayPaletteGroupImported": "Imported",
+  "themeImportAction": "Import a theme",
+  "themeImportSubtitle": "A .zip file with a theme.json",
+  "themeImported": "Imported the theme \"{name}\"",
+  "@themeImported": {
     "placeholders": {
-      "dark": {
-        "type": "String"
-      },
-      "light": {
+      "name": {
         "type": "String"
       }
     }
   },
+  "themeUpdated": "Updated the theme \"{name}\"",
+  "@themeUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "themeImportFailed": "Could not import the theme",
+  "themeImportErrorUnreadable": "The app cannot read this file as a theme. Use a .zip with a theme.json, or a theme.json.",
+  "themeImportErrorTooLarge": "The file is too large. A theme is 8 MB or less, its theme.json 64 KB or less, and each image 2 MB or less.",
+  "themeImportErrorNoManifest": "The .zip has no theme.json.",
+  "themeImportErrorNewerFormat": "This theme is for a newer version of the app (format {format}). Update the app.",
+  "@themeImportErrorNewerFormat": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "themeImportErrorInvalid": "The theme.json is not correct.",
+  "themeImportErrorContrast": "Some colours of the theme do not have sufficient contrast to read.",
+  "themeImportErrorFull": "You have {max} imported themes. Remove one, then import again.",
+  "@themeImportErrorFull": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "themeImportDetails": "For the author of the theme:",
+  "themeRemove": "Remove the theme",
+  "themeRemoveQuestion": "Remove the theme \"{name}\"? Its palettes go out of the app. A palette of it that is in use changes to the default.",
+  "@themeRemoveQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "themeByAuthor": "By {author}",
+  "@themeByAuthor": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "themeVersion": "Version {version}",
+  "@themeVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "palettePickerEmpty": "This theme has no palette of this kind.",
   "displayDarkPalette": "Dark palette",
   "displayLightPalette": "Light palette",
   "displayMoney": "Money",
