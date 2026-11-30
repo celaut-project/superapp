@@ -45,5 +45,36 @@ class MessageStatus extends $pb.ProtobufEnum {
   const MessageStatus._(super.value, super.name);
 }
 
+/// Revisión 6 (ronda 12, propuesta). El aspecto de un artefacto. Es el mismo
+/// conjunto cerrado de cards.proto (Tone): el servicio elige un papel, no un
+/// color. Se define aquí porque cards.proto importa este archivo.
+class ArtifactTone extends $pb.ProtobufEnum {
+  static const ArtifactTone ARTIFACT_TONE_NEUTRAL =
+      ArtifactTone._(0, _omitEnumNames ? '' : 'ARTIFACT_TONE_NEUTRAL');
+  static const ArtifactTone ARTIFACT_TONE_POSITIVE =
+      ArtifactTone._(1, _omitEnumNames ? '' : 'ARTIFACT_TONE_POSITIVE');
+  static const ArtifactTone ARTIFACT_TONE_NEGATIVE =
+      ArtifactTone._(2, _omitEnumNames ? '' : 'ARTIFACT_TONE_NEGATIVE');
+  static const ArtifactTone ARTIFACT_TONE_WARNING =
+      ArtifactTone._(3, _omitEnumNames ? '' : 'ARTIFACT_TONE_WARNING');
+  static const ArtifactTone ARTIFACT_TONE_ACCENT =
+      ArtifactTone._(4, _omitEnumNames ? '' : 'ARTIFACT_TONE_ACCENT');
+
+  static const $core.List<ArtifactTone> values = <ArtifactTone>[
+    ARTIFACT_TONE_NEUTRAL,
+    ARTIFACT_TONE_POSITIVE,
+    ARTIFACT_TONE_NEGATIVE,
+    ARTIFACT_TONE_WARNING,
+    ARTIFACT_TONE_ACCENT,
+  ];
+
+  static final $core.List<ArtifactTone?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
+  static ArtifactTone? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const ArtifactTone._(super.value, super.name);
+}
+
 const $core.bool _omitEnumNames =
     $core.bool.fromEnvironment('protobuf.omit_enum_names');

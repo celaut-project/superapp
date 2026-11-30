@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'env_store.dart';
+import 'sha3.dart';
 
 /// How one environment variable of a preset gets its value at the launch
 /// (`docs/celaut/presets.md`, section 3).
@@ -305,6 +306,53 @@ class ServicePresets extends ChangeNotifier {
       fromInstance: instanceId,
       known: launched != null,
       variables: launched ?? const [],
+    );
+    _presets.add(preset);
+    await _changed();
+    return preset;
+  }
+
+  /// The preset saved from a service card of the chat (`docs/celaut/chat.md`, section 5.9)
+  /// for [serviceId] with the same [variables], or null.
+  ServicePreset? savedFromCard(String serviceId, List<PresetVariable> variables) {
+    final from = _cardOrigin(serviceId, variables);
+    for (final p in _presets) {
+      if (p.fromInstance == from) return p;
+    }
+    return null;
+  }
+
+  /// A stable name of the origin of a card: no instance made it. The robot of the preset
+  /// is drawn from it, so the same card always has the same robot.
+  static String _cardOrigin(String serviceId, List<PresetVariable> variables) {
+    final digest = sha3_256(utf8.encode(jsonEncode([for (final v in variables) v.toJson()])));
+    final short = [for (final b in digest.take(8)) b.toRadixString(16).padLeft(2, '0')].join();
+    return 'card-${serviceId.toLowerCase()}-$short';
+  }
+
+  /// Save the service [serviceId] of a card of the chat as a preset named [name], with the
+  /// [variables] of the card (text values: a card has no secret). Null if the wheel is full
+  /// or the name is blank. The same card saved again gives the preset that exists.
+  Future<ServicePreset?> saveFromCard({
+    required String serviceId,
+    required String name,
+    required List<PresetVariable> variables,
+  }) async {
+    final existing = savedFromCard(serviceId, variables);
+    if (existing != null) return existing;
+    final clean = cleanName(name);
+    if (clean.isEmpty || full) return null;
+    var n = DateTime.now().microsecondsSinceEpoch;
+    while (byId('p$n') != null) {
+      n++;
+    }
+    final preset = ServicePreset(
+      id: 'p$n',
+      serviceId: serviceId.toLowerCase(),
+      name: clean,
+      fromInstance: _cardOrigin(serviceId, variables),
+      known: true,
+      variables: List.of(variables),
     );
     _presets.add(preset);
     await _changed();

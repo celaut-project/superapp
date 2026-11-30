@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:argus_wallet/bridge/api/celaut_service.dart';
 import 'package:argus_wallet/celaut/attachment_picker.dart';
 import 'package:argus_wallet/celaut/audio_recorder.dart';
+import 'package:argus_wallet/celaut/chat_artifacts.dart';
 import 'package:argus_wallet/celaut/chat_backgrounds.dart';
 import 'package:argus_wallet/celaut/chat_client.dart';
 import 'package:argus_wallet/celaut/chat_corrector.dart';
@@ -15,6 +16,7 @@ import 'package:argus_wallet/celaut/chat_prefs.dart';
 import 'package:argus_wallet/celaut/conversation_keep_alive.dart';
 import 'package:argus_wallet/celaut/conversations.dart';
 import 'package:argus_wallet/celaut/payers.dart';
+import 'package:argus_wallet/celaut/service_presets.dart';
 import 'package:argus_wallet/l10n/l10n.dart';
 import 'package:argus_wallet/theme/argus_theme.dart';
 import 'package:argus_wallet/ui/celaut/chat_screen.dart';
@@ -2585,6 +2587,128 @@ void main() {
       expect(header(tester), 'Mine');
       // The app keeps the title for the time when the user removes the name.
       expect(savedTitles, [('i1', 'Trip to Lisbon')]);
+    });
+  });
+  group('contracts and services of the service (chat.md, section 5.9)', () {
+    final contract = ChatContract(
+      artifactId: 'c1',
+      title: 'Pay the hosting',
+      text: 'Monthly fee',
+      tone: ArtifactTone.warning,
+      reducedTx: Uint8List.fromList([1, 2, 3]),
+    );
+    final service = ChatServiceCard(
+      artifactId: 's1',
+      title: 'Echo chat',
+      text: '',
+      tone: ArtifactTone.neutral,
+      serviceId: 'ab' * 32,
+      variables: const [PresetVariable.text('MODEL', 'small')],
+    );
+
+    ChatMessage presented(List<ChatArtifact> artifacts, {String status = ChatMessage.statusDone}) =>
+        ChatMessage(seq: 2, role: 'assistant', text: 'Look at this.', id: 'm2', status: status, artifacts: artifacts);
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      servicePresets.presets.toList().forEach((p) => servicePresets.remove(p.id));
+    });
+
+    testWidgets('a done answer shows a card for each artifact; an open one shows none', (tester) async {
+      chat = _FakeChat(history: [
+        const ChatMessage(seq: 1, role: 'user', text: 'go', id: 'm1'),
+        presented([contract, service]),
+      ]);
+      await open(tester);
+      expect(find.byKey(const Key('chat-artifact-c1')), findsOneWidget);
+      expect(find.byKey(const Key('chat-artifact-s1')), findsOneWidget);
+      expect(find.byKey(const Key('chat-artifact-title-c1')), findsOneWidget);
+      expect(find.text('Pay the hosting'), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('chat-artifact-title-s1'))).data, 'Echo chat');
+    });
+
+    testWidgets('a message that is still open shows no card yet', (tester) async {
+      chat = _FakeChat(history: [
+        const ChatMessage(seq: 1, role: 'user', text: 'go', id: 'm1'),
+        presented([contract], status: ChatMessage.statusStreaming),
+      ]);
+      await open(tester);
+      expect(find.byKey(const Key('chat-artifact-c1')), findsNothing);
+    });
+
+    testWidgets('Reject marks the card and tells the service', (tester) async {
+      chat = _FakeChat(history: [
+        const ChatMessage(seq: 1, role: 'user', text: 'go', id: 'm1'),
+        presented([contract]),
+      ]);
+      await open(tester);
+      await tester.tap(find.byKey(const Key('chat-artifact-reject-c1')));
+      await tester.pumpAndSettle();
+      expect(chat.sent, [appL10n.artifactSentRejected('Pay the hosting')]);
+      expect(find.byKey(const Key('chat-artifact-decision-c1')), findsOneWidget);
+      expect(find.byKey(const Key('chat-artifact-spend-c1')), findsNothing);
+    });
+
+    testWidgets('Save asks for a name, keeps a preset and tells the service', (tester) async {
+      chat = _FakeChat(history: [
+        const ChatMessage(seq: 1, role: 'user', text: 'go', id: 'm1'),
+        presented([service]),
+      ]);
+      await open(tester);
+      await tester.tap(find.byKey(const Key('chat-artifact-save-s1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('preset-name-dialog')), findsOneWidget);
+      // The name starts as the title of the card.
+      expect(tester.widget<TextField>(find.byKey(const Key('preset-name-field'))).controller!.text, 'Echo chat');
+      await tester.tap(find.byKey(const Key('preset-name-ok')));
+      await tester.pumpAndSettle();
+      final saved = servicePresets.presets.single;
+      expect(saved.serviceId, 'ab' * 32);
+      expect(saved.name, 'Echo chat');
+      expect(saved.variables.single.value, 'small');
+      expect(chat.sent, [appL10n.artifactSentSaved('Echo chat')]);
+      expect(find.byKey(const Key('chat-artifact-save-s1')), findsNothing);
+      expect(find.byKey(const Key('chat-artifact-run-s1')), findsNothing);
+    });
+
+    testWidgets('a service that is saved already shows as saved, with no Save button', (tester) async {
+      await servicePresets.saveFromCard(serviceId: service.serviceId, name: 'Mine', variables: service.variables);
+      chat = _FakeChat(history: [
+        const ChatMessage(seq: 1, role: 'user', text: 'go', id: 'm1'),
+        presented([service]),
+      ]);
+      await open(tester);
+      expect(find.byKey(const Key('chat-artifact-decision-s1')), findsOneWidget);
+      expect(find.byKey(const Key('chat-artifact-save-s1')), findsNothing);
+    });
+
+    testWidgets('Cancel in the name dialog saves nothing and sends nothing', (tester) async {
+      chat = _FakeChat(history: [
+        const ChatMessage(seq: 1, role: 'user', text: 'go', id: 'm1'),
+        presented([service]),
+      ]);
+      await open(tester);
+      await tester.tap(find.byKey(const Key('chat-artifact-save-s1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('preset-name-cancel')));
+      await tester.pumpAndSettle();
+      expect(servicePresets.presets, isEmpty);
+      expect(chat.sent, isEmpty);
+      expect(find.byKey(const Key('chat-artifact-save-s1')), findsOneWidget);
+    });
+
+    testWidgets('Spend with no open full wallet asks for one and does not open ErgoPay', (tester) async {
+      chat = _FakeChat(history: [
+        const ChatMessage(seq: 1, role: 'user', text: 'go', id: 'm1'),
+        presented([contract]),
+      ]);
+      await open(tester, fullWallet: false);
+      await tester.tap(find.byKey(const Key('chat-artifact-spend-c1')));
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.celautOpenFullWalletNeeded), findsOneWidget);
+      expect(find.text('ErgoPay'), findsNothing);
+      expect(chat.sent, isEmpty);
+      expect(find.byKey(const Key('chat-artifact-spend-c1')), findsOneWidget);
     });
   });
 }

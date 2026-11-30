@@ -35,6 +35,24 @@ final $typed_data.Uint8List messageStatusDescriptor = $convert.base64Decode(
     'TUVTU0FHRV9TVEFUVVNfQ09NUExFVEVEEAMSGQoVTUVTU0FHRV9TVEFUVVNfRkFJTEVEEAQSHA'
     'oYTUVTU0FHRV9TVEFUVVNfQ0FOQ0VMTEVEEAU=');
 
+@$core.Deprecated('Use artifactToneDescriptor instead')
+const ArtifactTone$json = {
+  '1': 'ArtifactTone',
+  '2': [
+    {'1': 'ARTIFACT_TONE_NEUTRAL', '2': 0},
+    {'1': 'ARTIFACT_TONE_POSITIVE', '2': 1},
+    {'1': 'ARTIFACT_TONE_NEGATIVE', '2': 2},
+    {'1': 'ARTIFACT_TONE_WARNING', '2': 3},
+    {'1': 'ARTIFACT_TONE_ACCENT', '2': 4},
+  ],
+};
+
+/// Descriptor for `ArtifactTone`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List artifactToneDescriptor = $convert.base64Decode(
+    'CgxBcnRpZmFjdFRvbmUSGQoVQVJUSUZBQ1RfVE9ORV9ORVVUUkFMEAASGgoWQVJUSUZBQ1RfVE'
+    '9ORV9QT1NJVElWRRABEhoKFkFSVElGQUNUX1RPTkVfTkVHQVRJVkUQAhIZChVBUlRJRkFDVF9U'
+    'T05FX1dBUk5JTkcQAxIYChRBUlRJRkFDVF9UT05FX0FDQ0VOVBAE');
+
 @$core.Deprecated('Use conversationDescriptor instead')
 const Conversation$json = {
   '1': 'Conversation',
@@ -750,6 +768,24 @@ const ContentPart$json = {
       '9': 0,
       '10': 'slotLink'
     },
+    {
+      '1': 'contract',
+      '3': 8,
+      '4': 1,
+      '5': 11,
+      '6': '.ContractCard',
+      '9': 0,
+      '10': 'contract'
+    },
+    {
+      '1': 'service',
+      '3': 9,
+      '4': 1,
+      '5': 11,
+      '6': '.ServiceCard',
+      '9': 0,
+      '10': 'service'
+    },
   ],
   '8': [
     {'1': 'kind'},
@@ -763,7 +799,75 @@ final $typed_data.Uint8List contentPartDescriptor = $convert.base64Decode(
     'b250ZW50SABSBWltYWdlEiUKBWF1ZGlvGAQgASgLMg0uQXVkaW9Db250ZW50SABSBWF1ZGlvEj'
     'QKCnN0cnVjdHVyZWQYBSABKAsyEi5TdHJ1Y3R1cmVkQ29udGVudEgAUgpzdHJ1Y3R1cmVkEjcK'
     'DnNlY3JldF9yZXF1ZXN0GAYgASgLMg4uU2VjcmV0UmVxdWVzdEgAUg1zZWNyZXRSZXF1ZXN0Ei'
-    'gKCXNsb3RfbGluaxgHIAEoCzIJLlNsb3RMaW5rSABSCHNsb3RMaW5rQgYKBGtpbmQ=');
+    'gKCXNsb3RfbGluaxgHIAEoCzIJLlNsb3RMaW5rSABSCHNsb3RMaW5rEisKCGNvbnRyYWN0GAgg'
+    'ASgLMg0uQ29udHJhY3RDYXJkSABSCGNvbnRyYWN0EigKB3NlcnZpY2UYCSABKAsyDC5TZXJ2aW'
+    'NlQ2FyZEgAUgdzZXJ2aWNlQgYKBGtpbmQ=');
+
+@$core.Deprecated('Use contractCardDescriptor instead')
+const ContractCard$json = {
+  '1': 'ContractCard',
+  '2': [
+    {'1': 'artifact_id', '3': 1, '4': 1, '5': 9, '10': 'artifactId'},
+    {'1': 'title', '3': 2, '4': 1, '5': 9, '10': 'title'},
+    {'1': 'text', '3': 3, '4': 1, '5': 9, '9': 0, '10': 'text', '17': true},
+    {'1': 'reduced_tx', '3': 4, '4': 1, '5': 12, '10': 'reducedTx'},
+    {'1': 'tone', '3': 5, '4': 1, '5': 14, '6': '.ArtifactTone', '10': 'tone'},
+  ],
+  '8': [
+    {'1': '_text'},
+  ],
+};
+
+/// Descriptor for `ContractCard`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List contractCardDescriptor = $convert.base64Decode(
+    'CgxDb250cmFjdENhcmQSHwoLYXJ0aWZhY3RfaWQYASABKAlSCmFydGlmYWN0SWQSFAoFdGl0bG'
+    'UYAiABKAlSBXRpdGxlEhcKBHRleHQYAyABKAlIAFIEdGV4dIgBARIdCgpyZWR1Y2VkX3R4GAQg'
+    'ASgMUglyZWR1Y2VkVHgSIQoEdG9uZRgFIAEoDjINLkFydGlmYWN0VG9uZVIEdG9uZUIHCgVfdG'
+    'V4dA==');
+
+@$core.Deprecated('Use serviceCardDescriptor instead')
+const ServiceCard$json = {
+  '1': 'ServiceCard',
+  '2': [
+    {'1': 'artifact_id', '3': 1, '4': 1, '5': 9, '10': 'artifactId'},
+    {'1': 'title', '3': 2, '4': 1, '5': 9, '10': 'title'},
+    {'1': 'text', '3': 3, '4': 1, '5': 9, '9': 0, '10': 'text', '17': true},
+    {'1': 'service', '3': 4, '4': 1, '5': 11, '6': '.Hash', '10': 'service'},
+    {
+      '1': 'variables',
+      '3': 5,
+      '4': 3,
+      '5': 11,
+      '6': '.ServiceVariable',
+      '10': 'variables'
+    },
+    {'1': 'tone', '3': 6, '4': 1, '5': 14, '6': '.ArtifactTone', '10': 'tone'},
+  ],
+  '8': [
+    {'1': '_text'},
+  ],
+};
+
+/// Descriptor for `ServiceCard`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List serviceCardDescriptor = $convert.base64Decode(
+    'CgtTZXJ2aWNlQ2FyZBIfCgthcnRpZmFjdF9pZBgBIAEoCVIKYXJ0aWZhY3RJZBIUCgV0aXRsZR'
+    'gCIAEoCVIFdGl0bGUSFwoEdGV4dBgDIAEoCUgAUgR0ZXh0iAEBEh8KB3NlcnZpY2UYBCABKAsy'
+    'BS5IYXNoUgdzZXJ2aWNlEi4KCXZhcmlhYmxlcxgFIAMoCzIQLlNlcnZpY2VWYXJpYWJsZVIJdm'
+    'FyaWFibGVzEiEKBHRvbmUYBiABKA4yDS5BcnRpZmFjdFRvbmVSBHRvbmVCBwoFX3RleHQ=');
+
+@$core.Deprecated('Use serviceVariableDescriptor instead')
+const ServiceVariable$json = {
+  '1': 'ServiceVariable',
+  '2': [
+    {'1': 'name', '3': 1, '4': 1, '5': 9, '10': 'name'},
+    {'1': 'value', '3': 2, '4': 1, '5': 9, '10': 'value'},
+  ],
+};
+
+/// Descriptor for `ServiceVariable`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List serviceVariableDescriptor = $convert.base64Decode(
+    'Cg9TZXJ2aWNlVmFyaWFibGUSEgoEbmFtZRgBIAEoCVIEbmFtZRIUCgV2YWx1ZRgCIAEoCVIFdm'
+    'FsdWU=');
 
 @$core.Deprecated('Use slotLinkDescriptor instead')
 const SlotLink$json = {

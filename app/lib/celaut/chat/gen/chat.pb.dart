@@ -1972,6 +1972,8 @@ enum ContentPart_Kind {
   structured,
   secretRequest,
   slotLink,
+  contract,
+  service,
   notSet
 }
 
@@ -1984,6 +1986,8 @@ class ContentPart extends $pb.GeneratedMessage {
     StructuredContent? structured,
     SecretRequest? secretRequest,
     SlotLink? slotLink,
+    ContractCard? contract,
+    ServiceCard? service,
   }) {
     final result = ContentPart._();
     if (text != null) result.text = text;
@@ -1993,6 +1997,8 @@ class ContentPart extends $pb.GeneratedMessage {
     if (structured != null) result.structured = structured;
     if (secretRequest != null) result.secretRequest = secretRequest;
     if (slotLink != null) result.slotLink = slotLink;
+    if (contract != null) result.contract = contract;
+    if (service != null) result.service = service;
     return result;
   }
 
@@ -2013,12 +2019,14 @@ class ContentPart extends $pb.GeneratedMessage {
     5: ContentPart_Kind.structured,
     6: ContentPart_Kind.secretRequest,
     7: ContentPart_Kind.slotLink,
+    8: ContentPart_Kind.contract,
+    9: ContentPart_Kind.service,
     0: ContentPart_Kind.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'ContentPart',
       createEmptyInstance: ContentPart.$_createMessage)
-    ..oo(0, [1, 2, 3, 4, 5, 6, 7])
+    ..oo(0, [1, 2, 3, 4, 5, 6, 7, 8, 9])
     ..aOM<TextContent>(1, _omitFieldNames ? '' : 'text',
         subBuilder: TextContent.$_createMessage)
     ..aOM<FileReference>(2, _omitFieldNames ? '' : 'file',
@@ -2033,6 +2041,10 @@ class ContentPart extends $pb.GeneratedMessage {
         subBuilder: SecretRequest.$_createMessage)
     ..aOM<SlotLink>(7, _omitFieldNames ? '' : 'slotLink',
         subBuilder: SlotLink.$_createMessage)
+    ..aOM<ContractCard>(8, _omitFieldNames ? '' : 'contract',
+        subBuilder: ContractCard.$_createMessage)
+    ..aOM<ServiceCard>(9, _omitFieldNames ? '' : 'service',
+        subBuilder: ServiceCard.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2064,6 +2076,8 @@ class ContentPart extends $pb.GeneratedMessage {
   @$pb.TagNumber(5)
   @$pb.TagNumber(6)
   @$pb.TagNumber(7)
+  @$pb.TagNumber(8)
+  @$pb.TagNumber(9)
   ContentPart_Kind whichKind() => _ContentPart_KindByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(1)
   @$pb.TagNumber(2)
@@ -2072,6 +2086,8 @@ class ContentPart extends $pb.GeneratedMessage {
   @$pb.TagNumber(5)
   @$pb.TagNumber(6)
   @$pb.TagNumber(7)
+  @$pb.TagNumber(8)
+  @$pb.TagNumber(9)
   void clearKind() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -2153,6 +2169,347 @@ class ContentPart extends $pb.GeneratedMessage {
   void clearSlotLink() => $_clearField(7);
   @$pb.TagNumber(7)
   SlotLink ensureSlotLink() => $_ensure(6);
+
+  /// Revisión 6 (ronda 12, propuesta). Solo en un mensaje del asistente
+  /// COMPLETED. Una transacción de Ergo sin firmar que el usuario decide
+  /// gastar o rechazar (chat.md, 5.9).
+  @$pb.TagNumber(8)
+  ContractCard get contract => $_getN(7);
+  @$pb.TagNumber(8)
+  set contract(ContractCard value) => $_setField(8, value);
+  @$pb.TagNumber(8)
+  $core.bool hasContract() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearContract() => $_clearField(8);
+  @$pb.TagNumber(8)
+  ContractCard ensureContract() => $_ensure(7);
+
+  /// Revisión 6 (ronda 12, propuesta). Solo en un mensaje del asistente
+  /// COMPLETED. Un servicio que el usuario decide guardar o ejecutar
+  /// (chat.md, 5.9).
+  @$pb.TagNumber(9)
+  ServiceCard get service => $_getN(8);
+  @$pb.TagNumber(9)
+  set service(ServiceCard value) => $_setField(9, value);
+  @$pb.TagNumber(9)
+  $core.bool hasService() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearService() => $_clearField(9);
+  @$pb.TagNumber(9)
+  ServiceCard ensureService() => $_ensure(8);
+}
+
+/// Revisión 6 (ronda 12, propuesta). Un contrato que el servicio presenta al
+/// usuario: una transacción reducida de Ergo (EIP-19, la de ErgoPay) que el
+/// usuario puede firmar y enviar. El cliente nunca la firma sin que el usuario
+/// la lea y la confirme: lo que sale y lo que entra lo calcula el cliente de la
+/// propia transacción, no lo dice el servicio (chat.md, 5.9).
+class ContractCard extends $pb.GeneratedMessage {
+  factory ContractCard({
+    $core.String? artifactId,
+    $core.String? title,
+    $core.String? text,
+    $core.List<$core.int>? reducedTx,
+    ArtifactTone? tone,
+  }) {
+    final result = ContractCard._();
+    if (artifactId != null) result.artifactId = artifactId;
+    if (title != null) result.title = title;
+    if (text != null) result.text = text;
+    if (reducedTx != null) result.reducedTx = reducedTx;
+    if (tone != null) result.tone = tone;
+    return result;
+  }
+
+  ContractCard._();
+
+  factory ContractCard.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ContractCard()..mergeFromBuffer(data, registry);
+  factory ContractCard.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ContractCard()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ContractCard',
+      createEmptyInstance: ContractCard.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'artifactId')
+    ..aOS(2, _omitFieldNames ? '' : 'title')
+    ..aOS(3, _omitFieldNames ? '' : 'text')
+    ..a<$core.List<$core.int>>(
+        4, _omitFieldNames ? '' : 'reducedTx', $pb.PbFieldType.OY)
+    ..aE<ArtifactTone>(5, _omitFieldNames ? '' : 'tone',
+        enumValues: ArtifactTone.values)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ContractCard clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ContractCard copyWith(void Function(ContractCard) updates) =>
+      super.copyWith((message) => updates(message as ContractCard))
+          as ContractCard;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ContractCard() / ContractCard.new instead')
+  static ContractCard create() => ContractCard._();
+  static $pb.GeneratedMessage $_createMessage() => ContractCard._();
+  @$core.override
+  ContractCard createEmptyInstance() => ContractCard._();
+  @$core.pragma('dart2js:noInline')
+  static ContractCard getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ContractCard>(
+          ContractCard.$_createMessage);
+  static ContractCard? _defaultInstance;
+
+  /// Identifica el artefacto en el mensaje. 1 a 64 caracteres: A-Z, a-z, 0-9,
+  /// - y _. Único en el mensaje.
+  @$pb.TagNumber(1)
+  $core.String get artifactId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set artifactId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasArtifactId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearArtifactId() => $_clearField(1);
+
+  /// Título de una línea, 1 a 128 caracteres.
+  @$pb.TagNumber(2)
+  $core.String get title => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set title($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTitle() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTitle() => $_clearField(2);
+
+  /// Texto llano para el usuario, hasta 1024 bytes. El cliente lo muestra como
+  /// "dicho por el servicio", sin verificar.
+  @$pb.TagNumber(3)
+  $core.String get text => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set text($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasText() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearText() => $_clearField(3);
+
+  /// La transacción reducida de Ergo, en los bytes que lee ErgoPay. De 1 a
+  /// 65536 bytes.
+  @$pb.TagNumber(4)
+  $core.List<$core.int> get reducedTx => $_getN(3);
+  @$pb.TagNumber(4)
+  set reducedTx($core.List<$core.int> value) => $_setBytes(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasReducedTx() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearReducedTx() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  ArtifactTone get tone => $_getN(4);
+  @$pb.TagNumber(5)
+  set tone(ArtifactTone value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTone() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTone() => $_clearField(5);
+}
+
+/// Revisión 6 (ronda 12, propuesta). Un servicio de Celaut que el servicio
+/// presenta al usuario. Lo identifica su hash. El usuario lo guarda (queda como
+/// un preconfigurado) o lo ejecuta (con el coste y la confirmación de siempre).
+class ServiceCard extends $pb.GeneratedMessage {
+  factory ServiceCard({
+    $core.String? artifactId,
+    $core.String? title,
+    $core.String? text,
+    Hash? service,
+    $core.Iterable<ServiceVariable>? variables,
+    ArtifactTone? tone,
+  }) {
+    final result = ServiceCard._();
+    if (artifactId != null) result.artifactId = artifactId;
+    if (title != null) result.title = title;
+    if (text != null) result.text = text;
+    if (service != null) result.service = service;
+    if (variables != null) result.variables.addAll(variables);
+    if (tone != null) result.tone = tone;
+    return result;
+  }
+
+  ServiceCard._();
+
+  factory ServiceCard.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ServiceCard()..mergeFromBuffer(data, registry);
+  factory ServiceCard.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ServiceCard()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ServiceCard',
+      createEmptyInstance: ServiceCard.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'artifactId')
+    ..aOS(2, _omitFieldNames ? '' : 'title')
+    ..aOS(3, _omitFieldNames ? '' : 'text')
+    ..aOM<Hash>(4, _omitFieldNames ? '' : 'service',
+        subBuilder: Hash.$_createMessage)
+    ..pPM<ServiceVariable>(5, _omitFieldNames ? '' : 'variables',
+        subBuilder: ServiceVariable.$_createMessage)
+    ..aE<ArtifactTone>(6, _omitFieldNames ? '' : 'tone',
+        enumValues: ArtifactTone.values)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ServiceCard clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ServiceCard copyWith(void Function(ServiceCard) updates) =>
+      super.copyWith((message) => updates(message as ServiceCard))
+          as ServiceCard;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ServiceCard() / ServiceCard.new instead')
+  static ServiceCard create() => ServiceCard._();
+  static $pb.GeneratedMessage $_createMessage() => ServiceCard._();
+  @$core.override
+  ServiceCard createEmptyInstance() => ServiceCard._();
+  @$core.pragma('dart2js:noInline')
+  static ServiceCard getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ServiceCard>(
+          ServiceCard.$_createMessage);
+  static ServiceCard? _defaultInstance;
+
+  /// Identifica el artefacto en el mensaje. Como ContractCard.artifact_id.
+  @$pb.TagNumber(1)
+  $core.String get artifactId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set artifactId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasArtifactId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearArtifactId() => $_clearField(1);
+
+  /// Título de una línea, 1 a 128 caracteres.
+  @$pb.TagNumber(2)
+  $core.String get title => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set title($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTitle() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTitle() => $_clearField(2);
+
+  /// Texto llano para el usuario, hasta 1024 bytes.
+  @$pb.TagNumber(3)
+  $core.String get text => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set text($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasText() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearText() => $_clearField(3);
+
+  /// El hash del servicio: SHA3-256, 32 bytes. Hash.type es obligatorio y es el
+  /// de SHA3-256 (la salida del algoritmo sobre una entrada vacía).
+  @$pb.TagNumber(4)
+  Hash get service => $_getN(3);
+  @$pb.TagNumber(4)
+  set service(Hash value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasService() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearService() => $_clearField(4);
+  @$pb.TagNumber(4)
+  Hash ensureService() => $_ensure(3);
+
+  /// Variables de entorno con las que se arrancaría una instancia concreta. De
+  /// 0 a 32. Nunca son secretos: un secreto se pide con SecretRequest.
+  @$pb.TagNumber(5)
+  $pb.PbList<ServiceVariable> get variables => $_getList(4);
+
+  @$pb.TagNumber(6)
+  ArtifactTone get tone => $_getN(5);
+  @$pb.TagNumber(6)
+  set tone(ArtifactTone value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTone() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTone() => $_clearField(6);
+}
+
+class ServiceVariable extends $pb.GeneratedMessage {
+  factory ServiceVariable({
+    $core.String? name,
+    $core.String? value,
+  }) {
+    final result = ServiceVariable._();
+    if (name != null) result.name = name;
+    if (value != null) result.value = value;
+    return result;
+  }
+
+  ServiceVariable._();
+
+  factory ServiceVariable.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ServiceVariable()..mergeFromBuffer(data, registry);
+  factory ServiceVariable.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ServiceVariable()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ServiceVariable',
+      createEmptyInstance: ServiceVariable.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'name')
+    ..aOS(2, _omitFieldNames ? '' : 'value')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ServiceVariable clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ServiceVariable copyWith(void Function(ServiceVariable) updates) =>
+      super.copyWith((message) => updates(message as ServiceVariable))
+          as ServiceVariable;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ServiceVariable() / ServiceVariable.new instead')
+  static ServiceVariable create() => ServiceVariable._();
+  static $pb.GeneratedMessage $_createMessage() => ServiceVariable._();
+  @$core.override
+  ServiceVariable createEmptyInstance() => ServiceVariable._();
+  @$core.pragma('dart2js:noInline')
+  static ServiceVariable getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ServiceVariable>(
+          ServiceVariable.$_createMessage);
+  static ServiceVariable? _defaultInstance;
+
+  /// Nombre que el servicio declara. 1 a 128 caracteres: A-Z, a-z, 0-9 y _.
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+
+  /// Valor en texto, hasta 1024 bytes.
+  @$pb.TagNumber(2)
+  $core.String get value => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set value($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasValue() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearValue() => $_clearField(2);
 }
 
 /// Revisión 6 (ronda 11, propuesta #120). Un puntero a otro slot de la misma

@@ -16,6 +16,7 @@ import '../../celaut/app_suspension.dart';
 import '../../celaut/attachment_picker.dart';
 import '../../celaut/audio_recorder.dart';
 import '../../celaut/celaut_format.dart';
+import '../../celaut/chat_artifacts.dart';
 import '../../celaut/chat_client.dart';
 import '../../celaut/chat_corrector.dart';
 import '../../celaut/chat_done_watcher.dart';
@@ -30,11 +31,16 @@ import '../../celaut/host_port.dart';
 import '../../celaut/payers.dart';
 import '../../celaut/pinned_position.dart';
 import '../../celaut/secret_answers.dart';
+import '../../celaut/service_presets.dart';
 import '../../celaut/typewriter.dart';
+import '../../format.dart' show shorten;
 import '../../l10n/l10n.dart';
 import '../../services/linux_app.dart';
+import '../../services/wallet_service.dart' show WalletRouteArgs;
 import '../../theme/argus_theme.dart';
+import '../ergopay_screen.dart';
 import '../layout.dart';
+import 'chat_artifact_card.dart';
 import 'chat_floating.dart';
 import 'env_questions_screen.dart';
 import 'html_widget.dart';
@@ -43,6 +49,8 @@ import 'instance_info_screen.dart';
 import 'cards_screen.dart';
 import 'keyboard_widget.dart';
 import 'open_web.dart';
+import 'preset_pin.dart' show askPresetName;
+import 'run_service_section.dart';
 import 'service_info_screen.dart' show readServiceInfo;
 import 'suggestion_bar.dart';
 import 'virtual_keyboard.dart';
@@ -1068,7 +1076,8 @@ class _ChatScreenState extends State<ChatScreen>
       m.reasoning.isNotEmpty ||
       m.attachments.isNotEmpty ||
       m.secretRequests.isNotEmpty ||
-      m.slotLinks.isNotEmpty;
+      m.slotLinks.isNotEmpty ||
+      m.artifacts.isNotEmpty;
 
   /// Pin or unpin [m]. The client changes the message at once and gives it back if the
   /// call fails: the user sees the reason.
@@ -1130,6 +1139,125 @@ class _ChatScreenState extends State<ChatScreen>
   Future<void> _openCards(int slot) async {
     final text = await openCards(context, _instance, slot, title: instanceTitle(_instance), openTunnel: widget.openTunnel);
     if (text != null && mounted) unawaited(_send(only: text));
+  }
+
+  /// What the user decided on each artifact of the conversation, by message and artifact. It
+  /// lives while the screen does; the service learns each decision from a message of the user.
+  final Map<String, ArtifactDecision> _artifactDecisions = {};
+
+  /// The artifacts whose decision is in progress.
+  final Set<String> _artifactBusy = {};
+
+  String _artifactKey(ChatMessage m, ChatArtifact a) => '${m.seq}/${a.artifactId}';
+
+  /// The card of [a] in [m], with its buttons (`docs/celaut/chat.md`, section 5.9).
+  Widget _artifactCard(ChatMessage m, ChatArtifact a) {
+    final key = _artifactKey(m, a);
+    final saved = a is ChatServiceCard ? servicePresets.savedFromCard(a.serviceId, a.variables) : null;
+    return ChatArtifactCard(
+      artifact: a,
+      decision: _artifactDecisions[key] ??
+          (saved != null ? ArtifactDecision(context.l10n.artifactSaved, icon: Icons.bookmark_added_outlined) : null),
+      busy: _artifactBusy.contains(key),
+      onSpend: a is ChatContract ? () => _spendContract(m, a) : null,
+      onReject: a is ChatContract ? () => _rejectContract(m, a) : null,
+      onSave: a is ChatServiceCard ? () => _saveService(m, a) : null,
+      onRun: a is ChatServiceCard ? () => _runService(a) : null,
+    );
+  }
+
+  /// Run [body] with the artifact marked as busy, so that a second tap does nothing.
+  Future<void> _decide(String key, Future<void> Function() body) async {
+    if (!_artifactBusy.add(key)) return;
+    setState(() {});
+    try {
+      await body();
+    } finally {
+      if (mounted) setState(() => _artifactBusy.remove(key));
+    }
+  }
+
+  /// The user chose to spend a contract: unlock the wallet, then the screen of ErgoPay reads the
+  /// transaction, shows what it does, and signs only after the confirmation of the user.
+  Future<void> _spendContract(ChatMessage m, ChatContract c) => _decide(_artifactKey(m, c), () async {
+        final l10n = context.l10n;
+        final messenger = ScaffoldMessenger.of(context);
+        if (!await ensureOpenFullWallet(context, widget.wallets) || !mounted) {
+          if (mounted) messenger.showSnackBar(SnackBar(content: Text(l10n.celautOpenFullWalletNeeded)));
+          return;
+        }
+        final txId = await Navigator.push<String?>(
+          context,
+          fadeRoute(
+            ErgoPayScreen(link: c.ergoPayLink),
+            settings: RouteSettings(arguments: WalletRouteArgs.of(context)),
+          ),
+        );
+        if (txId == null || !mounted) return;
+        setState(() => _artifactDecisions[_artifactKey(m, c)] =
+            ArtifactDecision(l10n.artifactSpent, detail: shorten(txId)));
+        unawaited(_send(only: l10n.artifactSentSpent(c.title, txId)));
+      });
+
+  Future<void> _rejectContract(ChatMessage m, ChatContract c) => _decide(_artifactKey(m, c), () async {
+        final l10n = context.l10n;
+        setState(() => _artifactDecisions[_artifactKey(m, c)] =
+            ArtifactDecision(l10n.artifactRejected, icon: Icons.cancel_outlined));
+        unawaited(_send(only: l10n.artifactSentRejected(c.title)));
+      });
+
+  /// Save the service of a card as a preset of the pencil button (`docs/celaut/presets.md`).
+  Future<void> _saveService(ChatMessage m, ChatServiceCard c) => _decide(_artifactKey(m, c), () async {
+        final l10n = context.l10n;
+        final messenger = ScaffoldMessenger.of(context);
+        if (servicePresets.full && servicePresets.savedFromCard(c.serviceId, c.variables) == null) {
+          messenger.showSnackBar(SnackBar(content: Text(l10n.artifactSaveFull)));
+          return;
+        }
+        final name = await askPresetName(
+          context,
+          title: l10n.artifactSave,
+          initial: c.title,
+          action: l10n.artifactSave,
+        );
+        if (name == null || !mounted) return;
+        final preset = await servicePresets.saveFromCard(serviceId: c.serviceId, name: name, variables: c.variables);
+        if (preset == null || !mounted) return;
+        setState(() => _artifactDecisions[_artifactKey(m, c)] =
+            ArtifactDecision(l10n.artifactSaved, icon: Icons.bookmark_added_outlined));
+        unawaited(_send(only: l10n.artifactSentSaved(c.title)));
+      });
+
+  /// Run the service of a card by the steps of Run: the cost and the confirmation are never
+  /// skipped. After a start, the app goes back to the list, where the new instance shows.
+  Future<void> _runService(ChatServiceCard c) async {
+    final navigator = Navigator.of(context);
+    final preset = ServicePreset(
+      id: 'card-${c.artifactId}',
+      serviceId: c.serviceId,
+      name: c.title,
+      fromInstance: c.serviceId,
+      known: true,
+      variables: c.variables,
+    );
+    late final Route<void> route;
+    void done() {
+      if (route.isActive) navigator.removeRoute(route);
+    }
+
+    route = PageRouteBuilder<void>(
+      opaque: false,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) => RunServiceSection(
+        preset: preset,
+        wallets: widget.wallets,
+        onStarted: (outcome, serviceId, name) async => navigator.popUntil((r) => r.isFirst),
+        onPresetDone: done,
+        showTitle: false,
+      ),
+    );
+    await navigator.push(route);
   }
 
   Future<void> _answerSecret(ChatMessage m, ChatSecretRequest r) async {
@@ -1761,6 +1889,7 @@ class _ChatScreenState extends State<ChatScreen>
                                         answering: _answering,
                                         onSecret: (r) => _answerSecret(m, r),
                                         slotLinkKind: (link) => slotLinkButtonKind(_instance, link),
+                                        artifactCard: _artifactCard,
                                         onSlotLink: (link) async {
                                           final text = await openSlotLink(
                                             context,
@@ -2077,6 +2206,7 @@ class _Bubble extends StatelessWidget {
     this.onSecret,
     this.slotLinkKind,
     this.onSlotLink,
+    this.artifactCard,
   });
 
   final ChatMessage message;
@@ -2120,6 +2250,9 @@ class _Bubble extends StatelessWidget {
 
   /// Opens the slot of a link, after a tap on its button.
   final void Function(ChatSlotLink link)? onSlotLink;
+
+  /// The card of a contract or a service that the message presents (section 5.9). Null: none.
+  final Widget Function(ChatMessage message, ChatArtifact artifact)? artifactCard;
 
   /// The menu of a long press on the message, anywhere on it: copy, select the text, and
   /// pin or unpin. The text of a bubble is not selectable by itself, so that a long press
@@ -2273,6 +2406,14 @@ class _Bubble extends StatelessWidget {
                     onTap: onSecret == null ? null : () => onSecret!(r),
                     scheme: scheme,
                   ),
+                // A contract or a service shows once the message is done. Each button is a
+                // decision of the user (section 5.9).
+                if (!message.isOpen && !mine && artifactCard != null)
+                  for (final artifact in message.artifacts)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: artifactCard!(message, artifact),
+                    ),
                 // A link shows once the message is done, and opens only on a tap (section 5.8).
                 if (!message.isOpen && !mine)
                   for (final link in message.slotLinks)

@@ -8487,6 +8487,76 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatOpenCards => 'Open the cards';
 
   @override
+  String get artifactContract => 'Contract';
+
+  @override
+  String get artifactService => 'Service';
+
+  @override
+  String get artifactFromService =>
+      'Written by the service. The app has not checked it.';
+
+  @override
+  String get artifactContractNote =>
+      'Before you sign, the app reads what this spends from the transaction itself.';
+
+  @override
+  String get artifactSpend => 'Review and spend';
+
+  @override
+  String get artifactReject => 'Reject';
+
+  @override
+  String get artifactSpent => 'Spent';
+
+  @override
+  String get artifactRejected => 'Rejected';
+
+  @override
+  String get artifactSave => 'Save';
+
+  @override
+  String get artifactSaved => 'Saved';
+
+  @override
+  String get artifactRun => 'Run';
+
+  @override
+  String get artifactSaveFull =>
+      'The wheel of presets is full. Remove one first.';
+
+  @override
+  String artifactVariables(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count variables',
+      one: '1 variable',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String artifactSentSpent(String title, String txId) {
+    return 'I spent the contract \"$title\". Transaction: $txId';
+  }
+
+  @override
+  String artifactSentRejected(String title) {
+    return 'I rejected the contract \"$title\".';
+  }
+
+  @override
+  String artifactSentSaved(String title) {
+    return 'I saved the service \"$title\".';
+  }
+
+  @override
+  String artifactServiceId(String id) {
+    return 'Service $id';
+  }
+
+  @override
   String get celautIdCopied => 'Id copied';
 
   @override

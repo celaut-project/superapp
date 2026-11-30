@@ -10,6 +10,7 @@ import 'package:grpc/grpc.dart';
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 
 import 'chat/gen/chat.pbgrpc.dart' as pb;
+import 'chat_artifacts.dart';
 import 'chat_corrector.dart' show CorrectorReport;
 import 'sha3.dart';
 
@@ -176,6 +177,7 @@ class ChatMessage {
     this.secretRequests = const [],
     this.suggestions = const [],
     this.slotLinks = const [],
+    this.artifacts = const [],
   });
 
   /// The values of [status] (`docs/celaut/chat.md`, section 5.2). `streaming` is a message
@@ -246,6 +248,10 @@ class ChatMessage {
   /// The app shows them only once the message is done.
   final List<ChatSlotLink> slotLinks;
 
+  /// The contracts and services that this assistant message presents to the user (section
+  /// 5.9). Only a done assistant message has them.
+  final List<ChatArtifact> artifacts;
+
   bool get fromUser => role == 'user';
 
   /// An answer that grows: its [text] and [reasoning] are not final yet.
@@ -281,6 +287,7 @@ class ChatMessage {
         secretRequests: secretRequests,
         suggestions: suggestions ?? this.suggestions,
         slotLinks: slotLinks,
+        artifacts: artifacts,
       );
 }
 
@@ -868,6 +875,10 @@ class ChatClient extends ChangeNotifier {
       error: _errorOf(m.error),
       secretRequests: secrets,
       slotLinks: links,
+      // Only a COMPLETED assistant message presents an artifact (section 5.9).
+      artifacts: m.fromService && m.status == pb.MessageStatus.MESSAGE_STATUS_COMPLETED
+          ? ChatArtifact.fromParts(m.content)
+          : const [],
       suggestions: m.fromService && m.status == pb.MessageStatus.MESSAGE_STATUS_COMPLETED
           ? suggestionsOf(m.suggestions)
           : const [],

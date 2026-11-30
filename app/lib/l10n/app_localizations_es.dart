@@ -8574,6 +8574,76 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chatOpenCards => 'Abrir las cartas';
 
   @override
+  String get artifactContract => 'Contrato';
+
+  @override
+  String get artifactService => 'Servicio';
+
+  @override
+  String get artifactFromService =>
+      'Escrito por el servicio. La app no lo ha comprobado.';
+
+  @override
+  String get artifactContractNote =>
+      'Antes de firmar, la app lee lo que esto gasta de la propia transacción.';
+
+  @override
+  String get artifactSpend => 'Revisar y gastar';
+
+  @override
+  String get artifactReject => 'Rechazar';
+
+  @override
+  String get artifactSpent => 'Gastado';
+
+  @override
+  String get artifactRejected => 'Rechazado';
+
+  @override
+  String get artifactSave => 'Guardar';
+
+  @override
+  String get artifactSaved => 'Guardado';
+
+  @override
+  String get artifactRun => 'Ejecutar';
+
+  @override
+  String get artifactSaveFull =>
+      'La rueda de preconfigurados está llena. Quita uno primero.';
+
+  @override
+  String artifactVariables(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count variables',
+      one: '1 variable',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String artifactSentSpent(String title, String txId) {
+    return 'He gastado el contrato \"$title\". Transacción: $txId';
+  }
+
+  @override
+  String artifactSentRejected(String title) {
+    return 'He rechazado el contrato \"$title\".';
+  }
+
+  @override
+  String artifactSentSaved(String title) {
+    return 'He guardado el servicio \"$title\".';
+  }
+
+  @override
+  String artifactServiceId(String id) {
+    return 'Servicio $id';
+  }
+
+  @override
   String get celautIdCopied => 'Id copiado';
 
   @override

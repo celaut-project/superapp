@@ -6074,6 +6074,61 @@
   "cardsConnecting": "Connecting…",
   "cardsTapForDetail": "Press the card to show or hide the details",
   "chatOpenCards": "Open the cards",
+  "artifactContract": "Contract",
+  "artifactService": "Service",
+  "artifactFromService": "Written by the service. The app has not checked it.",
+  "artifactContractNote": "Before you sign, the app reads what this spends from the transaction itself.",
+  "artifactSpend": "Review and spend",
+  "artifactReject": "Reject",
+  "artifactSpent": "Spent",
+  "artifactRejected": "Rejected",
+  "artifactSave": "Save",
+  "artifactSaved": "Saved",
+  "artifactRun": "Run",
+  "artifactSaveFull": "The wheel of presets is full. Remove one first.",
+  "artifactVariables": "{count, plural, one{1 variable} other{{count} variables}}",
+  "@artifactVariables": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "artifactSentSpent": "I spent the contract \"{title}\". Transaction: {txId}",
+  "@artifactSentSpent": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "txId": {
+        "type": "String"
+      }
+    }
+  },
+  "artifactSentRejected": "I rejected the contract \"{title}\".",
+  "@artifactSentRejected": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "artifactSentSaved": "I saved the service \"{title}\".",
+  "@artifactSentSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "artifactServiceId": "Service {id}",
+  "@artifactServiceId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "celautIdCopied": "Id copied",
   "celautIdShowFull": "Show full id",
   "celautIdShowShort": "Show short id",

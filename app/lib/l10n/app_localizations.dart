@@ -13673,6 +13673,108 @@ abstract class AppLocalizations {
   /// **'Open the cards'**
   String get chatOpenCards;
 
+  /// No description provided for @artifactContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract'**
+  String get artifactContract;
+
+  /// No description provided for @artifactService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get artifactService;
+
+  /// No description provided for @artifactFromService.
+  ///
+  /// In en, this message translates to:
+  /// **'Written by the service. The app has not checked it.'**
+  String get artifactFromService;
+
+  /// No description provided for @artifactContractNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you sign, the app reads what this spends from the transaction itself.'**
+  String get artifactContractNote;
+
+  /// No description provided for @artifactSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and spend'**
+  String get artifactSpend;
+
+  /// No description provided for @artifactReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get artifactReject;
+
+  /// No description provided for @artifactSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get artifactSpent;
+
+  /// No description provided for @artifactRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get artifactRejected;
+
+  /// No description provided for @artifactSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get artifactSave;
+
+  /// No description provided for @artifactSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get artifactSaved;
+
+  /// No description provided for @artifactRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get artifactRun;
+
+  /// No description provided for @artifactSaveFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The wheel of presets is full. Remove one first.'**
+  String get artifactSaveFull;
+
+  /// No description provided for @artifactVariables.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 variable} other{{count} variables}}'**
+  String artifactVariables(int count);
+
+  /// No description provided for @artifactSentSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'I spent the contract \"{title}\". Transaction: {txId}'**
+  String artifactSentSpent(String title, String txId);
+
+  /// No description provided for @artifactSentRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'I rejected the contract \"{title}\".'**
+  String artifactSentRejected(String title);
+
+  /// No description provided for @artifactSentSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'I saved the service \"{title}\".'**
+  String artifactSentSaved(String title);
+
+  /// No description provided for @artifactServiceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Service {id}'**
+  String artifactServiceId(String id);
+
   /// No description provided for @celautIdCopied.
   ///
   /// In en, this message translates to:

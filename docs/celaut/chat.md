@@ -110,6 +110,7 @@ if the text of the row is not in conflict with a newer row.
 | Title (proposal, issue #89) | 2026-11-04 | To review. The service can give the main conversation a title. The title is in `GetConversation`, in `SubscriptionReady` and in the new event `ConversationTitleChanged`. A name that the user gives the conversation in the app is stronger: the title of the service does not replace it, and the app does not send the name of the user to the service. The app keeps the last title, so the list of conversations shows it after a restart (section 6.10) |
 | Suggestions and corrector (proposal, issue #88) | 2026-11-04 | To review. An assistant message can have up to 3 `suggestions`: short replies that the client shows above its keyboard. They come with the final status `COMPLETED`, once for each message, and not while the user writes: the text that the user writes does not go to the service before Send. The corrector of the client is local. Each send can have `corrector`: if the corrector was on, and which words it changed (`original` and `replacement`). The text of the message is still the text that the user sends (section 5.7) |
 | Pointer to another slot (proposal, issue #120) | 2026-11-10 | To review. An assistant message can point to another slot of the same instance with the new part `slot_link` (the `port` of the slot and a `label`). The client shows a button. It opens the slot only when the user taps it: a `cards` slot opens the deck (`cards.md`), an `http` slot opens the browser, a `chat` slot opens the conversation. A port that is not a slot of the instance, or a slot that the client does not support, shows the text of the message only (section 5.8) |
+| Contracts and services as cards (proposal) | 2026-11-30 | To review. An assistant message can present a contract or a service to the user with the new parts `contract` and `service`. The client shows each one as a card in the look of the cards of the deck (`cards.md`, section 5.4 and 13). The user decides with a button: spend or reject a contract, save or run a service. A part is a typed message, not a fenced block, so a service that does not know the parts keeps the wire of revision 6 (section 5.9) |
 | Version | 2026-10-14 | The tag has no version. The interface only grows with new optional fields (section 11) |
 
 ## 3. Declaration in the service interface
@@ -256,6 +257,8 @@ Rules:
 | `structured` (`StructuredContent`) | Data with a media type. A client that does not know the media type ignores the part. Revision 6 defines no use for it |
 | `secret_request` (`SecretRequest`) | A request for a secret value, by name. Only an assistant message with `status` `COMPLETED` has it (section 5.6). A client that does not know it ignores it |
 | `slot_link` (`SlotLink`) | A pointer to another slot of the instance, for example a deck of cards. Only an assistant message with `status` `COMPLETED` has it (section 5.8). A client that does not know it ignores it |
+| `contract` (`ContractCard`) | An unsigned transaction of Ergo that the user can spend or reject. Only an assistant message with `status` `COMPLETED` has it (section 5.9). A client that does not know it ignores it |
+| `service` (`ServiceCard`) | A Celaut service, by its hash, that the user can save or run. Only an assistant message with `status` `COMPLETED` has it (section 5.9). A client that does not know it ignores it |
 | (not set) | A part of a newer revision. The client ignores it |
 
 A `FileReference` in a message must have:
@@ -681,6 +684,65 @@ Rules for the client:
 - The button stays on the message. The user can tap it again later, for example to open the
   deck again after it was closed.
 - The client does not send anything to the service for a tap.
+
+### 5.9 Contracts and services
+
+This section is revision 6, round 12. It is a proposal, and Josemi must review it. A service
+that sends no `contract` and no `service` part keeps the wire of revision 6, and a client that
+does not know the parts ignores them (section 4): the user sees the text of the message only.
+
+An assistant message can present to the user a **contract** or a **service**. The client
+shows each one as a card, in the look of the cards of the deck. The user decides. The
+service does not decide for the user.
+
+Both parts have these fields:
+
+| Field | Type | Rule |
+|---|---|---|
+| `artifact_id` | string | 1 to 64 characters from `A-Z`, `a-z`, `0-9`, `-` and `_`. Unique in the message |
+| `title` | string | One line, 1 to 128 characters |
+| `text` | string, optional | Plain text, 1 024 bytes or less. The client does not parse markup in it |
+| `tone` | `ArtifactTone` | The role of the color of the card: `NEUTRAL`, `POSITIVE`, `NEGATIVE`, `WARNING` or `ACCENT` (`cards.md`, section 5.4). The client takes the color from its theme |
+
+`ContractCard` also has `reduced_tx`: a reduced transaction of Ergo, 1 to 65 536 bytes, in the
+form that ErgoPay reads (EIP-19, the static form of an EIP-20 link). `ServiceCard` also has:
+
+| Field | Type | Rule |
+|---|---|---|
+| `service` | `Hash` | The hash of the service. It must be SHA3-256 (32 bytes), with the `type` of section 5.1. Any other hash makes the client drop the part |
+| `variables` | `ServiceVariable`, repeated | 0 to 32 environment variables for a new instance: a `name` (1 to 128 characters from `A-Z`, `a-z`, `0-9` and `_`, not repeated) and a text `value`. A variable must not be a secret: the service asks for a secret with `secret_request` (section 5.6) |
+
+Rules for the service:
+
+- The service puts the part in an assistant message with `status` `COMPLETED`. It must not put
+  it in an open message or in a user message.
+- A message can have up to 4 of these parts, `contract` and `service` together.
+
+Rules for the client:
+
+- The client shows the cards only when the message is done. The client drops a part that
+  breaks a rule above. It does not cut a title or a text to make them fit.
+- The client **must not trust the text of the service for the amounts**. The card says that
+  the text is written by the service and is not checked. For a contract, the client reads from
+  the transaction what it spends, what it sends and what the fee is, and shows that in the
+  confirmation (the screen of ErgoPay). The client must not sign without that confirmation, and
+  it asks the user to open the wallet first if the wallet is locked.
+- **A card is a request, not an order.** The client does nothing when the message comes. Each
+  button is a decision of the user:
+
+  | Card | Buttons | What happens |
+  |---|---|---|
+  | `contract` | Review and spend | The confirmation of ErgoPay, then the signature and the broadcast |
+  | `contract` | Reject | Nothing is signed |
+  | `service` | Save | The service becomes a preset (`presets.md`) with its variables, with a name that the user can change |
+  | `service` | Run | The steps of Run: the quote, the cost, the confirmation and the questions about the variables. They are never skipped |
+
+- After a decision, the card shows it in place of the buttons. The client then sends one
+  message of the user, in the language of the user, so that the service knows: that the
+  contract was spent (with the id of the transaction) or rejected, or that the service was
+  saved. A run starts another instance, and the client sends nothing for it.
+- The decision on a contract stays on its card while the conversation is open, and the client
+  does not keep it after that. A saved service shows as saved again, because the preset exists.
 
 ## 6. Calls
 
@@ -1829,3 +1891,4 @@ more than 30 seconds. The service must follow these rules:
 | 6 (round 9) | 2026-11-04 | Proposal (issue #89): the title of the conversation. New field `title` of `SubscriptionReady` (2), new event `ConversationTitleChanged` (9 of `ServerEvent`), and `Conversation.title` of `GetConversation` for the main conversation (section 6.10). The name that the user gives in the app is stronger than the title. New tests 83 to 86. A service that does not give a title keeps the wire of revision 6 |
 | 6 (round 10) | 2026-11-04 | Proposal (issue #88): suggestions and the state of the corrector. New fields `Message.suggestions` (15), `MessageStatusChanged.suggestions` (6), `SendMessageRequest.corrector` (5) and `Message.corrector` (16), and the messages `CorrectorState` and `Correction` (section 5.7). The suggestions are for each message, not live. New tests 87 to 90. A service that does not know the new fields keeps the wire of revision 6 |
 | 6 (round 11) | 2026-11-10 | Proposal (issue #120): a pointer to another slot. New part `slot_link` (7 of `ContentPart`) and the message `SlotLink` (`port`, `label`), section 5.8. The client shows a button and opens the slot (a deck of `cards.md`, the browser, or the conversation) only after a tap. New tests 91 to 94. A service that sends no `slot_link` keeps the wire of revision 6 |
+| 6 (round 12) | 2026-11-30 | Proposal: contracts and services as cards. New parts `contract` (8 of `ContentPart`, `ContractCard`) and `service` (9, `ServiceCard`), the messages `ServiceVariable` and the enum `ArtifactTone`, section 5.9. The client shows a card, and the user spends or rejects a contract, or saves or runs a service. A service that sends none of them keeps the wire of revision 6 |
