@@ -1,8 +1,7 @@
-//! The receipts of a `ServiceTunnel` stream (nodo#419), against an in-process gRPC
+//! The receipts of a `ServiceTunnel` stream (`Signed` `TunnelCheckpoint`), against an in-process gRPC
 //! server that relays as nodo does (`nodo:src/tunneling/rpc_tunnel.py`): it echoes each
 //! message of the caller, puts each message in the chain of its direction, and signs a
-//! checkpoint after each echo and a close when the request ends. The key is the key of
-//! the test vectors of nodo.
+//! checkpoint after each echo and a last one (`close`) when the request ends.
 //!
 //! A node that lies (it signs bytes that it did not relay) must show as a mismatch, a
 //! stream that the client cancels must end with no close and no error, and index 2 must
@@ -16,7 +15,8 @@ use std::time::Duration;
 
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
-use celaut_proto::celaut::{Amount, ExecutionReceipt, TokenMessage};
+use celaut_proto::celaut::{Amount, TunnelCheckpoint, TunnelRequest};
+use celaut_wire::hash::Algorithm;
 use celaut_wire::receipt::{self, Chain, DIRECTION_IN, DIRECTION_OUT};
 use celaut_wire::tunnel::open;
 use celaut_wire::{ReceiptEvent, ReceiptSink, StreamReceipt};
@@ -31,9 +31,14 @@ const KEY: [u8; 32] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
     26, 27, 28, 29, 30, 31,
 ];
-const PEER_ID: &str = "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8";
 const TOKEN: &str = "instance-token-for-vectors";
-const SESSION: &str = "00112233445566778899aabbccddeeff";
+const SESSION: [u8; 16] = [
+    0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+];
+
+fn peer_id() -> String {
+    receipt::sign_checkpoint(&TunnelCheckpoint::default(), &KEY).unwrap().1
+}
 
 type Reply = Pin<Box<dyn Stream<Item = Result<Buffer, Status>> + Send>>;
 
@@ -65,7 +70,7 @@ struct Relay {
 }
 
 impl Relay {
-    fn receipt(&mut self, kind: &str) -> Vec<Buffer> {
+    fn receipt(&mut self, close: bool) -> Vec<Buffer> {
         self.seq += 1;
         let (mut ins, outs) = (self.ins.clone(), self.outs.clone());
         if self.node == Node::SignsOtherIn {
@@ -76,26 +81,23 @@ impl Relay {
         } else {
             TOKEN
         };
-        let mut r = ExecutionReceipt {
-            kind: kind.into(),
-            execution_name: receipt::execution_name(token, PEER_ID).unwrap(),
+        let c = TunnelCheckpoint {
             ts: 1798329600,
-            plane: receipt::PLANE_TUNNEL.into(),
-            session: SESSION.into(),
-            slot: "8080".into(),
+            execution_name: receipt::execution_name(
+                token,
+                &peer_id(),
+                &Algorithm::Blake2b256.type_bytes(),
+            ),
+            session: SESSION.to_vec(),
+            slot: 8080,
             seq: self.seq,
-            in_events: ins.events,
-            in_bytes: ins.bytes,
-            in_head: ins.head,
-            out_events: outs.events,
-            out_bytes: outs.bytes,
-            out_head: outs.head,
+            close,
+            into_instance: Some(ins.to_proto()),
+            from_instance: Some(outs.to_proto()),
             mu_charged: Some(Amount { n: "10000".into() }),
-            coverage: receipt::COVERAGE_CLIENT_TUNNEL.into(),
-            ..Default::default()
         };
-        receipt::sign_with_seed(&mut r, &KEY).unwrap();
-        part(2, r.encode_to_vec())
+        let (signed, _) = receipt::sign_checkpoint(&c, &KEY).unwrap();
+        part(2, signed.encode_to_vec())
     }
 }
 
@@ -127,12 +129,12 @@ async fn node(
         for p in parser.push(buffer).unwrap() {
             if p.index == 1 {
                 *asked.lock().unwrap() =
-                    Some(TokenMessage::decode(p.data.as_slice()).unwrap().receipts);
+                    Some(TunnelRequest::decode(p.data.as_slice()).unwrap().receipts);
                 continue;
             }
             if kind == Node::Early {
                 // Signed before the node saw this message.
-                if !send(relay.receipt(receipt::KIND_CHECKPOINT)).await {
+                if !send(relay.receipt(false)).await {
                     return;
                 }
             }
@@ -146,13 +148,13 @@ async fn node(
             if !send(part(0, echo)).await {
                 return;
             }
-            if !send(relay.receipt(receipt::KIND_CHECKPOINT)).await {
+            if !send(relay.receipt(false)).await {
                 return;
             }
         }
     }
     // The caller stopped sending: the stream stops normally, with a close.
-    let _ = send(relay.receipt(receipt::KIND_CLOSE)).await;
+    let _ = send(relay.receipt(true)).await;
 }
 
 #[derive(Clone)]
@@ -254,7 +256,7 @@ async fn exchange(
     sink: Option<ReceiptSink>,
 ) -> (Vec<u8>, Option<bool>) {
     let (channel, asked) = serve(kind).await;
-    let mut tunnel = open(channel, PEER_ID, TOKEN, 8080, sink);
+    let mut tunnel = open(channel, &peer_id(), TOKEN, 8080, sink);
     for m in messages {
         tunnel.to_service.send(m.to_vec()).await.unwrap();
     }
@@ -277,12 +279,16 @@ async fn an_honest_node_gives_checkpoints_and_a_close_that_match() {
     let rs = receipts(&events);
     assert_eq!(rs.len(), 3);
     assert!(rs.iter().all(StreamReceipt::is_good), "{rs:?}");
-    assert_eq!(rs[2].receipt.kind, receipt::KIND_CLOSE);
-    assert_eq!((rs[2].receipt.in_events, rs[2].receipt.out_bytes), (2, 10));
+    assert!(rs[2].checkpoint.close && !rs[1].checkpoint.close);
+    let (into, from) = (
+        rs[2].checkpoint.into_instance.as_ref().unwrap(),
+        rs[2].checkpoint.from_instance.as_ref().unwrap(),
+    );
+    assert_eq!((into.events, from.bytes), (2, 10));
     assert_eq!(
         events.last(),
         Some(&ReceiptEvent::Ended {
-            session: Some(SESSION.into()),
+            session: Some(hex::encode(SESSION)),
             closed: true,
             cancelled: false,
         })
@@ -339,7 +345,7 @@ async fn a_receipt_for_another_token_does_not_verify() {
 async fn a_cancel_gives_no_close_and_no_error() {
     let (sink, events) = sink();
     let (channel, _) = serve(Node::Honest).await;
-    let mut tunnel = open(channel, PEER_ID, TOKEN, 8080, Some(sink));
+    let mut tunnel = open(channel, &peer_id(), TOKEN, 8080, Some(sink));
     tunnel.to_service.send(b"ping".to_vec()).await.unwrap();
     let first = tunnel.from_service.recv().await.unwrap().unwrap();
     assert_eq!(first, b"ping");

@@ -21,6 +21,8 @@ tower = { version = "0.5", default-features = false, features = ["util"] }
 ring = "0.17"
 # Blake2b-256 of the execution receipts (nodo#419); the same version as celaut-client.
 blake2 = "0.11"
+# SHA3-256, one of the hash types of a `celaut.Hash` (the one of the service ids); celaut-client uses 0.10 too.
+sha3 = "0.10"
 hex = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

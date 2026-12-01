@@ -7,15 +7,30 @@
 //!   channel on it. It gives the `peer_id` of the node.
 //! - [`transport`]: the [`Transport`] trait. One method sends bee-rpc parts to one
 //!   Gateway method and returns the parts of the answer. A test can replace it.
-//! - [`gateway`]: the typed calls of milestones M1 to M3.
+//! - [`gateway`]: the typed calls of the `Gateway`. What a node signs comes back as a `Signed`
+//!   and is checked against the `peer_id` of the connection.
 //! - [`relay`]: the call that gives a service to a node, and stops when the node
 //!   answers before the end (it already has the service).
-//! - [`tunnel`]: `ServiceTunnel`, a byte stream to one port of an instance.
+//! - [`tunnel`]: `ServiceTunnel`, a byte stream to one port of an instance, with its
+//!   `TunnelRequest` and the `TunnelCheckpoint` receipts.
+//! - [`hash`]: `celaut.Hash`, a hash that has its algorithm in its `type`.
+//! - [`signed`]: `celaut.Signed`, the one form of every message that a party signs (scheme
+//!   `ed25519`). The modules below read their messages through it.
 //! - [`statement`]: the balance statements of `GetBalanceStatement`: the request, its
-//!   maximum cost, and the check of the signature, the chain and the `instance_ref`.
-//! - [`receipt`]: the execution receipts that a node signs (nodo#419), and their check.
-//! - [`offer`]: the signed price offer (`EstimatedCost`, nodo#657): digest and signature.
-//! - [`reputation`]: the off-chain `ReputationProof` (nodo#652, #677): digest, work and signature.
+//!   maximum cost, and the check of the `Signed`, the chain and the `instance_ref`.
+//! - [`receipt`]: the execution receipts that a node signs (`StartReceipt`, `TunnelCheckpoint`),
+//!   and their check.
+//! - [`offer`]: the signed price offer (`EstimatedCost`).
+//! - [`reputation`]: the off-chain `ReputationProof`: work and signature, and the evidence of a
+//!   fault.
+//! - [`chat`]: the optional chat of a node (`celaut.chat`, a gRPC service of the node). It is not
+//!   the chat interface of the services (`docs/celaut/chat.proto`).
+//! - [`observe`]: the optional observation of an instance (`celaut.observe`).
+//!
+//! The crate follows `contract/celaut.proto` of nodo (the submodule `third_party/nodo`). Where the
+//! proto leaves a rule to the `celaut-gateway` layer, which nodo has not written yet (the bee-rpc
+//! indices, the canonical text of the environment variables, the hash chains of a stream, the
+//! work of a reputation proof), the modules say which rule they use in the meantime.
 //!
 //! Input from a peer must never make this crate panic.
 #![forbid(unsafe_code)]
@@ -25,13 +40,17 @@
 )]
 
 pub mod channel;
+pub mod chat;
 pub mod error;
 pub mod gateway;
+pub mod hash;
 pub mod identity;
+pub mod observe;
 pub mod offer;
 pub mod receipt;
 pub mod reputation;
 pub mod relay;
+pub mod signed;
 pub mod skips;
 pub mod statement;
 pub mod transport;

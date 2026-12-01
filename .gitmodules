@@ -1,0 +1,4 @@
+[submodule "third_party/nodo"]
+	path = third_party/nodo
+	url = https://github.com/celaut-project/nodo
+	branch = dev

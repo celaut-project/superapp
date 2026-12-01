@@ -1,19 +1,25 @@
-//! The typed Gateway calls of milestones M1, M2 and M3.
+//! The typed Gateway calls.
 //!
-//! Indices come from `nodo:protos/gateway_bee.py` (`GATEWAY_RPCS`).
+//! Indices come from `nodo:protos/gateway_bee.py` (`GATEWAY_RPCS`). The `celaut-gateway` layer
+//! that is to give them in the contract is not written yet.
+//!
+//! A message that a node signs (a `Peer`, an offer, a balance statement) arrives as a
+//! [`Signed`]. The calls that read one take the `peer_id` of the node of the connection and check
+//! the signature against it ([`crate::signed`]); they give the message and keep the `Signed` as
+//! the node sent it, because it is the evidence. The chat of a node is not a call of the Gateway:
+//! it is the gRPC service `celaut.chat.Chat` ([`crate::chat`]).
 
 use std::time::Duration;
 
 use bee_rpc::frame::Part;
-use celaut_proto::celaut::metadata::hash_tag::Hash;
 use celaut_proto::celaut::{
-    Amount, BalanceStatement, ChatAck, ChatMessage, ChatThread, ChatThreadRequest, Client,
-    Configuration, EstimatedCost, Metrics, ModifyDepositInput,
-    ModifyDepositOutput, ModifyServiceSystemResourcesInput, ModifyServiceSystemResourcesOutput,
-    Payment, Peer, PoWRequired, RecursionGuard, Refund, ServiceInstance, Sysresources,
-    TokenMessage,
+    Ack, Amount, Client, Configuration, DeviceChange, EstimatedCost, Hash, InstanceState,
+    ModifyDepositInput, ModifyServiceSystemResourcesInput, Payment, Peer, PoWRequired, Quantity,
+    RecursionGuard, Refund, ServiceInstance, Signed, TokenMessage,
 };
 use prost::Message;
+
+use crate::signed::{self, SignedError};
 
 use crate::statement::{
     self, KeptHead, Rates, StatementError, StatementRequest, VerifiedStatement,
@@ -71,13 +77,44 @@ pub async fn generate_client<T: Transport>(
     ))
 }
 
-/// `GetPeerInfo`: send a `Client` that has the id (index 1), get a `Peer` (1).
-///
-/// The caller must check the signature of the `Peer`. This function does not.
+/// The full name of the type of a `Peer`, as the context of its `Signed` gives it.
+pub const PEER_TYPE: &str = "celaut.Peer";
+
+/// A `Peer` that its node signed, with the `Signed` as the node sent it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SignedPeer {
+    /// The announcement.
+    pub peer: Peer,
+    /// The `Signed` that held it: what the node signed. Keep it to pass the `Peer` on with no
+    /// change (`IntroducePeer`).
+    pub signed: Signed,
+    /// The `peer_id` of the signer.
+    pub signer: String,
+}
+
+/// Read the `Peer` in `signed`, and check that `peer_id` signed it. A `Peer` that is not in a
+/// `Signed` with a signature that verifies is refused. The caller still compares `peer.ts` with
+/// the last `Peer` that it accepted from the same signer: a reader accepts only a newer one.
+pub fn read_peer(signed: Signed, peer_id: &str) -> Result<SignedPeer, SignedError> {
+    let read = signed::verify::<Peer>(&signed, PEER_TYPE, Some(peer_id))?;
+    Ok(SignedPeer {
+        peer: read.message,
+        signer: read.signer,
+        signed,
+    })
+}
+
+fn signed_error(what: &str, e: SignedError) -> WireError {
+    WireError::Protocol(format!("{what}: {e}"))
+}
+
+/// `GetPeerInfo`: send a `Client` that has the id (index 1), get a `Signed` `Peer` (1). The
+/// signature is checked against `peer_id`, the node of the connection.
 pub async fn get_peer_info<T: Transport>(
     transport: &T,
+    peer_id: &str,
     client_id: &str,
-) -> Result<Peer, WireError> {
+) -> Result<SignedPeer, WireError> {
     let client = Client {
         client_id: client_id.to_string(),
         ..Default::default()
@@ -85,7 +122,10 @@ pub async fn get_peer_info<T: Transport>(
     let parts = vec![Part::new(1, client.encode_to_vec())];
     let answer = transport.call("GetPeerInfo", parts, &[1]).await?;
     match answer.iter().find(|p| p.index == 1) {
-        Some(part) => decode(part, "the Peer"),
+        Some(part) => {
+            let signed: Signed = decode(part, "the Signed Peer")?;
+            read_peer(signed, peer_id).map_err(|e| signed_error("the Peer of the node", e))
+        }
         None => Err(WireError::Protocol("GetPeerInfo gave no Peer".to_string())),
     }
 }
@@ -216,10 +256,11 @@ pub async fn get_service_skippable<T: Transport>(
 /// after that wrap.
 pub async fn get_service_estimated_cost_with_service<T: Transport>(
     transport: &T,
+    peer_id: &str,
     request: &ServiceRequest,
     service: crate::transport::Buffers,
     skips: &crate::Skips,
-) -> Result<EstimatedCost, WireError> {
+) -> Result<SignedOffer, WireError> {
     let answer = transport
         .call_with_service(
             "GetServiceEstimatedCost",
@@ -230,18 +271,37 @@ pub async fn get_service_estimated_cost_with_service<T: Transport>(
             skips,
         )
         .await?;
-    find(&answer, 1, "EstimatedCost")
+    read_offer(find(&answer, 1, "the Signed EstimatedCost")?, peer_id)
 }
 
-/// `GetServiceEstimatedCost`: the price of the service on this node.
+/// `GetServiceEstimatedCost`: the offer of this node to run the service. The node signs it, and
+/// the signature is checked against `peer_id`, the node of the connection.
 pub async fn get_service_estimated_cost<T: Transport>(
     transport: &T,
+    peer_id: &str,
     request: &ServiceRequest,
-) -> Result<EstimatedCost, WireError> {
+) -> Result<SignedOffer, WireError> {
     let answer = transport
         .call("GetServiceEstimatedCost", request.parts(), &[1])
         .await?;
-    find(&answer, 1, "EstimatedCost")
+    read_offer(find(&answer, 1, "the Signed EstimatedCost")?, peer_id)
+}
+
+/// An offer that its node signed, with the `Signed` as the node sent it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SignedOffer {
+    /// The offer.
+    pub offer: EstimatedCost,
+    /// The `Signed` that held it. Send it back in `Configuration.offer` to start with the costs,
+    /// the conditions and the promises of the offer, and keep it: if the node applies a promise
+    /// against the caller, it is evidence against the node.
+    pub signed: Signed,
+}
+
+fn read_offer(signed: Signed, peer_id: &str) -> Result<SignedOffer, WireError> {
+    let offer = crate::offer::verify(&signed, peer_id)
+        .map_err(|e| signed_error("the offer of the node", e))?;
+    Ok(SignedOffer { offer, signed })
 }
 
 /// `StartService`: start the service. The node charges the cost to the client. The
@@ -265,8 +325,6 @@ pub async fn start_service<T: Transport>(
 fn token_part(token: &str) -> Vec<Part> {
     let message = TokenMessage {
         token: token.to_string(),
-        slot: None,
-        receipts: false,
     };
     vec![Part::new(1, message.encode_to_vec())]
 }
@@ -292,49 +350,54 @@ pub async fn stop_service<T: Transport>(
     }
 }
 
-/// `GetMetrics`: the balance of an instance (`token` = instance token). No part means a
-/// balance of 0, as in [`stop_service`]. The balance of a client is
-/// [`get_client_metrics`].
-pub async fn get_metrics<T: Transport>(transport: &T, token: &str) -> Result<Metrics, WireError> {
+/// `GetMetrics`: the state of an instance now (`token` = instance token): its resources, its
+/// balance, its attached devices, whether it is hibernated, and its `Instance`. No part means an
+/// empty state, as in [`stop_service`]. The balance of a client is [`get_client_metrics`].
+pub async fn get_metrics<T: Transport>(
+    transport: &T,
+    token: &str,
+) -> Result<InstanceState, WireError> {
     let answer = transport
         .call("GetMetrics", token_part(token), &[1])
         .await?;
     match answer.iter().find(|p| p.index == 1) {
-        Some(part) => decode(part, "the Metrics"),
-        None => Ok(Metrics::default()),
+        Some(part) => decode(part, "the InstanceState"),
+        None => Ok(InstanceState::default()),
     }
 }
 
-/// `GetClientMetrics`: send the `Client` (index 1), get the `Metrics` (1) with the balance
-/// of the client. It is free. No part means a balance of 0.
+/// `GetClientMetrics`: send the `Client` (index 1), get the balance of the client as an `Amount`
+/// (1). It is free, and the node does not give it with an instance token. No part means a balance
+/// of 0.
 pub async fn get_client_metrics<T: Transport>(
     transport: &T,
     client_id: &str,
-) -> Result<Metrics, WireError> {
+) -> Result<Amount, WireError> {
     let answer = transport
         .call("GetClientMetrics", vec![client_part(1, client_id)], &[1])
         .await?;
     match answer.iter().find(|p| p.index == 1) {
-        Some(part) => decode(part, "the Metrics"),
-        None => Ok(Metrics::default()),
+        Some(part) => decode(part, "the Amount"),
+        None => Ok(Amount::default()),
     }
 }
 
 /// `ModifyDeposit`: move `difference_mu` MU from the parent of the instance (the client
 /// that started it) to the instance of the token `token`; a negative `difference_mu`
 /// moves MU from the instance back to the parent. The call has the
-/// `ModifyDepositInput` (index 1) and the `Client` (2), which must be that parent. The
-/// node moves nothing if the
-/// parent has less, or the instance has less than it gives back
-/// (`nodo:src/manager/manager.py`, `modify_deposit`): then `success` is false and
-/// `message` says why. The node charges no fee for the call. Nothing goes on a ledger: this moves credit that the
-/// client already has on the node.
+/// `ModifyDepositInput` (index 1) and the `Client` (2), which must be that parent when the
+/// parent is a client. The node moves nothing if the parent has less, or the instance has less
+/// than it gives back: then the `Ack` has `accepted` false and `reason` says why. Nothing goes on
+/// a ledger: this moves credit that the client already has on the node.
+///
+/// A receiver drops an all-default message (it has no bytes), so no part means an `Ack` with
+/// `accepted` false and no reason.
 pub async fn modify_deposit<T: Transport>(
     transport: &T,
     token: &str,
     client_id: &str,
     difference_mu: i128,
-) -> Result<ModifyDepositOutput, WireError> {
+) -> Result<Ack, WireError> {
     let input = ModifyDepositInput {
         difference: Some(Amount {
             n: difference_mu.to_string(),
@@ -352,37 +415,43 @@ pub async fn modify_deposit<T: Transport>(
         )
         .await?;
     match answer.iter().find(|p| p.index == 1) {
-        Some(part) => decode(part, "the ModifyDepositOutput"),
-        // A false bool and an empty text have no bytes.
-        None => Ok(ModifyDepositOutput::default()),
+        Some(part) => decode(part, "the Ack"),
+        None => Ok(Ack::default()),
     }
+}
+
+/// What `ModifyServiceSystemResources` changes (`ModifyServiceSystemResourcesInput`, without the
+/// token). A field that is not set keeps the value of the node.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ResourceChange {
+    /// The new resources of the instance, as quantities (formals of resources only).
+    pub resources: Vec<Quantity>,
+    /// Devices to attach, detach or resize.
+    pub devices: Option<DeviceChange>,
+    /// `Some(true)` hibernates the instance, `Some(false)` wakes it, `None` changes neither.
+    pub hibernated: Option<bool>,
 }
 
 /// `ModifyServiceSystemResources`: change the resources of the instance of the token
 /// `token`, or read them. The call has the `ModifyServiceSystemResourcesInput` (index 1)
-/// with `service_token` set, and the `Client` (2), which must be the father of the
-/// instance. The answer (1) holds the resources that the instance has after the call and
-/// its balance.
+/// with `service_token` set, and the `Client` (2), which must be the parent of the instance when
+/// the parent is a client. The answer (1) is the `InstanceState` after the call.
 ///
-/// `max_sysreq` is the request. A field that is not set keeps the value of the node. A
-/// `cpu_quota` or `mem_limit` of 0 hibernates the instance. Both above 0 on a
-/// hibernated instance wake it: send `cpu_quota`, `cpu_period` and `mem_limit` together.
-/// With `None` the request changes nothing and the answer holds the current resources.
-/// The instance pays the fee of the call, not the client. A hibernation answer holds 0
-/// for the CPU and the RAM: the node sends it before it stops the instance.
+/// With an empty `change` the request changes nothing and the answer holds the current state.
+/// The node takes its fee from the balance of the instance, not from the client.
 ///
-/// A receiver drops an all-default message (it has no bytes), so no part means an empty
-/// answer.
+/// A receiver drops an all-default message (it has no bytes), so no part means an empty state.
 pub async fn modify_system_resources<T: Transport>(
     transport: &T,
     token: &str,
     client_id: &str,
-    max_sysreq: Option<Sysresources>,
-) -> Result<ModifyServiceSystemResourcesOutput, WireError> {
+    change: ResourceChange,
+) -> Result<InstanceState, WireError> {
     let input = ModifyServiceSystemResourcesInput {
-        max_sysreq,
+        resources: change.resources,
         service_token: token.to_string(),
-        ..Default::default()
+        devices: change.devices,
+        hibernated: change.hibernated,
     };
     let answer = transport
         .call(
@@ -395,8 +464,8 @@ pub async fn modify_system_resources<T: Transport>(
         )
         .await?;
     match answer.iter().find(|p| p.index == 1) {
-        Some(part) => decode(part, "the ModifyServiceSystemResourcesOutput"),
-        None => Ok(ModifyServiceSystemResourcesOutput::default()),
+        Some(part) => decode(part, "the InstanceState"),
+        None => Ok(InstanceState::default()),
     }
 }
 
@@ -500,62 +569,22 @@ pub async fn get_balance_statement<T: Transport>(
         client_part(2, client_id),
     ];
     let answer = transport.call("GetBalanceStatement", parts, &[1]).await?;
-    let statement: BalanceStatement = find(&answer, 1, "BalanceStatement")?;
-    if request.token.is_empty()
-        && request.instance_ref.is_empty()
-        && statement.account_ref != statement::account_ref(client_id)
-    {
-        return Err(StatementError::Invalid(
-            "the account of the answer is not the account that was asked for".into(),
-        ));
+    let signed: Signed = find(&answer, 1, "the Signed BalanceStatement")?;
+    if request.token.is_empty() && request.instance_ref.is_empty() {
+        // The account of the client: the app knows the client_id, and so the account_ref, with the
+        // hash type that the node chose.
+        let statement = statement::read_signed(&signed, peer_id).map_err(|e| {
+            StatementError::Invalid(format!("the statement of the node: {e}"))
+        })?;
+        let expected = statement
+            .account_ref
+            .as_ref()
+            .and_then(|a| statement::account_ref_with(client_id, &a.r#type));
+        if expected.is_none() || statement.account_ref != expected {
+            return Err(StatementError::Invalid(
+                "the account of the answer is not the account that was asked for".into(),
+            ));
+        }
     }
-    statement::verify(request, peer_id, statement, kept, now)
-}
-
-/// `Chat`: send `body` to the operator of the node as the client `client_id`. The call
-/// has the `ChatMessage` (index 1) and the node gives a `ChatAck` (1). A node that did
-/// not store the message says why in `reason`; that is not a wire error.
-///
-/// The client does not need a binding to a peer. This is the support chat (see
-/// `docs/celaut/support-chat.md`). A node that keeps the older rule answers
-/// `stored=false` with a reason about the peer.
-pub async fn chat<T: Transport>(
-    transport: &T,
-    client_id: &str,
-    body: &str,
-) -> Result<ChatAck, WireError> {
-    let message = ChatMessage {
-        client_id: client_id.to_string(),
-        body: body.to_string(),
-        ..Default::default()
-    };
-    let answer = transport
-        .call("Chat", vec![Part::new(1, message.encode_to_vec())], &[1])
-        .await?;
-    // A ChatAck with `stored` false and no reason has no bytes.
-    match answer.iter().find(|p| p.index == 1) {
-        Some(part) => decode(part, "the ChatAck"),
-        None => Ok(ChatAck::default()),
-    }
-}
-
-/// `GetChatThread`: the thread of the client with the operator of the node, the
-/// messages with a sequence more than `after_sequence`. The call has the
-/// `ChatThreadRequest` (index 1) and the `Client` (2). The node gives a `ChatThread` (1).
-/// It is free. An empty thread has no bytes: that is the default value.
-pub async fn get_chat_thread<T: Transport>(
-    transport: &T,
-    client_id: &str,
-    after_sequence: u64,
-) -> Result<ChatThread, WireError> {
-    let request = ChatThreadRequest { after_sequence };
-    let parts = vec![
-        Part::new(1, request.encode_to_vec()),
-        client_part(2, client_id),
-    ];
-    let answer = transport.call("GetChatThread", parts, &[1]).await?;
-    match answer.iter().find(|p| p.index == 1) {
-        Some(part) => decode(part, "the ChatThread"),
-        None => Ok(ChatThread::default()),
-    }
+    statement::verify(request, peer_id, signed, kept, now)
 }

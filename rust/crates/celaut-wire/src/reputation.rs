@@ -1,37 +1,31 @@
-//! The off-chain reputation proof of a node (`ReputationProof`, nodo#652 and #677).
+//! The off-chain reputation proof of a node (`ReputationProof`).
 //!
-//! A port of `nodo:src/reputation_system/offchain_proof.py` (`pow_base`, `proof_digest`,
-//! `pow_bits`, `verify`), `fault_proofs.digest` and `node_identity.canonical_contract_message`.
-//! The node signs the UTF-8 of `celaut-reputation-proof:<publisher>|<proof_digest>`. The
-//! digest is `blake2b_256(pow_base "|" pow_nonce)`, so it covers every field but the
-//! signature, and the work of the proof is its number of leading zero bits. Known-answer
-//! vectors made with the Python code are in `tests/vectors/wire_vectors.json`.
+//! A reputation proof is a `Signed` `ReputationProof`: the opinions of a node, signed with its
+//! identity key. The signer is the publisher, and its `peer_id` is the id of the proof. It is
+//! the off-chain form of a reputation proof on a ledger; nothing joins the two. A receiver
+//! keeps only the newest proof of each publisher (`ts`).
 //!
-//! The app does not weigh the opinions of a proof: this module only checks that a proof is
-//! the one that its publisher signed.
+//! The work of the proof is the number of leading zero bits of a hash of the signed bytes, and
+//! the signature covers the nonce (`pow_nonce`). The hash is given by the `celaut-gateway`
+//! layer, which is not written yet in nodo: until it is, this code uses the Blake2b-256 of
+//! `Signed.body` ([`pow_hash`]).
+//!
+//! The app does not weigh the opinions of a proof: this module only checks that a proof is the
+//! one that its publisher signed, and reads the evidence of a fault opinion.
 
-use std::collections::BTreeMap;
+use celaut_proto::celaut::{Contract, FaultEvidence, ReputationOpinion, ReputationProof, Signed};
+use prost::Message;
 
-use celaut_proto::celaut::{Contract, FaultEvidence, ReputationOpinion, ReputationProof};
-use ring::signature::{UnparsedPublicKey, ED25519};
+use crate::hash::{leading_zero_bits, Algorithm};
+use crate::signed::{self, SignedError, Verified};
 
-use crate::receipt::{blake2b_256_hex, canonical_scheme, normalize_key, receipt_digest, scheme_is_ours};
-use crate::statement::statement_digest;
+/// The full name of the type of the content, as the context of the `Signed` gives it.
+pub const TYPE_NAME: &str = "celaut.ReputationProof";
 
-/// The prefix of the signed text (`node_identity._REPUTATION_PROOF_PREFIX`).
-pub const PREFIX: &str = "celaut-reputation-proof:";
-
-fn hex_text(text: &str) -> String {
-    hex::encode(text.as_bytes())
-}
-
-fn sorted(mut items: Vec<String>) -> Vec<String> {
-    items.sort();
-    items
-}
-
-/// `canonical_contract_message`: a `Contract` (ledger, protocol and xattrs) as text. The
-/// xattrs are by key, and the last entry of a repeated key wins.
+/// A text key of a payment `Contract`, to compare contracts: the formal of the ledger, the
+/// formal of the protocol, and the xattrs by key (the last entry of a repeated key wins). The
+/// tags and the prose are not part of it: nodes compare a descriptor by its formal. It is a
+/// local key and it is never signed or sent.
 pub fn canonical_contract_message(contract: &Contract) -> String {
     let ledger = contract.ledger.clone().unwrap_or_default();
     let protocol = contract.protocol.clone().unwrap_or_default();
@@ -44,151 +38,163 @@ pub fn canonical_contract_message(contract: &Contract) -> String {
                 hex::encode(e.value.as_deref().unwrap_or_default()),
             )
         })
-        .collect::<BTreeMap<_, _>>()
+        .collect::<std::collections::BTreeMap<_, _>>()
         .into_iter()
         .map(|(key, value)| format!("{key}={value}"))
         .collect::<Vec<_>>()
         .join(";");
-    [
-        hex::encode(&ledger.formal),
-        sorted(ledger.tags.clone()).join(","),
-        ledger.prose.clone(),
-        hex::encode(&protocol.formal),
-        sorted(protocol.tags.clone()).join(","),
-        protocol.prose.clone(),
-        xattrs,
-    ]
-    .join("~")
+    [hex::encode(&ledger.formal), hex::encode(&protocol.formal), xattrs].join("~")
 }
 
-fn escape(text: &str) -> String {
-    text.replace('\\', "\\\\").replace('|', "\\|")
+/// The hash of the signed bytes that gives the work of the proof: Blake2b-256 of `Signed.body`.
+pub fn pow_hash(signed: &Signed) -> Vec<u8> {
+    Algorithm::Blake2b256.digest(&signed.body)
 }
 
-/// `fault_proofs.digest`: Blake2b-256 hex of the signed digests of the evidence, one per
-/// statement and per receipt, after the escaped `reason` and `accused`, joined by `|`.
-pub fn fault_evidence_digest(evidence: &FaultEvidence) -> String {
-    let mut parts = vec![escape(&evidence.reason), escape(&evidence.accused)];
-    parts.extend(evidence.statements.iter().map(statement_digest));
-    parts.extend(evidence.receipts.iter().map(receipt_digest));
-    blake2b_256_hex(parts.join("|").as_bytes())
+/// The work of the proof: the leading zero bits of [`pow_hash`].
+pub fn pow_bits(signed: &Signed) -> u32 {
+    leading_zero_bits(&pow_hash(signed))
 }
 
-fn opinion_text(o: &ReputationOpinion) -> String {
-    let evidence = o
+/// Read the proof in `signed`, and check its signature. The signer is the publisher.
+pub fn verify(signed: &Signed) -> Result<Verified<ReputationProof>, SignedError> {
+    signed::verify(signed, TYPE_NAME, None)
+}
+
+/// The evidence of a fault opinion: the `content` of an opinion of the type
+/// `celaut-node-fault` is a serialized `FaultEvidence`. Its messages are `Signed` of the accused
+/// node; a receiver checks each with the public key of that node only ([`verify_evidence`]).
+pub fn fault_evidence(opinion: &ReputationOpinion) -> Result<FaultEvidence, prost::DecodeError> {
+    FaultEvidence::decode(opinion.content.as_slice())
+}
+
+/// Check the messages of `evidence` against the public key of the accused node: each one must be
+/// signed by `accused` (a `peer_id`). Gives the type name of the context of each valid message,
+/// and the error of each one that is not valid, in the order of the evidence. A message of the
+/// evidence is never trusted for coming from the publisher.
+pub fn verify_evidence(
+    evidence: &FaultEvidence,
+    accused: &str,
+) -> Vec<Result<String, SignedError>> {
+    evidence
         .evidence
-        .as_ref()
-        .map(fault_evidence_digest)
-        .unwrap_or_default();
-    [
-        hex_text(&o.r#type),
-        hex_text(&o.object),
-        o.amount.to_string(),
-        if o.positive { "1" } else { "0" }.to_string(),
-        hex::encode(&o.content),
-        evidence,
-    ]
-    .join("~")
-}
-
-/// `pow_base`: Blake2b-256 hex of `publisher|scheme|ts|opinions|pointers`, in the order of
-/// the numbers of the fields. An opinion is
-/// `hex(type)~hex(object)~amount~positive~hex(content)~evidence`. The pointers are the sorted
-/// [`canonical_contract_message`] of each `ledger_proofs`, joined by `/`.
-pub fn pow_base(p: &ReputationProof) -> String {
-    let scheme = p
-        .signature_scheme
-        .as_ref()
-        .map(canonical_scheme)
-        .unwrap_or_default();
-    let opinions = p
-        .opinions
         .iter()
-        .map(opinion_text)
-        .collect::<Vec<_>>()
-        .join("/");
-    let pointers = sorted(
-        p.ledger_proofs
-            .iter()
-            .map(canonical_contract_message)
-            .collect(),
-    )
-    .join("/");
-    let text = [
-        p.publisher.clone(),
-        scheme,
-        p.ts.to_string(),
-        opinions,
-        pointers,
-    ]
-    .join("|");
-    blake2b_256_hex(text.as_bytes())
+        .map(|signed| {
+            let opened = signed::open(signed)?;
+            if opened.signer != accused {
+                return Err(SignedError::WrongSigner);
+            }
+            Ok(signed::context_type(signed).unwrap_or_default())
+        })
+        .collect()
 }
 
-fn pow_hash(base: &str, nonce: u64) -> String {
-    blake2b_256_hex(format!("{base}|{nonce}").as_bytes())
+/// Sign `proof` with the Ed25519 key of this `seed`. Gives the `Signed` and the `peer_id` of the
+/// publisher. Set `pow_nonce` first: the signature covers it. For tests and tools.
+pub fn sign_with_seed(
+    proof: &ReputationProof,
+    seed: &[u8; 32],
+) -> Result<(Signed, String), String> {
+    signed::sign_with_seed(proof, TYPE_NAME, vec![], seed)
 }
 
-/// `proof_digest`: Blake2b-256 hex of `pow_base|pow_nonce`. It covers every field but the
-/// signature.
-pub fn proof_digest(p: &ReputationProof) -> String {
-    pow_hash(&pow_base(p), p.pow_nonce)
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use celaut_proto::celaut::{BytesKeyValue, Descriptor};
 
-/// The number of leading zero bits of a hex digest.
-fn zero_bits_hex(digest: &str) -> u32 {
-    let mut bits = 0;
-    for b in digest.bytes() {
-        let nibble = match b {
-            b'0'..=b'9' => b - b'0',
-            _ => b - b'a' + 10,
-        };
-        if nibble == 0 {
-            bits += 4;
-        } else {
-            return bits + nibble.leading_zeros() - 4;
+    fn proof(nonce: u64) -> ReputationProof {
+        ReputationProof {
+            ts: 1000,
+            pow_nonce: nonce,
+            opinions: vec![ReputationOpinion {
+                amount: 5,
+                positive: true,
+                object: vec![1, 2, 3],
+                ..Default::default()
+            }],
         }
     }
-    bits
-}
 
-/// `pow_bits`: the work of the proof, the leading zero bits of its digest.
-pub fn pow_bits(p: &ReputationProof) -> u32 {
-    zero_bits_hex(&proof_digest(p))
-}
-
-/// `reputation_proof_payload`: the exact text that the publisher signs.
-pub fn signed_text(publisher: &str, digest: &str) -> String {
-    format!("{PREFIX}{publisher}|{digest}")
-}
-
-/// `offchain_proof.verify`: whether `publisher` signed exactly this proof, in the Ed25519
-/// scheme. The publisher and the signature are in lowercase hex.
-pub fn verify(p: &ReputationProof) -> bool {
-    if normalize_key(&p.publisher).as_deref() != Some(p.publisher.as_str())
-        || p.signature.is_empty()
-        || p.signature != p.signature.to_ascii_lowercase()
-        || !scheme_is_ours(p.signature_scheme.as_ref())
-    {
-        return false;
+    #[test]
+    fn a_signed_proof_verifies_and_names_its_publisher() {
+        let (signed, publisher) = sign_with_seed(&proof(0), &[3; 32]).unwrap();
+        let read = verify(&signed).unwrap();
+        assert_eq!(read.signer, publisher);
+        assert_eq!(read.message, proof(0));
     }
-    let (Ok(key), Ok(signature)) = (hex::decode(&p.publisher), hex::decode(&p.signature)) else {
-        return false;
-    };
-    let text = signed_text(&p.publisher, &proof_digest(p));
-    UnparsedPublicKey::new(&ED25519, key)
-        .verify(text.as_bytes(), &signature)
-        .is_ok()
-}
 
-/// Sign `p` in place with the Ed25519 key of this `seed`: fills `publisher` and
-/// `signature_scheme`. Set `pow_nonce` first. For tests and tools.
-pub fn sign_with_seed(p: &mut ReputationProof, seed: &[u8; 32]) -> Result<(), String> {
-    let pair =
-        ring::signature::Ed25519KeyPair::from_seed_unchecked(seed).map_err(|e| e.to_string())?;
-    p.publisher = hex::encode(ring::signature::KeyPair::public_key(&pair).as_ref());
-    p.signature_scheme = Some(crate::receipt::receipt_scheme());
-    let text = signed_text(&p.publisher, &proof_digest(p));
-    p.signature = hex::encode(pair.sign(text.as_bytes()).as_ref());
-    Ok(())
+    #[test]
+    fn the_nonce_changes_the_work_and_the_signature_covers_it() {
+        let (a, _) = sign_with_seed(&proof(1), &[3; 32]).unwrap();
+        let (b, _) = sign_with_seed(&proof(2), &[3; 32]).unwrap();
+        assert_ne!(pow_hash(&a), pow_hash(&b));
+        // The body of `a` with the signature of `b` does not verify.
+        let forged = Signed {
+            body: a.body.clone(),
+            signature: b.signature.clone(),
+        };
+        assert!(verify(&forged).is_err());
+    }
+
+    #[test]
+    fn the_work_is_the_zero_bits_of_the_hash() {
+        // Find a nonce that gives at least 8 bits: about 256 tries.
+        let mut found = None;
+        for nonce in 0..20_000u64 {
+            let (s, _) = sign_with_seed(&proof(nonce), &[3; 32]).unwrap();
+            if pow_bits(&s) >= 8 {
+                found = Some(s);
+                break;
+            }
+        }
+        let signed = found.unwrap();
+        assert_eq!(pow_hash(&signed)[0], 0);
+    }
+
+    #[test]
+    fn the_evidence_of_a_fault_must_be_signed_by_the_accused_node() {
+        let (inner, accused) = crate::offer::sign_with_seed(&Default::default(), &[4; 32]).unwrap();
+        let evidence = FaultEvidence {
+            reason: Some(Descriptor::default()),
+            evidence: vec![inner.clone()],
+        };
+        let opinion = ReputationOpinion {
+            content: evidence.encode_to_vec(),
+            ..Default::default()
+        };
+        let read = fault_evidence(&opinion).unwrap();
+        assert_eq!(
+            verify_evidence(&read, &accused),
+            vec![Ok("celaut.EstimatedCost".to_string())]
+        );
+        let other = "1".repeat(64);
+        assert_eq!(
+            verify_evidence(&read, &other),
+            vec![Err(SignedError::WrongSigner)]
+        );
+    }
+
+    #[test]
+    fn a_contract_key_ignores_tags_and_prose() {
+        let contract = |tag: &str| Contract {
+            ledger: Some(Descriptor {
+                tags: vec![tag.into()],
+                prose: tag.into(),
+                formal: b"ledger".to_vec(),
+            }),
+            protocol: Some(Descriptor {
+                formal: b"protocol".to_vec(),
+                ..Default::default()
+            }),
+            xattrs: vec![BytesKeyValue {
+                key: "k".into(),
+                value: Some(vec![1]),
+            }],
+        };
+        assert_eq!(
+            canonical_contract_message(&contract("a")),
+            canonical_contract_message(&contract("b"))
+        );
+    }
 }

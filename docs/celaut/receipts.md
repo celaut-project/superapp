@@ -1,5 +1,13 @@
 # Execution receipts
 
+> **Out of date.** This file describes the contract before the redesign of `celaut.proto`
+> (the `ExecutionReceipt` message with its own digest, the `DescendantTunnel` message, the
+> hash as hex text). The code of `rust/crates/celaut-wire` now follows the new contract: every
+> signed message is a `Signed`, every hash is a `celaut.Hash`, a tunnel opens with a
+> `TunnelRequest`, and the receipts are `StartReceipt` and `TunnelCheckpoint`. Read the module
+> texts of `celaut-wire` (`signed`, `receipt`, `statement`, `tunnel`) for the current rules.
+> This file must be written again.
+
 A node signs **execution receipts** (nodo#419, `nodo:docs/EXECUTION_RECEIPTS.md`). A
 receipt is evidence against the node that signed it. It is never evidence for the node.
 The app checks each receipt when it comes. It keeps the receipt and lets the user export it.

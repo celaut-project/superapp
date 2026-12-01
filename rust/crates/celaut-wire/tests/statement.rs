@@ -1,21 +1,23 @@
-//! Balance statements with `instance_ref` (nodo#631).
+//! Balance statements with `instance_ref`, as a `Signed` `BalanceStatement`.
 //!
-//! The hashes, the digests and the signature of the vectors were made with the Python code of
-//! nodo (`ledger.py`, `statement_signature.py`, nodo working tree of 2026-11-24, `celaut.proto`
-//! sha256 4c48c295). `tests/nodo_vectors.rs` checks more statements, with the signature that
-//! nodo made.
+//! Every fixture is made here: there is no node that signs the new contract yet (nodo has not
+//! moved its code to the new `celaut.proto`), so there are no vectors from nodo. The hash rules
+//! (`genesis_hash`, `movement_hash`, the refs) follow the comments of `celaut.proto` literally.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use bee_rpc::frame::Part;
 use celaut_proto::celaut::{
-    Amount, AmountKeyValue, BalanceMovement, BalanceStatement, BalanceStatementRequest, Peer,
+    Amount, BalanceMovement, BalanceStatement, BalanceStatementRequest, Descriptor, Hash, Peer,
+    Rate, Signed,
 };
 use celaut_wire::gateway::get_balance_statement;
+use celaut_wire::hash::{self, id as hash_id, Algorithm};
 use celaut_wire::statement::{
-    self, account_ref, genesis_hash, instance_ref, movement_hash, signature_verifies, signed_text,
-    statement_digest, KeptHead, Kind, Rates, StatementError, StatementRequest,
+    self, account_ref, account_ref_with, genesis_hash, instance_ref, instance_ref_with,
+    movement_hash, KeptHead, Kind, Rates, StatementError, StatementRequest, RATE_STATEMENT_QUERY,
+    RATE_STATEMENT_ROW,
 };
 use celaut_wire::{Transport, WireError};
 use prost::Message;
@@ -24,26 +26,32 @@ const SEED: [u8; 32] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
     26, 27, 28, 29, 30, 31,
 ];
-const PEER_ID: &str = "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8";
-const CHILD: &str = "407e5db0b61e39e7eeeef075270dbf0d1f60f8cb6f9a56493fca5a6f464cfa61";
-const ACCOUNT: &str = "707f5710da5b6e024393aa806427f0331905f9fc894d205a365c0b79bf3fc481";
-const GENESIS: &str = "4e3977840f3f19220cb66feb8cde682426b9a59759d5bf3f5136b8e9b712774a";
-const HASHES: [&str; 4] = [
-    "d8ea596e8c3a1c055558447ac715cf0561a698ee63e3e894fcaa542e468b7552",
-    "8d3fa7af31d646e24ea3a56fe6cf3ac4b5f802cb6128851dba405771b9080716",
-    "ae6ca76d104952b3005d25afbaa3e6a766b444137185d5786844d4be6cda7b1e",
-    "d1826e9d6c4b19f8e535061e7e9f01351adcef405318f212d0dbcc2b7515ebbf",
-];
-const DIGEST_NONE: &str = "b6cb0651bed3d9e471d9d64346279cda0998dfb4cdcc5c0f8e154846c8a5d664";
-const DIGEST_FULL: &str = "9e48c48a03950b171a30940eac8228a391563d5272a756346a57e481f4844ba6";
-const DIGEST_FULL_RELAYED: &str =
-    "b6b240f4aede63ba6ee4db24c118924f6be1a02d0ab7762798c39d20b69bec33";
-const DIGEST_RELAYED: &str = "2e75ca4021c3dec67a117d62611763531a7b15fb96acb07d6326f83a9928f24e";
-const NOW: i64 = 1700001001;
-const SIGNATURE: &str = "c20070cdc7e03714d7b8f084a6b4f9ef67095856559cdf2612c059cd88944edd9b5a49adb97a91ad7c2241f184272edcdb316413318dc6b3b471b7495cc4b703";
+const NOW: u64 = 1700001001;
 
-fn service() -> String {
-    "cd".repeat(32)
+fn b2() -> Vec<u8> {
+    Algorithm::Blake2b256.type_bytes()
+}
+
+fn peer_id() -> String {
+    statement::sign_with_seed(&BalanceStatement::default(), &SEED)
+        .unwrap()
+        .1
+}
+
+fn child() -> Hash {
+    instance_ref_with("child-token-1", &b2()).unwrap()
+}
+
+fn account() -> Hash {
+    account_ref_with("parent-token-1", &b2()).unwrap()
+}
+
+fn genesis() -> Hash {
+    genesis_hash(&account()).unwrap()
+}
+
+fn service() -> Hash {
+    hash::blake2b_256(b"service")
 }
 
 fn amount(n: &str) -> Option<Amount> {
@@ -52,11 +60,11 @@ fn amount(n: &str) -> Option<Amount> {
 
 fn movement(
     seq: u64,
-    ts: i64,
+    ts: u64,
     amt: &str,
     bal: &str,
     kind: &str,
-    iref: &str,
+    iref: Option<Hash>,
     detail: &str,
 ) -> BalanceMovement {
     BalanceMovement {
@@ -65,33 +73,37 @@ fn movement(
         amount: amount(amt),
         balance_after: amount(bal),
         kind: kind.into(),
-        instance_ref: iref.into(),
+        instance_ref: iref,
         detail: detail.into(),
-        prev_hash: String::new(),
+        prev_hash: None,
     }
 }
 
-/// The four movements of the vectors, chained from the genesis hash. They are for the
-/// hash tests only: the first one does not start from 0, so the chain check refuses it.
-fn vector_movements() -> Vec<BalanceMovement> {
+/// Chain `list` from `genesis`, and give the hash of the last one.
+fn chain(list: &mut [BalanceMovement], genesis: &Hash) -> Hash {
+    let mut prev = genesis.clone();
+    for m in list.iter_mut() {
+        m.prev_hash = Some(prev);
+        prev = movement_hash(m).unwrap();
+    }
+    prev
+}
+
+fn base_movements() -> Vec<BalanceMovement> {
     let mut list = vec![
-        movement(
-            1,
-            1700000000,
-            "-5000",
-            "995000",
-            "child_start",
-            "",
-            r#"{"start_ref":"ab"}"#,
-        ),
+        movement(1, 1700000000, "995000", "995000", "credit", None, ""),
         movement(
             2,
             1700000001,
             "0",
             "995000",
             "child_bound",
-            CHILD,
-            &format!(r#"{{"service_id":"{}","starts_seq":"1"}}"#, service()),
+            Some(child()),
+            &format!(
+                r#"{{"service_id":"{}","service_id_type":"{}","starts_seq":"1"}}"#,
+                hash::value_hex(&service()),
+                hex::encode(&service().r#type)
+            ),
         ),
         movement(
             3,
@@ -99,7 +111,7 @@ fn vector_movements() -> Vec<BalanceMovement> {
             "-30",
             "994970",
             "statement_query",
-            "",
+            None,
             r#"{"from_seq":"0","rows":"0","to_seq":"0"}"#,
         ),
         movement(
@@ -108,83 +120,64 @@ fn vector_movements() -> Vec<BalanceMovement> {
             "0",
             "994970",
             "stop",
-            "",
+            None,
             r#"{"leftover":"0","reason":"stopped"}"#,
         ),
     ];
-    let mut prev = GENESIS.to_string();
-    for m in &mut list {
-        m.prev_hash = prev;
-        prev = movement_hash(m);
-    }
+    chain(&mut list, &genesis());
     list
-}
-
-/// The statement of the vectors, with `service_id` and `instance_ref`, not signed. For the
-/// hash tests only (see `vector_movements`).
-fn vector_unsigned() -> BalanceStatement {
-    BalanceStatement {
-        account_ref: ACCOUNT.into(),
-        from_seq: 1,
-        to_seq: 4,
-        movements: vector_movements(),
-        balance: amount("994970"),
-        head_seq: 4,
-        head_hash: HASHES[3].into(),
-        oldest_seq: 1,
-        retention_days: 0,
-        ts: 1700001001,
-        signature: String::new(),
-        relayed: false,
-        service_id: service(),
-        instance_ref: CHILD.into(),
-    }
-}
-
-/// The movements of a valid chain: as the vectors, but the first one is a `credit` that
-/// starts from 0, so that the chain check accepts it. Chained from the genesis hash.
-fn movements() -> Vec<BalanceMovement> {
-    let mut list = vector_movements();
-    list[0] = movement(1, 1700000000, "995000", "995000", "credit", "", "");
-    rechain(&mut list);
-    list
-}
-
-fn rechain(list: &mut [BalanceMovement]) {
-    let mut prev = GENESIS.to_string();
-    for m in list.iter_mut() {
-        m.prev_hash = prev;
-        prev = movement_hash(m);
-    }
 }
 
 /// The hash of movement `i` (0 to 3) of the valid chain.
-fn h(i: usize) -> String {
-    movement_hash(&movements()[i])
+fn h(i: usize) -> Hash {
+    movement_hash(&base_movements()[i]).unwrap()
 }
 
 /// A statement that passes every check, not signed.
 fn unsigned() -> BalanceStatement {
     BalanceStatement {
-        movements: movements(),
-        head_hash: h(3),
-        ..vector_unsigned()
+        ts: NOW,
+        relayed: false,
+        account_ref: Some(account()),
+        service_id: Some(service()),
+        instance_ref: Some(child()),
+        from_seq: 1,
+        to_seq: 4,
+        movements: base_movements(),
+        balance: amount("994970"),
+        head_seq: 4,
+        head_hash: Some(h(3)),
+        oldest_seq: 1,
+        retention_days: 0,
+        receipts: vec![],
     }
 }
 
-fn signed(mut s: BalanceStatement) -> BalanceStatement {
-    assert_eq!(statement::sign_with_seed(&mut s, &SEED).unwrap(), PEER_ID);
+/// `s` with its movements chained again from the genesis hash, and the head set to the last one.
+fn rechain(mut s: BalanceStatement) -> BalanceStatement {
+    let head = chain(&mut s.movements, &genesis());
+    s.head_hash = Some(head);
     s
+}
+
+fn signed(s: BalanceStatement) -> Signed {
+    let (signed, id) = statement::sign_with_seed(&s, &SEED).unwrap();
+    assert_eq!(id, peer_id());
+    signed
 }
 
 fn request() -> StatementRequest {
     StatementRequest {
         token: "parent-token-1".into(),
-        instance_ref: CHILD.into(),
+        instance_ref: hash_id(&child()),
         from_seq: 1,
         to_seq: 4,
         remaining_hops: 16,
     }
+}
+
+fn verify(s: BalanceStatement) -> Result<statement::VerifiedStatement, StatementError> {
+    statement::verify(&request(), &peer_id(), signed(s), None, NOW as i64)
 }
 
 fn invalid(result: Result<statement::VerifiedStatement, StatementError>) -> String {
@@ -194,88 +187,129 @@ fn invalid(result: Result<statement::VerifiedStatement, StatementError>) -> Stri
     }
 }
 
-#[test]
-fn the_hashes_match_the_vectors() {
-    assert_eq!(instance_ref("child-token-1"), CHILD);
-    assert_eq!(account_ref("parent-token-1"), ACCOUNT);
-    assert_eq!(genesis_hash(ACCOUNT), GENESIS);
-    let hashes: Vec<String> = vector_movements().iter().map(movement_hash).collect();
-    assert_eq!(hashes, HASHES);
-}
+// ─── The hashes ───────────────────────────────────────────────────────────
 
 #[test]
-fn the_digests_match_the_vectors() {
-    let mut s = vector_unsigned();
-    s.service_id.clear();
-    s.instance_ref.clear();
-    assert_eq!(statement_digest(&s), DIGEST_NONE);
-    s.relayed = true;
-    assert_eq!(statement_digest(&s), DIGEST_RELAYED);
-    let mut s = vector_unsigned();
-    assert_eq!(statement_digest(&s), DIGEST_FULL);
-    s.relayed = true;
-    assert_eq!(statement_digest(&s), DIGEST_FULL_RELAYED);
-}
-
-#[test]
-fn the_signature_matches_the_vector() {
+fn the_refs_are_the_hashes_of_the_texts_of_the_contract() {
+    let expected = |text: &str| hash::blake2b_256(text.as_bytes());
     assert_eq!(
-        signed_text(PEER_ID, DIGEST_FULL),
-        format!("celaut-balance-statement:{PEER_ID}|{DIGEST_FULL}")
+        hash::parse_id(&instance_ref("t")).unwrap(),
+        expected("celaut-ledger-instance:t")
     );
-    let s = signed(vector_unsigned());
-    assert_eq!(s.signature, SIGNATURE);
-    assert!(signature_verifies(&s, PEER_ID));
+    assert_eq!(
+        hash::parse_id(&account_ref("t")).unwrap(),
+        expected("celaut-ledger-account:t")
+    );
+    assert_eq!(
+        genesis_hash(&account()).unwrap(),
+        expected(&format!(
+            "celaut-balance-genesis:{}",
+            hex::encode(&account().value)
+        ))
+    );
 }
+
+#[test]
+fn a_ref_has_the_algorithm_that_its_type_names() {
+    let sha3 = Algorithm::Sha3_256.type_bytes();
+    let a = account_ref_with("t", &sha3).unwrap();
+    assert_eq!(a.r#type, sha3);
+    assert_eq!(a.value, Algorithm::Sha3_256.digest(b"celaut-ledger-account:t"));
+    assert_eq!(account_ref_with("t", &[1, 2, 3]), None);
+    // The genesis hash of an account has the type of the account.
+    assert_eq!(genesis_hash(&a).unwrap().r#type, sha3);
+}
+
+#[test]
+fn the_hash_of_a_movement_follows_the_text_of_the_contract() {
+    let m = &base_movements()[1];
+    let text = format!(
+        "celaut-balance-movement:{}|2~1700000001~{}~{}~{}~{}~{}",
+        hex::encode(&m.prev_hash.as_ref().unwrap().value),
+        hex::encode("0"),
+        hex::encode("995000"),
+        hex::encode("child_bound"),
+        hex::encode(&child().value),
+        hex::encode(&m.detail),
+    );
+    assert_eq!(movement_hash(m).unwrap(), hash::blake2b_256(text.as_bytes()));
+    // A movement with no prev_hash has no hash.
+    let mut bare = m.clone();
+    bare.prev_hash = None;
+    assert_eq!(movement_hash(&bare), None);
+}
+
+// ─── A valid statement ────────────────────────────────────────────────────
 
 #[test]
 fn a_good_statement_is_verified_and_typed() {
-    let v = statement::verify(&request(), PEER_ID, signed(unsigned()), None, NOW).unwrap();
+    let v = verify(unsigned()).unwrap();
     assert_eq!(v.movements.len(), 4);
     assert_eq!(v.balance, 994970);
     assert!(!v.relayed);
-    assert_eq!(v.service_id, service());
-    assert_eq!(v.head, KeptHead { seq: 4, hash: h(3) });
+    assert_eq!(v.service_id, hash_id(&service()));
+    assert_eq!(
+        v.head,
+        KeptHead {
+            seq: 4,
+            hash: hash_id(&h(3))
+        }
+    );
     assert_eq!(v.next_from_seq, None);
+    assert_eq!(v.peer_id, peer_id());
     assert_eq!(v.movements[0].amount, 995000);
     assert_eq!(v.movements[0].kind, Kind::Credit);
     assert_eq!(v.movements[2].kind, Kind::StatementQuery);
+    assert_eq!(v.movements[1].hash, hash_id(&h(1)));
     let children: Vec<_> = v.children().collect();
     assert_eq!(children.len(), 1);
-    assert_eq!(children[0].0, CHILD);
+    assert_eq!(children[0].0, hash_id(&child()));
     assert_eq!(children[0].1.starts_seq, Some(1));
     assert_eq!(
         children[0].1.service_id.as_deref(),
-        Some(service().as_str())
+        Some(hash::value_hex(&service()).as_str())
+    );
+    assert_eq!(
+        children[0].1.service_id_type.as_deref(),
+        Some(hex::encode(service().r#type).as_str())
     );
     let stop = v.stop().unwrap();
     assert_eq!(
         (stop.reason.as_str(), stop.leftover, stop.tick.as_deref()),
         ("stopped", 0, None)
     );
+    // The `Signed` is kept as the node sent it.
+    assert_eq!(statement::read_signed(&v.signed, &peer_id()).unwrap(), v.statement);
 }
 
 #[test]
 fn a_relayed_statement_shows_relayed() {
     let mut s = unsigned();
     s.relayed = true;
-    let v = statement::verify(&request(), PEER_ID, signed(s), None, NOW).unwrap();
-    assert!(v.relayed);
+    assert!(verify(s).unwrap().relayed);
+}
+
+#[test]
+fn a_statement_in_sha3_is_calculated_with_sha3() {
+    // The node picks the hash type of the account: here SHA3-256, for all its hashes.
+    let sha3 = Algorithm::Sha3_256.type_bytes();
+    let account = account_ref_with("parent-token-1", &sha3).unwrap();
+    let genesis = genesis_hash(&account).unwrap();
+    let mut s = unsigned();
+    s.account_ref = Some(account);
+    s.instance_ref = Some(child());
+    let head = chain(&mut s.movements, &genesis);
+    s.head_hash = Some(head);
+    let v = verify(s).unwrap();
+    assert_eq!(v.movements.len(), 4);
+    assert!(v.head.hash.starts_with(&hex::encode(&sha3)));
 }
 
 #[test]
 fn a_stop_with_a_tick_and_a_leftover_is_parsed() {
     let mut s = unsigned();
     s.movements[3].detail = r#"{"leftover":"12","reason":"out_of_balance","tick":"3"}"#.into();
-    let mut prev = String::new();
-    for m in &mut s.movements {
-        if !prev.is_empty() {
-            m.prev_hash = prev.clone();
-        }
-        prev = movement_hash(m);
-    }
-    s.head_hash = prev;
-    let v = statement::verify(&request(), PEER_ID, signed(s), None, NOW).unwrap();
+    let v = verify(rechain(s)).unwrap();
     let stop = v.stop().unwrap();
     assert_eq!(stop.reason, "out_of_balance");
     assert_eq!(stop.leftover, 12);
@@ -286,55 +320,66 @@ fn a_stop_with_a_tick_and_a_leftover_is_parsed() {
 fn a_kind_that_is_not_known_is_kept() {
     let mut s = unsigned();
     s.movements[2].kind = "something_new".into();
-    let mut prev = String::new();
-    for m in &mut s.movements {
-        if !prev.is_empty() {
-            m.prev_hash = prev.clone();
-        }
-        prev = movement_hash(m);
-    }
-    s.head_hash = prev;
-    let v = statement::verify(&request(), PEER_ID, signed(s), None, NOW).unwrap();
+    let v = verify(rechain(s)).unwrap();
     assert_eq!(v.movements[2].kind, Kind::Unknown("something_new".into()));
 }
 
-// ─── Tampered answers ─────────────────────────────────────────────────────
+// ─── The Signed ───────────────────────────────────────────────────────────
 
 #[test]
 fn a_bad_signature_is_refused() {
+    let verify_signed = |s: Signed, peer: &str| {
+        statement::verify(&request(), peer, s, None, NOW as i64)
+    };
     let mut s = signed(unsigned());
-    let first = if s.signature.starts_with('b') { "c" } else { "b" };
-    s.signature.replace_range(0..1, first);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("signature"));
+    let first = if s.signature.starts_with(b"b") { b'c' } else { b'b' };
+    s.signature[0] = first;
+    assert!(invalid(verify_signed(s, &peer_id())).contains("signature"));
     // No signature.
     let mut s = signed(unsigned());
     s.signature.clear();
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("no signature"));
+    assert!(invalid(verify_signed(s, &peer_id())).contains("no signature"));
     // Upper case is another spelling.
     let mut s = signed(unsigned());
-    s.signature = s.signature.to_uppercase();
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("signature"));
+    s.signature = s.signature.to_ascii_uppercase();
+    assert!(invalid(verify_signed(s, &peer_id())).contains("signature"));
     // Signed by another node than the node of the connection.
     let other = "00".repeat(32);
-    let s = signed(unsigned());
-    assert!(invalid(statement::verify(&request(), &other, s, None, NOW)).contains("signature"));
+    assert!(invalid(verify_signed(signed(unsigned()), &other)).contains("signature"));
 }
+
+#[test]
+fn a_changed_byte_of_the_body_breaks_the_signature() {
+    let mut s = signed(unsigned());
+    // A byte in the middle of the content: still a body that decodes.
+    let i = s.body.len() / 2;
+    s.body[i] ^= 1;
+    let result = statement::verify(&request(), &peer_id(), s, None, NOW as i64);
+    assert!(matches!(result, Err(StatementError::Invalid(_))), "{result:?}");
+}
+
+#[test]
+fn a_message_of_another_type_is_refused() {
+    let (s, _) = celaut_wire::signed::sign_with_seed(&unsigned(), "celaut.Peer", vec![], &SEED).unwrap();
+    let text = invalid(statement::verify(&request(), &peer_id(), s, None, NOW as i64));
+    assert!(text.contains("celaut.BalanceStatement"), "{text}");
+}
+
+// ─── The instance_ref ─────────────────────────────────────────────────────
 
 #[test]
 fn another_instance_ref_is_refused() {
     let mut s = unsigned();
-    s.instance_ref = instance_ref("another-child");
-    let s = signed(s);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("instance_ref"));
+    s.instance_ref = instance_ref_with("another-child", &b2());
+    assert!(invalid(verify(s)).contains("instance_ref"));
 }
 
 #[test]
 fn an_answer_with_no_instance_ref_means_that_the_node_ignores_the_field() {
     let mut s = unsigned();
-    s.instance_ref.clear();
-    s.service_id.clear();
-    let s = signed(s);
-    let result = statement::verify(&request(), PEER_ID, s, None, NOW);
+    s.instance_ref = None;
+    s.service_id = None;
+    let result = verify(s);
     assert!(
         matches!(result, Err(StatementError::NoDescendants)),
         "{result:?}"
@@ -349,145 +394,103 @@ fn an_instance_ref_in_the_answer_to_a_read_without_one_is_refused() {
     let mut r = request();
     r.instance_ref.clear();
     let s = signed(unsigned());
-    assert!(invalid(statement::verify(&r, PEER_ID, s, None, NOW)).contains("instance_ref"));
+    assert!(invalid(statement::verify(&r, &peer_id(), s, None, NOW as i64)).contains("instance_ref"));
 }
 
-#[test]
-fn a_changed_instance_ref_after_the_signature_is_refused() {
-    let mut s = signed(unsigned());
-    s.instance_ref = instance_ref("another-child");
-    let mut r = request();
-    r.instance_ref = s.instance_ref.clone();
-    assert!(invalid(statement::verify(&r, PEER_ID, s, None, NOW)).contains("signature"));
-}
-
-#[test]
-fn a_flipped_relayed_breaks_the_signature() {
-    let mut s = signed(unsigned());
-    s.relayed = true;
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("signature"));
-    let mut s = unsigned();
-    s.relayed = true;
-    let mut s = signed(s);
-    s.relayed = false;
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("signature"));
-}
-
-#[test]
-fn a_changed_service_id_breaks_the_signature() {
-    let mut s = signed(unsigned());
-    s.service_id = "ab".repeat(32);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("signature"));
-}
-
-#[test]
-fn a_changed_movement_breaks_the_signature() {
-    let mut s = signed(unsigned());
-    s.movements[0].amount = amount("-1");
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("signature"));
-}
+// ─── The chain ────────────────────────────────────────────────────────────
 
 #[test]
 fn a_broken_chain_that_is_signed_is_refused() {
     // The node signs a statement whose movement 3 does not hang from movement 2.
     let mut s = unsigned();
-    s.movements[2].prev_hash = h(0);
-    let s = signed(s);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("hang"));
+    s.movements[2].prev_hash = Some(h(0));
+    assert!(invalid(verify(s)).contains("hang"));
     // A gap in the seq.
     let mut s = unsigned();
     s.movements.remove(2);
-    let s = signed(s);
-    assert!(
-        invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("does not follow")
-    );
+    assert!(invalid(verify(s)).contains("does not follow"));
     // The first movement of the account does not hang from the genesis hash.
     let mut s = unsigned();
-    s.movements[0].prev_hash = h(3);
-    let s = signed(s);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("hang"));
+    s.movements[0].prev_hash = Some(h(3));
+    assert!(invalid(verify(s)).contains("hang"));
     // The head is not the hash of the last movement.
     let mut s = unsigned();
-    s.head_hash = h(2);
-    let s = signed(s);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("head_hash"));
+    s.head_hash = Some(h(2));
+    assert!(invalid(verify(s)).contains("head_hash"));
     // The balance is not the balance after the last movement.
     let mut s = unsigned();
     s.balance = amount("1");
-    let s = signed(s);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("balance"));
+    assert!(invalid(verify(s)).contains("balance"));
+}
+
+#[test]
+fn a_hash_of_another_type_in_the_chain_is_refused() {
+    let mut s = unsigned();
+    s.movements[2].prev_hash = Some(Hash {
+        r#type: Algorithm::Sha3_256.type_bytes(),
+        value: vec![1; 32],
+    });
+    assert!(invalid(verify(s)).contains("hash type"));
+    // A hash with a value that is not as long as its type is not a hash.
+    let mut s = unsigned();
+    s.head_hash = Some(Hash {
+        r#type: b2(),
+        value: vec![1; 5],
+    });
+    assert!(invalid(verify(s)).contains("head_hash"));
+    // A type that this code does not calculate cannot be checked.
+    let mut s = unsigned();
+    s.account_ref = Some(Hash {
+        r#type: vec![9; 32],
+        value: vec![9; 32],
+    });
+    assert!(invalid(verify(s)).contains("not one that this code calculates"));
 }
 
 #[test]
 fn a_movement_after_a_stop_is_refused() {
     let mut s = unsigned();
-    let mut extra = movement(5, 1700001001, "-1", "994969", "statement_query", "", "");
-    extra.prev_hash = h(3);
+    let mut extra = movement(5, 1700001001, "-1", "994969", "statement_query", None, "");
+    extra.prev_hash = Some(h(3));
     s.movements.push(extra);
     s.head_seq = 5;
-    s.head_hash = movement_hash(&s.movements[4]);
+    s.head_hash = Some(movement_hash(&s.movements[4]).unwrap());
     s.balance = amount("994969");
+    s.to_seq = 0;
     let mut r = request();
     r.to_seq = 0;
-    s.to_seq = 0;
-    let s = signed(s);
-    assert!(invalid(statement::verify(&r, PEER_ID, s, None, NOW)).contains("after a stop"));
+    let text = invalid(statement::verify(&r, &peer_id(), signed(s), None, NOW as i64));
+    assert!(text.contains("after a stop"), "{text}");
 }
 
 #[test]
 fn a_child_bound_that_moves_mu_or_has_no_ref_is_refused() {
-    let rehash = |s: &mut BalanceStatement| {
-        let mut prev = String::new();
-        for m in &mut s.movements {
-            if !prev.is_empty() {
-                m.prev_hash = prev.clone();
-            }
-            prev = movement_hash(m);
-        }
-        s.head_hash = prev;
-    };
     let mut s = unsigned();
     s.movements[1].amount = amount("-1");
-    rehash(&mut s);
-    assert!(
-        invalid(statement::verify(&request(), PEER_ID, signed(s), None, NOW)).contains("moves MU")
-    );
+    assert!(invalid(verify(rechain(s))).contains("moves MU"));
     let mut s = unsigned();
-    s.movements[1].instance_ref.clear();
-    rehash(&mut s);
-    assert!(
-        invalid(statement::verify(&request(), PEER_ID, signed(s), None, NOW))
-            .contains("instance_ref")
-    );
+    s.movements[1].instance_ref = None;
+    assert!(invalid(verify(rechain(s))).contains("instance_ref"));
     let mut s = unsigned();
     s.movements[1].detail = "not json".into();
-    rehash(&mut s);
-    assert!(invalid(statement::verify(&request(), PEER_ID, signed(s), None, NOW)).contains("JSON"));
+    assert!(invalid(verify(rechain(s))).contains("JSON"));
 }
 
 #[test]
 fn the_range_of_the_answer_must_be_the_range_of_the_request() {
     let mut s = unsigned();
     s.from_seq = 2;
-    let s = signed(s);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("range"));
+    assert!(invalid(verify(s)).contains("range"));
     let mut s = unsigned();
     s.to_seq = 3;
-    let s = signed(s);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("range"));
+    assert!(invalid(verify(s)).contains("range"));
 }
 
 #[test]
-fn a_truncated_answer_is_refused() {
-    // Movements dropped after the signature.
-    let mut s = signed(unsigned());
-    s.movements.truncate(2);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("signature"));
-    // An answer with no movement for a range that the head covers, even when signed.
+fn an_answer_with_no_movement_for_a_range_that_the_head_covers_is_refused() {
     let mut s = unsigned();
     s.movements.clear();
-    let s = signed(s);
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, None, NOW)).contains("no movement"));
+    assert!(invalid(verify(s)).contains("no movement"));
 }
 
 #[test]
@@ -495,8 +498,7 @@ fn fewer_movements_than_the_range_is_paging_and_gives_the_next_seq() {
     // The node gives the first 2 rows of 1..4 and signs the head.
     let mut s = unsigned();
     s.movements.truncate(2);
-    let s = signed(s);
-    let v = statement::verify(&request(), PEER_ID, s, None, NOW).unwrap();
+    let v = verify(s).unwrap();
     assert_eq!(v.movements.len(), 2);
     assert_eq!(v.next_from_seq, Some(3));
 }
@@ -504,37 +506,30 @@ fn fewer_movements_than_the_range_is_paging_and_gives_the_next_seq() {
 #[test]
 fn a_head_that_goes_back_or_changes_is_refused() {
     let s = signed(unsigned());
-    let ok = KeptHead { seq: 2, hash: h(1) };
-    assert!(statement::verify(&request(), PEER_ID, s.clone(), Some(&ok), NOW).is_ok());
+    let check = |kept: &KeptHead| {
+        statement::verify(&request(), &peer_id(), s.clone(), Some(kept), NOW as i64)
+    };
+    let ok = KeptHead {
+        seq: 2,
+        hash: hash_id(&h(1)),
+    };
+    assert!(check(&ok).is_ok());
+    let other = hash_id(&hash::blake2b_256(b"other"));
     let back = KeptHead {
         seq: 9,
-        hash: "11".repeat(32),
+        hash: other.clone(),
     };
-    assert!(invalid(statement::verify(
-        &request(),
-        PEER_ID,
-        s.clone(),
-        Some(&back),
-        NOW
-    ))
-    .contains("below"));
-    let other = KeptHead {
+    assert!(invalid(check(&back)).contains("below"));
+    let changed = KeptHead {
         seq: 4,
-        hash: "11".repeat(32),
+        hash: other.clone(),
     };
-    assert!(invalid(statement::verify(
-        &request(),
-        PEER_ID,
-        s.clone(),
-        Some(&other),
-        NOW
-    ))
-    .contains("another hash"));
-    let other = KeptHead {
+    assert!(invalid(check(&changed)).contains("another hash"));
+    let changed = KeptHead {
         seq: 3,
-        hash: "11".repeat(32),
+        hash: other,
     };
-    assert!(invalid(statement::verify(&request(), PEER_ID, s, Some(&other), NOW)).contains("3"));
+    assert!(invalid(check(&changed)).contains('3'));
 }
 
 #[test]
@@ -547,42 +542,46 @@ fn a_head_only_read_checks_the_genesis_of_an_empty_account() {
     s.to_seq = 0;
     s.movements.clear();
     s.head_seq = 0;
-    s.head_hash = GENESIS.into();
+    s.head_hash = Some(genesis());
     s.balance = amount("0");
-    assert!(statement::verify(&r, PEER_ID, signed(s.clone()), None, NOW).is_ok());
-    s.head_hash = h(0);
-    assert!(invalid(statement::verify(&r, PEER_ID, signed(s), None, NOW)).contains("genesis"));
+    let check = |s: BalanceStatement| statement::verify(&r, &peer_id(), signed(s), None, NOW as i64);
+    assert!(check(s.clone()).is_ok());
+    s.head_hash = Some(h(0));
+    assert!(invalid(check(s)).contains("genesis"));
     // A read for the head that comes with movements.
-    let s = signed({
-        let mut s = unsigned();
-        s.from_seq = 0;
-        s.to_seq = 0;
-        s
-    });
-    assert!(invalid(statement::verify(&r, PEER_ID, s, None, NOW)).contains("asked for none"));
+    let mut s = unsigned();
+    s.from_seq = 0;
+    s.to_seq = 0;
+    assert!(invalid(check(s)).contains("asked for none"));
 }
 
 // ─── The request and its cost ─────────────────────────────────────────────
 
-fn peer(entries: &[(&str, &str)]) -> Peer {
+fn rate(formal: &str, n: &str) -> Rate {
+    Rate {
+        descriptor: Some(Descriptor {
+            tags: vec![],
+            prose: String::new(),
+            formal: formal.as_bytes().to_vec(),
+        }),
+        value: amount(n),
+        scope: vec![],
+    }
+}
+
+fn peer(rates: Vec<Rate>) -> Peer {
     Peer {
-        rates: entries
-            .iter()
-            .map(|(k, v)| AmountKeyValue {
-                key: (*k).into(),
-                value: amount(v),
-            })
-            .collect(),
+        rates,
         ..Default::default()
     }
 }
 
 #[test]
-fn the_rates_come_from_the_peer() {
-    let p = peer(&[
-        ("statement_query_mu", "100"),
-        ("statement_row_mu", "1"),
-        ("build_mu", "5"),
+fn the_rates_come_from_the_peer_by_their_formal() {
+    let p = peer(vec![
+        rate(RATE_STATEMENT_QUERY, "100"),
+        rate(RATE_STATEMENT_ROW, "1"),
+        rate("name=build", "5"),
     ]);
     assert_eq!(
         Rates::from_peer(&p),
@@ -591,15 +590,31 @@ fn the_rates_come_from_the_peer() {
             row_mu: 1
         })
     );
+    // One rate is missing.
     assert_eq!(
-        Rates::from_peer(&peer(&[("statement_query_mu", "100")])),
+        Rates::from_peer(&peer(vec![rate(RATE_STATEMENT_QUERY, "100")])),
         None
     );
+    // The tags do not name a rate: only the formal does.
+    let mut by_tag = rate("name=other", "100");
+    by_tag.descriptor.as_mut().unwrap().tags = vec!["statement-query".into()];
     assert_eq!(
-        Rates::from_peer(&peer(&[
-            ("statement_query_mu", "x"),
-            ("statement_row_mu", "1")
+        Rates::from_peer(&peer(vec![by_tag, rate(RATE_STATEMENT_ROW, "1")])),
+        None
+    );
+    // A rate that is not a decimal integer.
+    assert_eq!(
+        Rates::from_peer(&peer(vec![
+            rate(RATE_STATEMENT_QUERY, "x"),
+            rate(RATE_STATEMENT_ROW, "1")
         ])),
+        None
+    );
+    // A rate with a scope is not the general rate.
+    let mut scoped = rate(RATE_STATEMENT_QUERY, "100");
+    scoped.scope = vec![1];
+    assert_eq!(
+        Rates::from_peer(&peer(vec![scoped, rate(RATE_STATEMENT_ROW, "1")])),
         None
     );
     assert_eq!(Rates::from_peer(&Peer::default()), None);
@@ -645,10 +660,13 @@ fn the_request_is_built_with_all_the_fields() {
             token: "parent-token-1".into(),
             from_seq: 1,
             to_seq: 4,
-            instance_ref: CHILD.into(),
+            instance_ref: Some(child()),
             remaining_hops: Some(16),
         }
     );
+    let mut none = request();
+    none.instance_ref.clear();
+    assert_eq!(none.to_proto().instance_ref, None);
     let mut bad = request();
     bad.instance_ref = "not a ref".into();
     assert!(matches!(bad.check(), Err(StatementError::BadRequest(_))));
@@ -698,22 +716,15 @@ const RATES: Rates = Rates {
     row_mu: 1,
 };
 
+async fn call(t: &Fixed, client: &str, r: &StatementRequest, max_mu: u128) -> Result<statement::VerifiedStatement, StatementError> {
+    get_balance_statement(t, &peer_id(), client, r, &RATES, max_mu, None, NOW as i64).await
+}
+
 #[tokio::test]
 async fn the_call_sends_nothing_over_the_budget() {
     let t = Fixed::new(vec![Part::new(1, signed(unsigned()).encode_to_vec())]);
     let needed = request().max_mu_needed(&RATES);
-    let result = get_balance_statement(
-        &t,
-        PEER_ID,
-        "client",
-        &request(),
-        &RATES,
-        needed - 1,
-        None,
-        NOW,
-    )
-    .await;
-    match result {
+    match call(&t, "client", &request(), needed - 1).await {
         Err(StatementError::OverBudget { needed: n, max }) => {
             assert_eq!((n, max), (needed, needed - 1))
         }
@@ -723,11 +734,7 @@ async fn the_call_sends_nothing_over_the_budget() {
     // A bad request goes nowhere either.
     let mut bad = request();
     bad.remaining_hops = 0;
-    assert!(
-        get_balance_statement(&t, PEER_ID, "client", &bad, &RATES, u128::MAX, None, NOW)
-            .await
-            .is_err()
-    );
+    assert!(call(&t, "client", &bad, u128::MAX).await.is_err());
     assert_eq!(t.calls.load(Ordering::SeqCst), 0);
 }
 
@@ -735,9 +742,7 @@ async fn the_call_sends_nothing_over_the_budget() {
 async fn the_call_sends_one_request_and_gives_the_checked_statement() {
     let t = Fixed::new(vec![Part::new(1, signed(unsigned()).encode_to_vec())]);
     let needed = request().max_mu_needed(&RATES);
-    let v = get_balance_statement(&t, PEER_ID, "client", &request(), &RATES, needed, None, NOW)
-        .await
-        .unwrap();
+    let v = call(&t, "client", &request(), needed).await.unwrap();
     assert_eq!(v.movements.len(), 4);
     assert_eq!(t.calls.load(Ordering::SeqCst), 1);
     let sent = t.sent.lock().unwrap();
@@ -752,38 +757,29 @@ async fn the_call_sends_one_request_and_gives_the_checked_statement() {
 
 #[tokio::test]
 async fn the_call_refuses_a_bad_answer_and_does_not_repeat() {
-    let mut s = signed(unsigned());
-    s.instance_ref = instance_ref("other");
-    let t = Fixed::new(vec![Part::new(1, s.encode_to_vec())]);
-    let result =
-        get_balance_statement(&t, PEER_ID, "c", &request(), &RATES, u128::MAX, None, NOW).await;
-    assert!(
-        matches!(result, Err(StatementError::Invalid(_))),
-        "{result:?}"
-    );
+    let mut s = unsigned();
+    s.instance_ref = instance_ref_with("other", &b2());
+    let t = Fixed::new(vec![Part::new(1, signed(s).encode_to_vec())]);
+    let result = call(&t, "c", &request(), u128::MAX).await;
+    assert!(matches!(result, Err(StatementError::Invalid(_))), "{result:?}");
     assert_eq!(t.calls.load(Ordering::SeqCst), 1);
 }
 
 #[tokio::test]
 async fn the_call_refuses_an_answer_of_a_node_that_ignores_the_field() {
     let mut s = unsigned();
-    s.instance_ref.clear();
-    s.service_id.clear();
+    s.instance_ref = None;
+    s.service_id = None;
     let t = Fixed::new(vec![Part::new(1, signed(s).encode_to_vec())]);
-    let result =
-        get_balance_statement(&t, PEER_ID, "c", &request(), &RATES, u128::MAX, None, NOW).await;
-    assert!(
-        matches!(result, Err(StatementError::NoDescendants)),
-        "{result:?}"
-    );
+    let result = call(&t, "c", &request(), u128::MAX).await;
+    assert!(matches!(result, Err(StatementError::NoDescendants)), "{result:?}");
 }
 
 #[tokio::test]
 async fn the_call_refuses_a_truncated_or_missing_message() {
     let bytes = signed(unsigned()).encode_to_vec();
     let t = Fixed::new(vec![Part::new(1, bytes[..bytes.len() - 20].to_vec())]);
-    let result =
-        get_balance_statement(&t, PEER_ID, "c", &request(), &RATES, u128::MAX, None, NOW).await;
+    let result = call(&t, "c", &request(), u128::MAX).await;
     assert!(
         matches!(
             result,
@@ -792,8 +788,7 @@ async fn the_call_refuses_a_truncated_or_missing_message() {
         "{result:?}"
     );
     let t = Fixed::new(vec![]);
-    let result =
-        get_balance_statement(&t, PEER_ID, "c", &request(), &RATES, u128::MAX, None, NOW).await;
+    let result = call(&t, "c", &request(), u128::MAX).await;
     assert!(
         matches!(result, Err(StatementError::Wire(WireError::Protocol(_)))),
         "{result:?}"
@@ -802,34 +797,26 @@ async fn the_call_refuses_a_truncated_or_missing_message() {
 
 // ─── The checks that nodo makes, and that a node must not skip ─────────────
 
-/// Chain `s.movements` from `genesis`, and set the head to the last one.
-fn rechain_statement(s: &mut BalanceStatement, genesis: &str) {
-    let mut prev = genesis.to_string();
-    for m in &mut s.movements {
-        m.prev_hash = prev;
-        prev = movement_hash(m);
-    }
-    s.head_hash = prev;
-}
-
 #[test]
 fn an_answer_for_another_account_is_refused() {
     // A read of the held instance: no instance_ref, the token of the instance.
     let mut r = request();
     r.instance_ref.clear();
+    let check = |s: BalanceStatement| statement::verify(&r, &peer_id(), signed(s), None, NOW as i64);
     // The right account is accepted.
     let mut s = unsigned();
-    s.instance_ref.clear();
-    s.service_id.clear();
-    assert!(statement::verify(&r, PEER_ID, signed(s), None, NOW).is_ok());
+    s.instance_ref = None;
+    s.service_id = None;
+    assert!(check(s).is_ok());
     // A signed statement of another account, with a stop row and its own genesis chain.
-    let other = account_ref("another-token");
+    let other = account_ref_with("another-token", &b2()).unwrap();
     let mut s = unsigned();
-    s.instance_ref.clear();
-    s.service_id.clear();
-    s.account_ref = other.clone();
-    rechain_statement(&mut s, &genesis_hash(&other));
-    let text = invalid(statement::verify(&r, PEER_ID, signed(s), None, NOW));
+    s.instance_ref = None;
+    s.service_id = None;
+    s.account_ref = Some(other.clone());
+    let head = chain(&mut s.movements, &genesis_hash(&other).unwrap());
+    s.head_hash = Some(head);
+    let text = invalid(check(s));
     assert!(text.contains("account"), "{text}");
 }
 
@@ -840,18 +827,16 @@ async fn an_answer_for_another_client_account_is_refused() {
     r.instance_ref.clear();
     r.token.clear();
     let mut s = unsigned();
-    s.instance_ref.clear();
-    s.service_id.clear();
-    s.account_ref = account_ref("client-a");
-    let genesis = genesis_hash(&s.account_ref);
-    rechain_statement(&mut s, &genesis);
+    s.instance_ref = None;
+    s.service_id = None;
+    let account = account_ref_with("client-a", &b2()).unwrap();
+    s.account_ref = Some(account.clone());
+    let head = chain(&mut s.movements, &genesis_hash(&account).unwrap());
+    s.head_hash = Some(head);
     let t = Fixed::new(vec![Part::new(1, signed(s).encode_to_vec())]);
-    let result =
-        get_balance_statement(&t, PEER_ID, "client-a", &r, &RATES, u128::MAX, None, NOW).await;
+    let result = call(&t, "client-a", &r, u128::MAX).await;
     assert!(result.is_ok(), "{result:?}");
-    let result =
-        get_balance_statement(&t, PEER_ID, "client-b", &r, &RATES, u128::MAX, None, NOW).await;
-    match result {
+    match call(&t, "client-b", &r, u128::MAX).await {
         Err(StatementError::Invalid(text)) => assert!(text.contains("account"), "{text}"),
         other => panic!("{other:?}"),
     }
@@ -862,16 +847,17 @@ fn a_skipped_first_movement_is_refused() {
     // The read asks from 1 up to the head. The node signs 2 to 4 and hides 1.
     let mut r = request();
     r.to_seq = 0;
+    let check = |s: BalanceStatement| statement::verify(&r, &peer_id(), signed(s), None, NOW as i64);
     let mut s = unsigned();
     s.to_seq = 0;
     s.movements.remove(0);
-    let text = invalid(statement::verify(&r, PEER_ID, signed(s), None, NOW));
+    let text = invalid(check(s));
     assert!(text.contains("held and not shown"), "{text}");
     // Only the stop row: the rows before it are hidden.
     let mut s = unsigned();
     s.to_seq = 0;
     s.movements = vec![s.movements[3].clone()];
-    let text = invalid(statement::verify(&r, PEER_ID, signed(s), None, NOW));
+    let text = invalid(check(s));
     assert!(text.contains("held and not shown"), "{text}");
 }
 
@@ -885,19 +871,19 @@ fn a_retention_gap_that_the_node_declares_is_accepted_and_shown() {
     s.to_seq = 0;
     s.oldest_seq = 2;
     s.movements.remove(0);
-    let v = statement::verify(&r, PEER_ID, signed(s), None, NOW).unwrap();
+    let v = statement::verify(&r, &peer_id(), signed(s), None, NOW as i64).unwrap();
     assert!(v.gap);
     assert_eq!(v.movements[0].seq, 2);
     // No gap for a read that starts at its first row.
-    let v = statement::verify(&request(), PEER_ID, signed(unsigned()), None, NOW).unwrap();
-    assert!(!v.gap);
+    assert!(!verify(unsigned()).unwrap().gap);
 }
 
 #[test]
 fn the_first_movement_must_start_from_zero() {
-    // The movement 1 of the vectors takes 5000 from 1000000 that came from nowhere.
-    let result = statement::verify(&request(), PEER_ID, signed(vector_unsigned()), None, NOW);
-    let text = invalid(result);
+    let mut s = unsigned();
+    s.movements[0].balance_after = amount("1000000");
+    s.movements[0].amount = amount("5000");
+    let text = invalid(verify(rechain(s)));
     assert!(text.contains("start from 0"), "{text}");
 }
 
@@ -907,8 +893,7 @@ fn a_balance_that_does_not_add_up_is_refused() {
     s.movements[2].balance_after = amount("994971");
     s.movements[3].balance_after = amount("994971");
     s.balance = amount("994971");
-    rechain_statement(&mut s, GENESIS);
-    let text = invalid(statement::verify(&request(), PEER_ID, signed(s), None, NOW));
+    let text = invalid(verify(rechain(s)));
     assert!(text.contains("add up"), "{text}");
 }
 
@@ -917,8 +902,7 @@ fn a_number_that_is_not_canonical_is_refused() {
     for bad in ["-0", "007", "+0", " 0", "0x0"] {
         let mut s = unsigned();
         s.movements[1].amount = amount(bad);
-        rechain_statement(&mut s, GENESIS);
-        let text = invalid(statement::verify(&request(), PEER_ID, signed(s), None, NOW));
+        let text = invalid(verify(rechain(s)));
         assert!(
             text.contains("canonical") || text.contains("decimal"),
             "{bad}: {text}"
@@ -926,34 +910,26 @@ fn a_number_that_is_not_canonical_is_refused() {
     }
     let mut s = unsigned();
     s.balance = amount("0994970");
-    let text = invalid(statement::verify(&request(), PEER_ID, signed(s), None, NOW));
+    let text = invalid(verify(s));
     assert!(text.contains("canonical"), "{text}");
 }
 
 #[test]
 fn an_old_or_future_statement_is_refused() {
     let s = signed(unsigned());
+    let at = |now: i64| statement::verify(&request(), &peer_id(), s.clone(), None, now);
     // The skew is 120 seconds, both ways.
-    assert!(statement::verify(&request(), PEER_ID, s.clone(), None, NOW + 120).is_ok());
-    assert!(statement::verify(&request(), PEER_ID, s.clone(), None, NOW - 120).is_ok());
-    let text = invalid(statement::verify(
-        &request(),
-        PEER_ID,
-        s.clone(),
-        None,
-        NOW + 121,
-    ));
-    assert!(text.contains("dated"), "{text}");
-    let text = invalid(statement::verify(&request(), PEER_ID, s, None, NOW - 121));
-    assert!(text.contains("dated"), "{text}");
+    assert!(at(NOW as i64 + 120).is_ok());
+    assert!(at(NOW as i64 - 120).is_ok());
+    assert!(invalid(at(NOW as i64 + 121)).contains("dated"));
+    assert!(invalid(at(NOW as i64 - 121)).contains("dated"));
 }
 
 #[test]
 fn a_movement_dated_after_the_statement_is_refused() {
     let mut s = unsigned();
     s.movements[3].ts = NOW + 1;
-    rechain_statement(&mut s, GENESIS);
-    let text = invalid(statement::verify(&request(), PEER_ID, signed(s), None, NOW));
+    let text = invalid(verify(rechain(s)));
     assert!(text.contains("after the statement"), "{text}");
 }
 
@@ -965,10 +941,9 @@ fn an_answer_with_more_movements_than_the_read_can_pay_for_is_refused() {
     let mut s = unsigned();
     s.to_seq = 2;
     s.movements.truncate(3);
-    rechain_statement(&mut s, GENESIS);
     s.head_seq = 3;
-    s.balance = amount("994970");
-    let text = invalid(statement::verify(&r, PEER_ID, signed(s), None, NOW));
+    let s = rechain(s);
+    let text = invalid(statement::verify(&r, &peer_id(), signed(s), None, NOW as i64));
     assert!(text.contains("more movements"), "{text}");
 }
 
@@ -976,5 +951,5 @@ fn an_answer_with_more_movements_than_the_read_can_pay_for_is_refused() {
 fn the_debug_text_of_a_request_hides_the_token() {
     let text = format!("{:?}", request());
     assert!(!text.contains("parent-token-1"), "{text}");
-    assert!(text.contains(CHILD));
+    assert!(text.contains(&hash_id(&child())));
 }

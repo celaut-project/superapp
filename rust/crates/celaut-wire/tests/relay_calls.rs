@@ -6,8 +6,7 @@ use std::time::Duration;
 
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
-use celaut_proto::celaut::metadata::hash_tag::Hash;
-use celaut_proto::celaut::{Client, Configuration, EstimatedCost};
+use celaut_proto::celaut::{Client, Configuration, EstimatedCost, Hash};
 use celaut_wire::gateway::{
     get_service_estimated_cost_with_service, get_service_raw, ServiceRequest, SERVICE_TRANSFER_TIMEOUT,
     SHA3_256_TYPE,
@@ -47,8 +46,9 @@ impl Transport for Fake {
             .unwrap()
             .push((method.to_string(), parts, timeout));
         assert_eq!(accepted, [1]);
-        let cost = EstimatedCost::default();
-        Ok(vec![Part::new(1, cost.encode_to_vec())])
+        // The node signs its offer.
+        let (signed, _) = celaut_wire::offer::sign_with_seed(&EstimatedCost::default(), &SEED).unwrap();
+        Ok(vec![Part::new(1, signed.encode_to_vec())])
     }
 
     async fn call_raw(
@@ -67,6 +67,11 @@ impl Transport for Fake {
 }
 
 const ID: [u8; 32] = [9u8; 32];
+const SEED: [u8; 32] = [4u8; 32];
+
+fn peer_id() -> String {
+    celaut_wire::offer::sign_with_seed(&EstimatedCost::default(), &SEED).unwrap().1
+}
 
 #[tokio::test]
 async fn get_service_asks_with_the_hash_and_the_client_and_gives_the_buffers_as_they_are() {
@@ -104,9 +109,10 @@ async fn a_quote_with_the_service_sends_the_request_first_then_the_service() {
     let mut service: Vec<Buffer> = serialize_part(&Part::new(5, b"metadata".to_vec())).collect();
     service.extend(serialize_part(&Part::new(6, vec![3u8; 3 * bee_rpc::CHUNK_SIZE])));
     let input: Buffers = Box::pin(tokio_stream::iter(service.into_iter().map(Ok)));
-    get_service_estimated_cost_with_service(&fake, &request, input, &Skips::new())
+    let quote = get_service_estimated_cost_with_service(&fake, &peer_id(), &request, input, &Skips::new())
         .await
         .unwrap();
+    assert_eq!(quote.offer, EstimatedCost::default());
 
     let seen = fake.seen.lock().unwrap();
     let (method, parts, timeout) = &seen[0];
@@ -144,7 +150,7 @@ async fn an_error_of_the_service_stream_is_the_error_of_the_quote() {
         configuration: Configuration::default(),
     };
     let input: Buffers = Box::pin(tokio_stream::iter(vec![Err(WireError::Relay("cut".into()))]));
-    let error = get_service_estimated_cost_with_service(&Failing, &request, input, &Skips::new())
+    let error = get_service_estimated_cost_with_service(&Failing, &peer_id(), &request, input, &Skips::new())
         .await
         .unwrap_err();
     assert!(matches!(error, WireError::Relay(ref t) if t == "cut"), "{error}");

@@ -24,6 +24,8 @@ fn main() {
                 protos.join("buffer.proto"),
                 protos.join("celaut.proto"),
                 protos.join("invite.proto"),
+                protos.join("extensions/chat.proto"),
+                protos.join("extensions/observe.proto"),
             ],
             &[protos],
         )

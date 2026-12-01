@@ -1,9 +1,10 @@
-//! A `DescendantTunnel` stream (nodo#631), against an in-process gRPC server.
+//! A tunnel to a descendant, against an in-process gRPC server: a `TunnelRequest` with
+//! `instance_ref`.
 //!
-//! The honest node reads the handshake at index 2, echoes each message, and signs
-//! checkpoints that name the execution by the `instance_ref`. The tests also check what
-//! the client sends, a node that names the execution by a token, the refusals that keep
-//! their meaning, and a node that does not know index 2.
+//! The honest node reads the handshake at index 1, echoes each message, and signs
+//! `TunnelCheckpoint` messages that name the execution by the `instance_ref`. The tests also
+//! check what the client sends, a node that names the execution by a token, and the refusals
+//! that keep their meaning.
 
 use std::convert::Infallible;
 use std::pin::Pin;
@@ -13,7 +14,8 @@ use std::time::Duration;
 
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
-use celaut_proto::celaut::{Amount, DescendantTunnel, ExecutionReceipt};
+use celaut_proto::celaut::{Amount, Hash, TunnelCheckpoint, TunnelRequest};
+use celaut_wire::hash::{self, Algorithm};
 use celaut_wire::receipt::{self, Chain, DIRECTION_IN, DIRECTION_OUT};
 use celaut_wire::tunnel::open_descendant;
 use celaut_wire::{ReceiptEvent, ReceiptSink, StreamReceipt, WireError};
@@ -28,11 +30,23 @@ const KEY: [u8; 32] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
     26, 27, 28, 29, 30, 31,
 ];
-const PEER_ID: &str = "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8";
 const TOKEN: &str = "parent-token-1";
-// instance_ref("child-token-1"), from docs/celaut/descendants.md, section 10.
-const CHILD: &str = "407e5db0b61e39e7eeeef075270dbf0d1f60f8cb6f9a56493fca5a6f464cfa61";
-const SESSION: &str = "00112233445566778899aabbccddeeff";
+const SESSION: [u8; 16] = [
+    0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+];
+
+fn b2() -> Vec<u8> {
+    Algorithm::Blake2b256.type_bytes()
+}
+
+fn peer_id() -> String {
+    receipt::sign_checkpoint(&TunnelCheckpoint::default(), &KEY).unwrap().1
+}
+
+/// The `instance_ref` of "child-token-1".
+fn child() -> Hash {
+    celaut_wire::statement::instance_ref_with("child-token-1", &b2()).unwrap()
+}
 
 type Reply = Pin<Box<dyn Stream<Item = Result<Buffer, Status>> + Send>>;
 
@@ -50,35 +64,28 @@ fn part(index: i32, data: Vec<u8>) -> Vec<Buffer> {
     serialize_part(&Part::new(index, data)).collect()
 }
 
-fn receipt(kind: &str, seq: u64, by_token: bool, ins: &Chain, outs: &Chain) -> Vec<Buffer> {
+fn receipt(close: bool, seq: u64, by_token: bool, ins: &Chain, outs: &Chain) -> Vec<Buffer> {
     let name = if by_token {
-        receipt::execution_name(TOKEN, PEER_ID)
+        receipt::execution_name(TOKEN, &peer_id(), &b2())
     } else {
-        receipt::execution_name_by_ref(CHILD, PEER_ID)
+        receipt::execution_name_by_ref(&child(), &peer_id(), &b2())
     };
-    let mut r = ExecutionReceipt {
-        kind: kind.into(),
-        execution_name: name.unwrap(),
+    let c = TunnelCheckpoint {
         ts: 1798329600,
-        plane: receipt::PLANE_TUNNEL.into(),
-        session: SESSION.into(),
-        slot: "8080".into(),
+        execution_name: name,
+        session: SESSION.to_vec(),
+        slot: 8080,
         seq,
-        in_events: ins.events,
-        in_bytes: ins.bytes,
-        in_head: ins.head.clone(),
-        out_events: outs.events,
-        out_bytes: outs.bytes,
-        out_head: outs.head.clone(),
+        close,
+        into_instance: Some(ins.to_proto()),
+        from_instance: Some(outs.to_proto()),
         mu_charged: Some(Amount { n: "10000".into() }),
-        coverage: receipt::COVERAGE_CLIENT_TUNNEL.into(),
-        ..Default::default()
     };
-    receipt::sign_with_seed(&mut r, &KEY).unwrap();
-    part(2, r.encode_to_vec())
+    let (signed, _) = receipt::sign_checkpoint(&c, &KEY).unwrap();
+    part(2, signed.encode_to_vec())
 }
 
-type Seen = Arc<Mutex<Option<DescendantTunnel>>>;
+type Seen = Arc<Mutex<Option<TunnelRequest>>>;
 
 async fn node(
     kind: Node,
@@ -86,27 +93,21 @@ async fn node(
     tx: mpsc::Sender<Result<Buffer, Status>>,
     seen: Seen,
 ) {
-    // The handshake is index 2: a plain tunnel reader would refuse it.
-    let mut parser = Parser::new(ParseOptions::accepting([0, 2]));
+    // The handshake is index 1.
+    let mut parser = Parser::new(ParseOptions::accepting([0, 1]));
     let (mut ins, mut outs, mut seq) = (Chain::default(), Chain::default(), 0);
     let by_token = kind == Node::NamesByToken;
     while let Ok(Some(buffer)) = request.message().await {
         for p in parser.push(buffer).unwrap() {
-            if p.index == 2 {
-                *seen.lock().unwrap() = Some(DescendantTunnel::decode(p.data.as_slice()).unwrap());
+            if p.index == 1 {
+                *seen.lock().unwrap() = Some(TunnelRequest::decode(p.data.as_slice()).unwrap());
                 continue;
             }
             ins.push(DIRECTION_IN, &p.data);
             outs.push(DIRECTION_OUT, &p.data);
             seq += 1;
             let mut out = part(0, p.data.clone());
-            out.extend(receipt(
-                receipt::KIND_CHECKPOINT,
-                seq,
-                by_token,
-                &ins,
-                &outs,
-            ));
+            out.extend(receipt(false, seq, by_token, &ins, &outs));
             for b in out {
                 if tx.send(Ok(b)).await.is_err() {
                     return;
@@ -114,7 +115,7 @@ async fn node(
             }
         }
     }
-    for b in receipt(receipt::KIND_CLOSE, seq + 1, by_token, &ins, &outs) {
+    for b in receipt(true, seq + 1, by_token, &ins, &outs) {
         let _ = tx.send(Ok(b)).await;
     }
 }
@@ -217,7 +218,7 @@ async fn exchange(
     sink: Option<ReceiptSink>,
 ) -> (Vec<u8>, Option<WireError>, Seen) {
     let (channel, seen) = serve(kind).await;
-    let mut tunnel = open_descendant(channel, PEER_ID, TOKEN, CHILD, 8080, hops, sink);
+    let mut tunnel = open_descendant(channel, &peer_id(), TOKEN, &hash::id(&child()), 8080, hops, sink);
     for m in messages {
         let _ = tunnel.to_service.send(m.to_vec()).await;
     }
@@ -233,16 +234,16 @@ async fn exchange(
 }
 
 #[tokio::test]
-async fn the_handshake_is_a_descendant_tunnel_at_index_2() {
+async fn the_handshake_is_a_tunnel_request_with_the_instance_ref_at_index_1() {
     let (got, error, seen) = exchange(Node::Honest, &[b"hello"], Some(5), None).await;
     assert!(error.is_none(), "{error:?}");
     assert_eq!(got, b"hello");
-    let handshake = seen.lock().unwrap().clone().expect("the node got index 2");
+    let handshake = seen.lock().unwrap().clone().expect("the node got index 1");
     assert_eq!(
         handshake,
-        DescendantTunnel {
+        TunnelRequest {
             token: TOKEN.into(),
-            instance_ref: CHILD.into(),
+            instance_ref: Some(child()),
             slot: "8080".into(),
             receipts: true,
             remaining_hops: Some(5),
@@ -302,7 +303,7 @@ async fn the_refusals_of_a_node_with_descendants_keep_their_meaning() {
 }
 
 #[tokio::test]
-async fn a_node_that_does_not_know_index_2_gives_a_clear_error() {
+async fn a_node_that_does_not_know_descendants_gives_a_clear_error() {
     for code in [
         tonic::Code::Unknown,
         tonic::Code::Internal,
@@ -316,4 +317,13 @@ async fn a_node_that_does_not_know_index_2_gives_a_clear_error() {
             other => panic!("{code:?} gave {other:?}"),
         }
     }
+}
+
+#[tokio::test]
+async fn an_instance_ref_that_is_not_an_id_sends_nothing() {
+    let (channel, seen) = serve(Node::Honest).await;
+    let mut tunnel = open_descendant(channel, &peer_id(), TOKEN, "not an id", 8080, None, None);
+    let item = tunnel.from_service.recv().await;
+    assert!(matches!(item, Some(Err(WireError::Call(_)))), "{item:?}");
+    assert!(seen.lock().unwrap().is_none());
 }

@@ -1,5 +1,13 @@
 # Descendants of nodo#631
 
+> **Out of date.** This file describes the contract before the redesign of `celaut.proto`
+> (the `ExecutionReceipt` message with its own digest, the `DescendantTunnel` message, the
+> hash as hex text). The code of `rust/crates/celaut-wire` now follows the new contract: every
+> signed message is a `Signed`, every hash is a `celaut.Hash`, a tunnel opens with a
+> `TunnelRequest`, and the receipts are `StartReceipt` and `TunnelCheckpoint`. Read the module
+> texts of `celaut-wire` (`signed`, `receipt`, `statement`, `tunnel`) for the current rules.
+> This file must be written again.
+
 This file is the specification for the use of descendants in the app. It follows nodo
 `a97148dd` (`nodo:docs/TUNNELING.md`, `nodo:docs/REPUTATION.md`,
 `nodo:docs/EXECUTION_RECEIPTS.md`, `nodo:src/manager/balance_statement.py`,

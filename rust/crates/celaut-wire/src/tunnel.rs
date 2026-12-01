@@ -1,23 +1,27 @@
 //! `ServiceTunnel`: a byte stream to one port of an instance, through the node.
 //!
-//! The request is `TokenMessage{token, slot, receipts}` at index 1, then each payload at
-//! index 0. A caller that holds the token of an ancestor can send a `DescendantTunnel`
-//! at index 2 in place of it ([`TunnelOpener::open_descendant_tunnel`]). The answer is the bytes of the service at index 0 (`docs/celaut/wire.md`,
-//! section 5), and the signed checkpoints of the execution receipt at index 2
-//! (nodo#419). The end of the request (a half-close) closes the write side of the TCP
-//! connection from the node to the service.
+//! The request is a `TunnelRequest{token, instance_ref, slot, receipts, remaining_hops}` at index
+//! 1, then each payload at index 0. A caller that holds the token of an ancestor names a
+//! descendant with `instance_ref` ([`TunnelOpener::open_descendant_tunnel`]). The answer is the
+//! bytes of the service at index 0 (`docs/celaut/wire.md`, section 5), and the `Signed`
+//! `TunnelCheckpoint` messages at index 2. The end of the request (a half-close) closes the write
+//! side of the connection from the node to the service.
+//!
+//! The indices are the ones that nodo uses today. The `celaut-gateway` layer of nodo, which is to
+//! give the message type at each bee-rpc index, is not written yet.
 //!
 //! The node charges the instance `TUNNEL_OPEN_MU` for each stream, and then for the
 //! traffic. One stream carries one TCP connection.
 //!
 //! # Receipts
 //!
-//! The client always asks for receipts (`TokenMessage.receipts`), and it accepts index 2
+//! The client always asks for receipts (`TunnelRequest.receipts`), and it accepts index 2
 //! also when it did not ask: a node can send receipts to every caller. Each message
 //! that this side sends at index 0 is one event of the `in` chain, and each message
 //! that it gets at index 0 is one event of the `out` chain ([`crate::receipt`]). The
 //! client keeps both chains, and checks each checkpoint against them: the node must
-//! sign the bytes that this side sent and got. The result goes to a [`ReceiptSink`].
+//! sign the bytes that this side sent and got. The chains are calculated with Blake2b-256
+//! ([`crate::receipt::Chain`]); a checkpoint with another hash type is not compared. The result goes to a [`ReceiptSink`].
 //! A stream that this side cancels gets no `close`, and that is not a fault.
 
 use std::collections::VecDeque;
@@ -27,14 +31,15 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
-use celaut_proto::celaut::{DescendantTunnel, ExecutionReceipt, TokenMessage};
+use celaut_proto::celaut::{Hash, Signed, TunnelCheckpoint, TunnelRequest};
 use prost::Message;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use tokio_stream::StreamExt;
 use tonic::codegen::http::uri::PathAndQuery;
 
-use crate::receipt::{self, Chain, Execution, DIRECTION_IN, DIRECTION_OUT, KIND_CLOSE};
+use crate::hash::{self, Algorithm};
+use crate::receipt::{self, Chain, Execution, DIRECTION_IN, DIRECTION_OUT};
 use crate::{Connection, WireError};
 
 /// How many messages wait in each direction before the sender waits.
@@ -45,11 +50,9 @@ pub const MAX_PAYLOAD: usize = 64 * 1024;
 
 /// The index of the payloads.
 const BYTES: i32 = 0;
-/// The index of the handshake in the request: a `TokenMessage`.
+/// The index of the handshake in the request: a `TunnelRequest`.
 const HANDSHAKE: i32 = 1;
-/// The index of the handshake of a tunnel to a descendant: a `DescendantTunnel`.
-const DESCENDANT_HANDSHAKE: i32 = 2;
-/// The index of the receipts in the answer.
+/// The index of the receipts in the answer: a `Signed` `TunnelCheckpoint`.
 const RECEIPT: i32 = 2;
 
 /// How many messages of one direction the client keeps the heads of, between two
@@ -61,9 +64,13 @@ const MAX_MARKS: usize = 1 << 16;
 /// One receipt of a tunnel stream, and what this side found in it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StreamReceipt {
-    pub receipt: ExecutionReceipt,
-    /// Why the receipt is not valid ([`receipt::problems`] against the node of the
-    /// connection and the token). Empty when it is valid.
+    /// The `Signed` as the node sent it: the evidence that the client keeps.
+    pub signed: Signed,
+    /// The checkpoint in it. The default value if the `Signed` could not be read: then
+    /// `problems` says why.
+    pub checkpoint: TunnelCheckpoint,
+    /// Why the receipt is not valid ([`receipt::check_checkpoint`] against the node of the
+    /// connection and the execution). Empty when it is valid.
     pub problems: Vec<String>,
     /// The faults of the order of the stream (a receipt after the close, a seq that does
     /// not go up, a change of session). The receipt can still be valid and signed, so
@@ -88,12 +95,15 @@ impl StreamReceipt {
 }
 
 /// What a tunnel tells its [`ReceiptSink`].
+// A receipt holds the `Signed` and the checkpoint that it contains; the other event is small, and
+// the events go one at a time to the sink, so the size difference does not matter.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ReceiptEvent {
     /// A checkpoint or the close of the stream, in the order of the stream.
     Receipt(StreamReceipt),
-    /// The stream ended. `session` is the stream of the receipts, if one came. `closed`:
-    /// a close came. `cancelled`: this side ended the stream (its reader went away);
+    /// The stream ended. `session` is the stream of the receipts in lowercase hex, if one
+    /// came. `closed`: a last checkpoint (`close`) came. `cancelled`: this side ended the stream (its reader went away);
     /// then the node sends no close, and that is not a fault.
     Ended {
         session: Option<String>,
@@ -127,10 +137,11 @@ pub trait TunnelOpener: Send + Sync + 'static {
     /// stream go to `receipts`, if given. Must be called inside a Tokio runtime.
     fn open_tunnel(&self, token: &str, slot: u16, receipts: Option<ReceiptSink>) -> Tunnel;
 
-    /// Open a tunnel to port `slot` of the descendant `instance_ref` of the instance with
-    /// `token` (`DescendantTunnel`). The receipts of the stream go to `receipts`, if
-    /// given: they name the execution by `instance_ref`. A node that does not know
-    /// descendants makes the stream end with [`WireError::NoDescendants`].
+    /// Open a tunnel to port `slot` of the descendant `instance_ref` (an id,
+    /// `<type hex>:<value hex>`) of the instance with `token` (a `TunnelRequest` with
+    /// `instance_ref`). The receipts of the stream go to `receipts`, if given: they name the
+    /// execution by `instance_ref`. A node that does not know descendants makes the stream end
+    /// with [`WireError::NoDescendants`].
     ///
     /// The default gives a tunnel that fails with [`WireError::NoDescendants`]. Must be
     /// called inside a Tokio runtime.
@@ -187,16 +198,13 @@ pub fn open(
     slot: u16,
     receipts: Option<ReceiptSink>,
 ) -> Tunnel {
-    open_with(
-        channel,
-        peer_id,
-        Handshake::Token(handshake(token, slot)),
-        receipts,
-    )
+    open_with(channel, peer_id, Ok(handshake(token, slot)), receipts)
 }
 
-/// [`open`] for a descendant: the first message is a [`DescendantTunnel`] at index 2.
-/// The receipts must carry the name that [`receipt::execution_name_by_ref`] gives.
+/// [`open`] for a descendant: the first message is a [`TunnelRequest`] with `instance_ref`
+/// (an id, `<type hex>:<value hex>`). The receipts must carry the name that
+/// [`receipt::execution_name_by_ref`] gives. An `instance_ref` that is not an id ends the stream
+/// with an error and sends nothing.
 pub fn open_descendant(
     channel: tonic::transport::Channel,
     peer_id: &str,
@@ -206,31 +214,34 @@ pub fn open_descendant(
     remaining_hops: Option<u32>,
     receipts: Option<ReceiptSink>,
 ) -> Tunnel {
-    open_with(
-        channel,
-        peer_id,
-        Handshake::Descendant(descendant_handshake(
-            token,
-            instance_ref,
-            slot,
-            remaining_hops,
-        )),
-        receipts,
-    )
+    let handshake = hash::parse_id(instance_ref)
+        .map(|instance_ref| descendant_handshake(token, &instance_ref, slot, remaining_hops))
+        .ok_or_else(|| WireError::Call("instance_ref is not a hash id".to_string()));
+    open_with(channel, peer_id, handshake, receipts)
 }
 
 fn open_with(
     channel: tonic::transport::Channel,
     peer_id: &str,
-    handshake: Handshake,
+    handshake: Result<TunnelRequest, WireError>,
     receipts: Option<ReceiptSink>,
 ) -> Tunnel {
     let (to_service, to_rx) = mpsc::channel(QUEUE);
     let (from_tx, from_service) = mpsc::channel(QUEUE);
+    let handshake = match handshake {
+        Ok(handshake) => handshake,
+        Err(e) => {
+            let _ = from_tx.try_send(Err(e));
+            return Tunnel {
+                to_service,
+                from_service,
+            };
+        }
+    };
     // With no sink, nobody reads the receipts: the chains are not computed.
     let checker = receipts
         .as_ref()
-        .map(|_| Arc::new(Mutex::new(Checker::new(peer_id, handshake.execution()))));
+        .map(|_| Arc::new(Mutex::new(Checker::new(peer_id, execution_of(&handshake)))));
     tokio::spawn(async move {
         let cancelled = match run(
             channel,
@@ -253,7 +264,11 @@ fn open_with(
             // mismatch now.
             let (last, session, closed) = {
                 let mut checker = lock(checker);
-                (checker.finish(), checker.session.clone(), checker.closed)
+                (
+                    checker.finish(),
+                    checker.session.as_ref().map(hex::encode),
+                    checker.closed,
+                )
             };
             for checked in last {
                 sink(ReceiptEvent::Receipt(checked));
@@ -273,11 +288,13 @@ fn open_with(
 
 /// The handshake of a tunnel: the token, the slot, and the receipts, which the client
 /// always asks for.
-pub fn handshake(token: &str, slot: u16) -> TokenMessage {
-    TokenMessage {
+pub fn handshake(token: &str, slot: u16) -> TunnelRequest {
+    TunnelRequest {
         token: token.to_string(),
-        slot: Some(slot.to_string()),
+        instance_ref: None,
+        slot: slot.to_string(),
         receipts: true,
+        remaining_hops: None,
     }
 }
 
@@ -286,53 +303,24 @@ pub fn handshake(token: &str, slot: u16) -> TokenMessage {
 /// hop budget: with `None` the node uses its own maximum.
 pub fn descendant_handshake(
     token: &str,
-    instance_ref: &str,
+    instance_ref: &Hash,
     slot: u16,
     remaining_hops: Option<u32>,
-) -> DescendantTunnel {
-    DescendantTunnel {
+) -> TunnelRequest {
+    TunnelRequest {
         token: token.to_string(),
-        instance_ref: instance_ref.to_string(),
+        instance_ref: Some(instance_ref.clone()),
         slot: slot.to_string(),
         receipts: true,
         remaining_hops,
     }
 }
 
-/// The first message of a tunnel.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Handshake {
-    /// A `TokenMessage` at index 1: an instance that the caller holds.
-    Token(TokenMessage),
-    /// A `DescendantTunnel` at index 2: a descendant of such an instance.
-    Descendant(DescendantTunnel),
-}
-
-impl Handshake {
-    fn index(&self) -> i32 {
-        match self {
-            Handshake::Token(_) => HANDSHAKE,
-            Handshake::Descendant(_) => DESCENDANT_HANDSHAKE,
-        }
-    }
-
-    fn encode(&self) -> Vec<u8> {
-        match self {
-            Handshake::Token(m) => m.encode_to_vec(),
-            Handshake::Descendant(m) => m.encode_to_vec(),
-        }
-    }
-
-    /// How the receipts of the stream name the execution.
-    fn execution(&self) -> ExecutionKey {
-        match self {
-            Handshake::Token(m) => ExecutionKey::Token(m.token.clone()),
-            Handshake::Descendant(m) => ExecutionKey::InstanceRef(m.instance_ref.clone()),
-        }
-    }
-
-    fn is_descendant(&self) -> bool {
-        matches!(self, Handshake::Descendant(_))
+/// How the receipts of the stream name the execution.
+fn execution_of(handshake: &TunnelRequest) -> ExecutionKey {
+    match &handshake.instance_ref {
+        Some(instance_ref) => ExecutionKey::InstanceRef(instance_ref.clone()),
+        None => ExecutionKey::Token(handshake.token.clone()),
     }
 }
 
@@ -340,7 +328,7 @@ impl Handshake {
 #[derive(Debug, Clone)]
 enum ExecutionKey {
     Token(String),
-    InstanceRef(String),
+    InstanceRef(Hash),
 }
 
 impl ExecutionKey {
@@ -369,23 +357,16 @@ struct Seen {
     chain: Chain,
     /// `(events, bytes, head)` at the last checkpoint that matched, then after each
     /// message.
-    marks: VecDeque<(u64, u64, [u8; 32])>,
+    marks: VecDeque<(u64, u64, Vec<u8>)>,
     /// True after more than [`MAX_MARKS`] messages with no checkpoint: the chains of the
     /// stream are not checked any more.
     unchecked: bool,
 }
 
-/// A head of a chain as 32 bytes. `None` if the text is not 64 hex digits.
-fn head_bytes(head: &str) -> Option<[u8; 32]> {
-    let mut out = [0u8; 32];
-    hex::decode_to_slice(head, &mut out).ok()?;
-    Some(out)
-}
-
 impl Seen {
     fn new(direction: &'static str) -> Self {
         let chain = Chain::default();
-        let genesis = head_bytes(&chain.head).unwrap_or_default();
+        let genesis = chain.head.clone();
         Seen {
             direction,
             marks: VecDeque::from([(0, 0, genesis)]),
@@ -405,14 +386,14 @@ impl Seen {
             return;
         }
         let c = &self.chain;
-        let head = head_bytes(&c.head).unwrap_or_default();
-        self.marks.push_back((c.events, c.bytes, head));
+        self.marks.push_back((c.events, c.bytes, c.head.clone()));
     }
 
     /// Whether the node's `(events, bytes, head)` is a state of this chain. On a match,
     /// the states before it are dropped: the next checkpoint counts at least as many.
-    fn matches(&mut self, events: u64, bytes: u64, head: &str) -> Match {
-        if self.unchecked {
+    fn matches(&mut self, events: u64, bytes: u64, head: &Hash) -> Match {
+        // The chains of this side are Blake2b-256: a head of another type is not compared.
+        if self.unchecked || head.r#type != Algorithm::Blake2b256.type_bytes() {
             return Match::Yes;
         }
         let Some(first) = self.marks.front().map(|m| m.0) else {
@@ -427,7 +408,7 @@ impl Seen {
         let Some((_, b, h)) = self.marks.get(index) else {
             return Match::Ahead;
         };
-        if *b != bytes || head_bytes(head).as_ref() != Some(h) {
+        if *b != bytes || head.value != *h {
             return Match::No;
         }
         self.marks.drain(..index);
@@ -441,7 +422,7 @@ struct Waiting {
     checked: StreamReceipt,
     /// `(events, bytes, head)` of the `in` and `out` chains of the receipt. `None` when
     /// the receipt has no chain check (it failed the check of the signature).
-    counters: Option<([u64; 2], [u64; 2], [String; 2])>,
+    counters: Option<([u64; 2], [u64; 2], [Hash; 2])>,
     sent: Option<bool>,
     got: Option<bool>,
 }
@@ -457,7 +438,7 @@ struct Checker {
     execution: ExecutionKey,
     sent: Seen,
     got: Seen,
-    session: Option<String>,
+    session: Option<Vec<u8>>,
     last_seq: u64,
     closed: bool,
     waiting: VecDeque<Waiting>,
@@ -478,71 +459,76 @@ impl Checker {
     }
 
     /// Check one receipt. Gives the receipts that are ready, in order.
-    fn check(&mut self, receipt: ExecutionReceipt) -> Vec<StreamReceipt> {
-        let waiting = self.examine(receipt);
+    fn check(&mut self, signed: Signed) -> Vec<StreamReceipt> {
+        let waiting = self.examine(signed);
         self.waiting.push_back(waiting);
         self.ready()
     }
 
-    fn examine(&mut self, receipt: ExecutionReceipt) -> Waiting {
-        let mut problems = receipt::problems_named(
-            &receipt,
+    fn examine(&mut self, signed: Signed) -> Waiting {
+        let checked = receipt::check_checkpoint(
+            &signed,
             Some(&self.peer_id),
             Some(self.execution.as_execution()),
         );
-        if problems.is_empty() && receipt.kind == receipt::KIND_START {
-            problems.push("a start receipt in a tunnel stream".into());
-        }
-        if !problems.is_empty() {
-            // Not signed by the node, or not for this token: its counters say nothing.
-            return Waiting {
-                checked: StreamReceipt {
-                    receipt,
-                    problems,
-                    ordering: vec![],
-                    sent_mismatch: false,
-                    got_mismatch: false,
-                },
-                counters: None,
-                sent: Some(false),
-                got: Some(false),
-            };
-        }
+        let checkpoint = match checked {
+            Ok(checked) => checked.message,
+            Err(problems) => {
+                // Not signed by the node, or not for this execution: its counters say nothing.
+                return Waiting {
+                    checked: StreamReceipt {
+                        signed,
+                        checkpoint: TunnelCheckpoint::default(),
+                        problems,
+                        ordering: vec![],
+                        sent_mismatch: false,
+                        got_mismatch: false,
+                    },
+                    counters: None,
+                    sent: Some(false),
+                    got: Some(false),
+                };
+            }
+        };
         let mut ordering = Vec::new();
         if self.closed {
-            ordering.push("a receipt after the close of the stream".into());
+            ordering.push("a receipt after the last checkpoint of the stream".into());
         }
         match &self.session {
-            Some(session) if *session != receipt.session => {
+            Some(session) if *session != checkpoint.session => {
                 ordering.push("the session of the stream changes".into());
             }
             Some(_) => {}
-            None => self.session = Some(receipt.session.clone()),
+            None => self.session = Some(checkpoint.session.clone()),
         }
-        if receipt.seq <= self.last_seq {
+        if checkpoint.seq <= self.last_seq {
             ordering.push(format!(
                 "seq {} does not come after seq {}",
-                receipt.seq, self.last_seq
+                checkpoint.seq, self.last_seq
             ));
         }
-        self.last_seq = self.last_seq.max(receipt.seq);
-        if receipt.kind == KIND_CLOSE {
+        self.last_seq = self.last_seq.max(checkpoint.seq);
+        if checkpoint.close {
             self.closed = true;
         }
-        let counters = (
-            [receipt.in_events, receipt.out_events],
-            [receipt.in_bytes, receipt.out_bytes],
-            [receipt.in_head.clone(), receipt.out_head.clone()],
-        );
+        // `check_checkpoint` made sure that each chain has a head that is a hash.
+        let chain = |c: &Option<celaut_proto::celaut::EventChain>| {
+            c.as_ref()
+                .map(|c| (c.events, c.bytes, c.head.clone().unwrap_or_default()))
+                .unwrap_or_default()
+        };
+        let (ie, ib, ih) = chain(&checkpoint.into_instance);
+        let (oe, ob, oh) = chain(&checkpoint.from_instance);
         Waiting {
             checked: StreamReceipt {
-                receipt,
-                problems,
+                signed,
+                checkpoint,
+                problems: vec![],
                 ordering,
                 sent_mismatch: false,
                 got_mismatch: false,
             },
-            counters: Some(counters),
+            counters: Some(([ie, oe], [ib, ob], [ih, oh])),
             sent: None,
             got: None,
         }
@@ -615,14 +601,9 @@ fn track(checker: Option<&Arc<Mutex<Checker>>>, f: impl FnOnce(&mut Checker)) {
 
 /// The Buffers of the request: the handshake, then the payloads. Empty payloads are not
 /// sent (a receiver drops a part with no bytes).
-pub fn request_buffers(handshake: &TokenMessage, payloads: &[Vec<u8>]) -> Vec<Buffer> {
-    request_buffers_for(&Handshake::Token(handshake.clone()), payloads)
-}
-
-/// [`request_buffers`] for any handshake.
-pub fn request_buffers_for(handshake: &Handshake, payloads: &[Vec<u8>]) -> Vec<Buffer> {
+pub fn request_buffers(handshake: &TunnelRequest, payloads: &[Vec<u8>]) -> Vec<Buffer> {
     let mut out: Vec<Buffer> =
-        serialize_part(&Part::new(handshake.index(), handshake.encode())).collect();
+        serialize_part(&Part::new(HANDSHAKE, handshake.encode_to_vec())).collect();
     for payload in payloads {
         for piece in payload.chunks(MAX_PAYLOAD) {
             out.extend(piece_buffers(piece));
@@ -681,15 +662,15 @@ pub fn descendant_refusal(e: &tonic::Status) -> WireError {
 /// The call. Gives true if it ended because the reader went away (a cancel).
 async fn run(
     channel: tonic::transport::Channel,
-    handshake: Handshake,
+    handshake: TunnelRequest,
     mut to_rx: mpsc::Receiver<Vec<u8>>,
     from_tx: &mpsc::Sender<Result<Vec<u8>, WireError>>,
     checker: Option<&Arc<Mutex<Checker>>>,
     sink: Option<&ReceiptSink>,
 ) -> Result<bool, WireError> {
     let (buffer_tx, buffer_rx) = mpsc::channel::<Buffer>(QUEUE);
-    let descendant = handshake.is_descendant();
-    for buffer in request_buffers_for(&handshake, &[]) {
+    let descendant = handshake.instance_ref.is_some();
+    for buffer in request_buffers(&handshake, &[]) {
         buffer_tx
             .send(buffer)
             .await
@@ -818,13 +799,14 @@ async fn forward(
                 }
             }
             RECEIPT => {
-                let ready = match ExecutionReceipt::decode(part.data.as_slice()) {
-                    Ok(r) => match checker {
-                        Some(checker) => lock(checker).check(r),
+                let ready = match Signed::decode(part.data.as_slice()) {
+                    Ok(signed) => match checker {
+                        Some(checker) => lock(checker).check(signed),
                         None => vec![],
                     },
                     Err(e) => vec![StreamReceipt {
-                        receipt: ExecutionReceipt::default(),
+                        signed: Signed::default(),
+                        checkpoint: TunnelCheckpoint::default(),
                         problems: vec![format!("cannot read a receipt: {e}")],
                         ordering: vec![],
                         sent_mismatch: false,
@@ -847,6 +829,8 @@ mod tests {
     fn the_handshake_comes_first_then_the_payloads_at_index_0() {
         let handshake = handshake("tok", 8080);
         assert!(handshake.receipts);
+        assert_eq!(handshake.slot, "8080");
+        assert_eq!(handshake.instance_ref, None);
         let big = vec![7u8; MAX_PAYLOAD + 10];
         let buffers = request_buffers(
             &handshake,
@@ -858,25 +842,39 @@ mod tests {
             .collect();
         // The empty payload is not sent; the big one is two Buffers.
         assert_eq!(indices, vec![1, 0, 0, 0]);
-        let first = TokenMessage::decode(buffers[0].chunk.as_deref().unwrap()).unwrap();
+        let first = TunnelRequest::decode(buffers[0].chunk.as_deref().unwrap()).unwrap();
         assert_eq!(first, handshake);
         assert!(buffers.iter().all(|b| b.separator == Some(true)));
         assert_eq!(buffers[3].chunk.as_ref().unwrap().len(), 10);
     }
 
-    fn waiting_for(chain: &Chain, in_chain: &Chain) -> Waiting {
+    #[test]
+    fn the_handshake_of_a_descendant_names_it_by_its_instance_ref() {
+        let instance_ref = hash::blake2b_256(b"child");
+        let handshake = descendant_handshake("tok", &instance_ref, 80, Some(2));
+        assert_eq!(handshake.instance_ref, Some(instance_ref.clone()));
+        assert_eq!(handshake.remaining_hops, Some(2));
+        match execution_of(&handshake) {
+            ExecutionKey::InstanceRef(h) => assert_eq!(h, instance_ref),
+            other => panic!("{other:?}"),
+        }
+        assert!(matches!(execution_of(&super::handshake("t", 1)), ExecutionKey::Token(t) if t == "t"));
+    }
+
+    fn waiting_for(out: &Chain, in_chain: &Chain) -> Waiting {
         Waiting {
             checked: StreamReceipt {
-                receipt: ExecutionReceipt::default(),
+                signed: Signed::default(),
+                checkpoint: TunnelCheckpoint::default(),
                 problems: vec![],
                 ordering: vec![],
                 sent_mismatch: false,
                 got_mismatch: false,
             },
             counters: Some((
-                [in_chain.events, chain.events],
-                [in_chain.bytes, chain.bytes],
-                [in_chain.head.clone(), chain.head.clone()],
+                [in_chain.events, out.events],
+                [in_chain.bytes, out.bytes],
+                [in_chain.head_hash(), out.head_hash()],
             )),
             sent: None,
             got: None,
@@ -924,5 +922,24 @@ mod tests {
         let done = checker.ready();
         assert_eq!(done.len(), 1);
         assert!(done[0].got_mismatch);
+    }
+
+    #[test]
+    fn a_chain_head_of_another_hash_type_is_not_compared() {
+        let mut checker = Checker::new("peer", ExecutionKey::Token("tok".into()));
+        let mut out = receipt::replay_chain([b"zzz".as_slice()], DIRECTION_OUT);
+        let mut waiting = waiting_for(&out, &Chain::default());
+        if let Some((_, _, heads)) = waiting.counters.as_mut() {
+            heads[1] = Hash {
+                r#type: Algorithm::Sha3_256.type_bytes(),
+                value: vec![1; 32],
+            };
+        }
+        out.events = 0;
+        checker.waiting.push_back(waiting);
+        checker.got.push(b"one");
+        let done = checker.ready();
+        assert_eq!(done.len(), 1);
+        assert!(!done[0].got_mismatch);
     }
 }
