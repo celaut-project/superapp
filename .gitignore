@@ -33,3 +33,6 @@ app/android/app/src/main/jniLibs/
 
 # MCP server logs
 logs/
+
+# Screenshots from the render tests (scripts/ui_renders.sh, docs/ui-renders.md)
+/ui-renders/

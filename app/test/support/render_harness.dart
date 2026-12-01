@@ -125,27 +125,133 @@ Future<void> pumpRender(
 }
 
 /// Re-pumps [screen] tall enough that the scrolling list under [listKey]
-/// shows everything, for a render of the whole page.
+/// shows everything, for a render of the whole page. Without [listKey], the
+/// first list that scrolls up and down.
 Future<void> pumpFullLength(
   WidgetTester tester,
   Widget screen, {
-  required Key listKey,
+  Key? listKey,
   required PaletteSpec palette,
   double textScale = 1,
+  Locale? locale,
 }) async {
-  final scrollable = find.descendant(of: find.byKey(listKey), matching: find.byType(Scrollable)).first;
-  final position = tester.state<ScrollableState>(scrollable).position;
-  // A lazy list only estimates the extent of rows it hasn't built; walk to
-  // the end until the figure stops moving.
-  var extra = -1.0;
-  while (extra != position.maxScrollExtent) {
-    extra = position.maxScrollExtent;
-    position.jumpTo(extra);
-    await tester.pump();
+  final scrollable = listKey != null
+      ? find.descendant(of: find.byKey(listKey), matching: find.byType(Scrollable)).first
+      : find.byWidgetPredicate((w) => w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical).first;
+  // The view grows and does not scroll. A scroll would remove the rows that go out of a lazy list, and with them
+  // their state (an open section). A lazy list only estimates the extent of the rows that it did not build, thus the
+  // view grows by one screen or less at a time, until nothing is left to scroll.
+  var height = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+  for (var i = 0; i < 40; i++) {
+    final position = tester.state<ScrollableState>(scrollable).position;
+    final extra = position.maxScrollExtent - position.minScrollExtent;
+    if (extra <= 0) break;
+    height += extra < renderSize.height ? extra : renderSize.height;
+    await pumpRender(tester, screen, palette: palette, textScale: textScale, height: height, locale: locale);
   }
-  position.jumpTo(0);
-  await tester.pump();
-  await pumpRender(tester, screen, palette: palette, textScale: textScale, height: renderSize.height + extra);
+}
+
+/// The looks of the screen gallery ([renderScreen]): the default dark and light palettes, Harbor for a teal
+/// accent, and the default dark palette with text at 1.6x, the largest text that the app permits.
+/// ARGUS_RENDER_PALETTES can name other palettes by their ids, separated by commas
+/// (`ARGUS_RENDER_PALETTES=nord,dracula`). Then the gallery shows each of them at normal text.
+final List<(PaletteSpec, double)> galleryLooks = _galleryLooks(Platform.environment['ARGUS_RENDER_PALETTES'] ?? '');
+
+List<(PaletteSpec, double)> _galleryLooks(String setting) {
+  final ids = setting.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+  if (ids.isEmpty) return const [(watchfulPalette, 1), (ledgerPalette, 1), (harborPalette, 1), (watchfulPalette, 1.6)];
+  const known = [...allPalettes, ergoPalette, bitcoinPalette];
+  return [
+    for (final id in ids)
+      (
+        known.where((p) => p.id == id).firstOrNull ??
+            (throw ArgumentError('ARGUS_RENDER_PALETTES: no palette "$id". The palettes: '
+                '${known.map((p) => p.id).join(', ')}')),
+        1.0,
+      ),
+  ];
+}
+
+/// The part of a render's file name that tells the look: `watchful-1x`, `harbor-1x`, `watchful-1.6x`.
+String lookTag(PaletteSpec palette, double textScale) {
+  final scale = textScale == textScale.roundToDouble() ? textScale.toStringAsFixed(0) : '$textScale';
+  return '${palette.id}-${scale}x';
+}
+
+/// Adds one test for each of [looks] (the [galleryLooks] if null). Each test draws the screen that [build] makes on
+/// a [renderSize] phone and saves it as `screens/<name>-<look>.png` ([lookTag]). [name] can have slashes for
+/// subfolders: `celaut/chats`.
+///
+/// [setUp] runs before the screen is pumped: use it to give sample data to fakes and stores. [act] runs after the
+/// screen settles: use it to scroll, to open a sheet or to type, before the render. With [fullPage], the test also
+/// pumps the screen again, tall enough to show all of its list ([pumpFullLength]; [list] is the key of the list if
+/// the first list that scrolls up and down is not the correct one), and saves it as `<name>-<look>-full.png`. With
+/// [settle] false, the test pumps some frames and does not wait for the animations to stop, for a screen that
+/// animates without end.
+///
+/// Without ARGUS_RENDER or ARGUS_UI_RENDERS, the tests write nothing. They still fail on a layout error (an
+/// overflow), at phone size and at large text. A test with a layout error saves its renders, and then fails with a
+/// list of the errors and of the widgets that cause them (`lib/...dart:line`).
+void renderScreen(
+  String name,
+  Widget Function() build, {
+  Future<void> Function(WidgetTester tester)? setUp,
+  Future<void> Function(WidgetTester tester)? act,
+  bool fullPage = false,
+  Key? list,
+  bool settle = true,
+  Locale? locale,
+  List<(PaletteSpec, double)>? looks,
+}) {
+  for (final (palette, textScale) in looks ?? galleryLooks) {
+    final tag = lookTag(palette, textScale);
+    testWidgets('$name, $tag', (tester) async {
+      await setUp?.call(tester);
+      final screen = build();
+      // The test keeps the errors of the framework (an overflow) until the end. Thus it saves all its renders, and a
+      // person can see each error (the yellow and black bar).
+      final errors = <FlutterErrorDetails>[];
+      final reportError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        await pumpRender(tester, screen, palette: palette, textScale: textScale, settle: settle, locale: locale);
+        if (!settle) await tester.pump(const Duration(milliseconds: 500));
+        await act?.call(tester);
+        if (settle) await tester.pumpAndSettle();
+        await saveRender(tester, 'screens/$name-$tag');
+        if (fullPage) {
+          await pumpFullLength(tester, screen, listKey: list, palette: palette, textScale: textScale, locale: locale);
+          await saveRender(tester, 'screens/$name-$tag-full');
+        }
+        // Removes the screen, so that its timers stop before the test ends.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      } finally {
+        FlutterError.onError = reportError;
+      }
+      if (errors.isNotEmpty) fail('Layout errors in $name, $tag:\n${describeLayoutErrors(errors)}');
+    });
+  }
+}
+
+/// One line for each different error in [errors]: the first line of the error, and the place in `lib/` of the widget
+/// that causes it, if the error tells it (`lib/ui/celaut/balancer_screen.dart:387`).
+String describeLayoutErrors(List<FlutterErrorDetails> errors) {
+  final source = RegExp(r'package:argus_wallet/(\S+?\.dart):(\d+)|/app/(lib/\S+?\.dart):(\d+)');
+  final lines = <String>{};
+  for (final details in errors) {
+    final text = details.toString();
+    final first = details.exceptionAsString().split('\n').first.trim();
+    final cause = text.indexOf('error-causing widget was');
+    final match = cause < 0 ? null : source.firstMatch(text.substring(cause));
+    final place = match == null
+        ? ''
+        : match[1] != null
+            ? ' (lib/${match[1]}:${match[2]})'
+            : ' (${match[3]}:${match[4]})';
+    lines.add('- $first$place');
+  }
+  return lines.join('\n');
 }
 
 /// Where renders go, or null when they weren't asked for.
