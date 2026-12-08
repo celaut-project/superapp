@@ -3,7 +3,9 @@
 use bdk_wallet::bitcoin::Network;
 
 /// A Bitcoin network. The names are the ones of nodo's ledger declaration (`network=`
-/// in `Contract.ledger.formal`) and of `ledgers.bitcoin.NETWORK`.
+/// in `Contract.ledger.formal`) and of `ledgers.bitcoin.NETWORK`. nodo's `testnet` is
+/// testnet4 (BIP-94): its ledger `bitcoin-testnet` names the first block of
+/// `CTestNet4Params`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BtcNetwork {
     Mainnet,
@@ -43,7 +45,7 @@ impl BtcNetwork {
     pub fn bitcoin(self) -> Network {
         match self {
             BtcNetwork::Mainnet => Network::Bitcoin,
-            BtcNetwork::Testnet => Network::Testnet,
+            BtcNetwork::Testnet => Network::Testnet4,
             BtcNetwork::Signet => Network::Signet,
             BtcNetwork::Regtest => Network::Regtest,
         }
@@ -59,7 +61,7 @@ impl BtcNetwork {
     pub fn default_esplora(self) -> Option<&'static str> {
         match self {
             BtcNetwork::Mainnet => Some("https://mempool.space/api"),
-            BtcNetwork::Testnet => Some("https://mempool.space/testnet/api"),
+            BtcNetwork::Testnet => Some("https://mempool.space/testnet4/api"),
             BtcNetwork::Signet => Some("https://mempool.space/signet/api"),
             BtcNetwork::Regtest => None,
         }
@@ -85,5 +87,22 @@ mod tests {
         assert!(BtcNetwork::Mainnet.is_mainnet());
         assert!(!BtcNetwork::Signet.is_mainnet());
         assert!(BtcNetwork::Regtest.default_esplora().is_none());
+    }
+
+    /// The first block of each network is the one of nodo's ledger `bitcoin-<network>`:
+    /// testnet is testnet4, not testnet3.
+    #[test]
+    fn testnet_is_testnet4() {
+        use bdk_wallet::bitcoin::constants::genesis_block;
+        let first = |n: BtcNetwork| genesis_block(n.bitcoin()).block_hash().to_string();
+        assert_eq!(
+            first(BtcNetwork::Testnet),
+            "00000000da84f2bafbbc53dee25a72ae507ff4914b867c565be350b0da8bf043"
+        );
+        assert_eq!(
+            BtcNetwork::Testnet.default_esplora(),
+            Some("https://mempool.space/testnet4/api")
+        );
+        assert_eq!(BtcNetwork::from_name("testnet3"), None);
     }
 }

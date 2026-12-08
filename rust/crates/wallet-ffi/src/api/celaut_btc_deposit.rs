@@ -491,6 +491,20 @@ mod tests {
         assert!(address_of(&script, "dogecoin").is_err());
     }
 
+    /// The wallet of each network starts from the first block that nodo's ledger
+    /// `bitcoin-<network>` names (testnet: testnet4).
+    #[test]
+    fn networks_match_the_ledgers_of_nodo() {
+        use celaut_client::payment_descriptors::LEDGERS;
+        use wallet_btc::bitcoin::constants::genesis_block;
+        for network in wallet_btc::BtcNetwork::ALL {
+            let tag = format!("bitcoin-{}", network.name());
+            let (_, formal) = LEDGERS.iter().find(|(t, _)| *t == tag).unwrap();
+            let first = genesis_block(network.bitcoin()).block_hash().to_string();
+            assert!(formal.contains(&format!("the first block {first},")), "{tag}");
+        }
+    }
+
     #[test]
     fn unknown_deposits() {
         assert_eq!(

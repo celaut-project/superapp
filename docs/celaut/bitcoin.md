@@ -49,7 +49,7 @@ no second backup.
 | Network | Default server | Use |
 |---|---|---|
 | signet | `https://mempool.space/signet/api` | **Default.** Test coins, no value |
-| testnet | `https://mempool.space/testnet/api` | Test coins |
+| testnet (testnet4) | `https://mempool.space/testnet4/api` | Test coins |
 | regtest | none (the user types one) | Local tests |
 | mainnet | `https://mempool.space/api` | Real bitcoin, after a warning |
 
