@@ -167,21 +167,35 @@ fn another_binding_is_refused() {
 
 #[test]
 fn the_node_can_say_its_confirmations() {
-    let make = |n: &str| {
-        let p = peer(vec![(
-            btc_contract(
-                bitcoin_formal("regtest", &[("payment.min_confirmations", n)]),
-                b"p2wpkh",
-                &script(),
-            ),
-            "1",
-        )]);
-        BtcPayment::of(&p, "regtest").unwrap().confirmations()
+    // The min_confirmations xattr of the contract (nodo #626, contract_xattrs.py).
+    let make = |n: &[u8]| {
+        let mut c = btc_contract(bitcoin_formal("regtest", &[]), b"p2wpkh", &script());
+        c.xattrs.push(kv("min_confirmations", n));
+        BtcPayment::of(&peer(vec![(c, "1")]), "regtest").map(|p| p.confirmations())
     };
-    assert_eq!(make("2"), 2);
-    assert_eq!(make("0"), DEFAULT_BTC_CONFIRMATIONS);
-    assert_eq!(make("many"), DEFAULT_BTC_CONFIRMATIONS);
-    assert_eq!(make("1000"), MAX_BTC_CONFIRMATIONS);
+    assert_eq!(make(b"2").unwrap(), 2);
+    assert_eq!(make(b"36").unwrap(), MAX_BTC_CONFIRMATIONS);
+    assert_eq!(make(b"").unwrap(), DEFAULT_BTC_CONFIRMATIONS);
+    // nodo does not pay a payee with an unusable value (manager._accept_contract).
+    for bad in [&b"0"[..], b"many", b"1000", b"-3"] {
+        let refused = matches!(make(bad), Err(DepositError::BadMinConfirmations(_)));
+        assert!(refused);
+    }
+    // Without the xattr the app waits for its own number.
+    let c = btc_contract(bitcoin_formal("regtest", &[]), b"p2wpkh", &script());
+    let pay = BtcPayment::of(&peer(vec![(c, "1")]), "regtest").unwrap();
+    assert_eq!(pay.min_confirmations, None);
+    assert_eq!(pay.confirmations(), DEFAULT_BTC_CONFIRMATIONS);
+}
+
+#[test]
+fn another_contract_is_used_when_one_has_unusable_confirmations() {
+    let mut bad = btc_contract(bitcoin_formal("regtest", &[]), b"p2wpkh", &script());
+    bad.xattrs.push(kv("min_confirmations", b"37"));
+    let mut good = btc_contract(bitcoin_formal("regtest", &[]), b"p2wpkh", &script());
+    good.xattrs.push(kv("min_confirmations", b"4"));
+    let p = peer(vec![(bad, "1"), (good, "1")]);
+    assert_eq!(BtcPayment::of(&p, "regtest").unwrap().confirmations(), 4);
 }
 
 #[test]
@@ -214,8 +228,11 @@ fn the_payment_lines_can_be_in_the_formal_of_the_protocol() {
         c.protocol.as_mut().unwrap().formal = lines.join("\n").into_bytes();
         peer(vec![(c, "1")])
     };
+    // A payment.min_confirmations line is not read: nodo keeps the number in the xattr.
     let p = protocol_formal(&["payment.kind=p2wpkh", "payment.min_confirmations=3"]);
-    assert_eq!(BtcPayment::of(&p, "mainnet").unwrap().confirmations(), 3);
+    let pay = BtcPayment::of(&p, "mainnet").unwrap();
+    assert_eq!(pay.min_confirmations, None);
+    assert_eq!(pay.confirmations(), DEFAULT_BTC_CONFIRMATIONS);
     let p = protocol_formal(&["payment.deposit_token=in the witness"]);
     assert!(matches!(
         BtcPayment::of(&p, "mainnet"),

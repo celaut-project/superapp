@@ -22,6 +22,8 @@
 use celaut_balancer::amount;
 use celaut_proto::celaut::{Amount, Contract, Payment, Peer};
 
+use crate::payment_descriptors::{BITCOIN_P2WPKH, ERGO_P2PK, LEDGERS};
+
 /// The explorer that a node uses: the default of Ergo AppKit for mainnet. The node looks
 /// for the deposit box there. A node does not advertise its explorer, so the app uses
 /// this one, fixed.
@@ -61,6 +63,11 @@ pub enum DepositError {
     /// The BTC contract is not a P2WPKH script, the only kind that this client pays.
     #[error("the BTC payment contract of the node is not P2WPKH: {0}")]
     NotP2wpkh(String),
+    /// The `min_confirmations` attribute of the BTC contract is not a number from 1 to
+    /// [`MAX_BTC_CONFIRMATIONS`]: nodo does not pay such a payee, and the app does not
+    /// guess a number for it.
+    #[error("the BTC payment contract of the node asks for unusable confirmations: {0}")]
+    BadMinConfirmations(String),
 }
 
 /// The ERG payment contract of a node.
@@ -100,10 +107,50 @@ fn formal_value<'a>(pairs: &'a [(String, String)], key: &str) -> Option<&'a str>
         .map(|(_, v)| v.as_str())
 }
 
+/// The tag of the ledger of `contract` when its declaration is the bytes of nodo's ledger
+/// file for that tag (`ledger_descriptors.same_payment_ledger`), like `ergo-mainnet`.
+// nodo:src/manager/manager.py:_accept_contract
+fn nodo_ledger(contract: &Contract) -> Option<&'static str> {
+    let ledger = contract.ledger.as_ref()?;
+    let tag = ledger.tags.first()?;
+    LEDGERS
+        .iter()
+        .find(|(t, formal)| t == tag && ledger.formal == formal.as_bytes())
+        .map(|(t, _)| *t)
+}
+
+/// The chain and the network of the ledger of `contract`: from the tag of a ledger of nodo
+/// ([`nodo_ledger`]), else from the `chain=` and `network=` lines of older nodes.
+fn chain_and_network(contract: &Contract) -> (Option<String>, Option<String>) {
+    if let Some(tag) = nodo_ledger(contract) {
+        let (chain, network) = tag.split_once('-').unwrap_or((tag, ""));
+        return (Some(chain.to_string()), Some(network.to_string()));
+    }
+    let pairs = formal_of(contract);
+    let line = |key: &str| formal_value(&pairs, key).map(str::to_string);
+    (line("chain"), line("network"))
+}
+
+/// With a ledger of nodo, the protocol must be the bytes of nodo's protocol `formal`: it
+/// says how the deposit token is bound, and the app makes only that binding.
+// nodo:src/utils/payment_protocol.py:same_payment_protocol
+fn check_nodo_protocol(contract: &Contract, formal: &str) -> Result<(), DepositError> {
+    let protocol = contract.protocol.as_ref().map(|p| p.formal.as_slice());
+    if protocol == Some(formal.as_bytes()) {
+        return Ok(());
+    }
+    Err(DepositError::UnknownBinding(
+        "the payment protocol is not the one of nodo for this ledger".into(),
+    ))
+}
+
 /// The ledger declaration must be Ergo mainnet, and the deposit token must go in R4.
 /// A declaration that says nothing about the network is refused: a box on the wrong
 /// network is money lost.
 fn check_ledger(contract: &Contract) -> Result<(), DepositError> {
+    if nodo_ledger(contract) == Some("ergo-mainnet") {
+        return check_nodo_protocol(contract, ERGO_P2PK);
+    }
     let formal = contract
         .ledger
         .as_ref()
@@ -198,13 +245,87 @@ impl ErgPayment {
     }
 }
 
+/// The key of the attribute of a payment contract that says how many confirmations the
+/// payee needs (`nodo:src/utils/contract_xattrs.py`, `MIN_CONFIRMATIONS_KEY`, #626).
+pub const MIN_CONFIRMATIONS_KEY: &str = "min_confirmations";
+
+/// The whitespace that Python `str.strip` and `int` remove, in ASCII.
+fn is_python_ascii_space(b: u8) -> bool {
+    matches!(b, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r' | 0x1c..=0x1f)
+}
+
+/// The text of Python `int` in base 10, in ASCII: a sign, then digits with one `_` at most
+/// between two digits. Leading zeros are allowed. None if it is not one.
+fn python_int(text: &[u8]) -> Option<i128> {
+    let (negative, digits) = match text.split_first() {
+        Some((b'-', rest)) => (true, rest),
+        Some((b'+', rest)) => (false, rest),
+        _ => (false, text),
+    };
+    if digits.first().is_none_or(|b| !b.is_ascii_digit())
+        || digits.last().is_none_or(|b| !b.is_ascii_digit())
+        || digits.windows(2).any(|w| w == b"__")
+        || !digits.iter().all(|b| b.is_ascii_digit() || *b == b'_')
+    {
+        return None;
+    }
+    // A number this long is out of every range that is checked; saturate it.
+    let mut n: i128 = 0;
+    for d in digits.iter().filter(|b| b.is_ascii_digit()) {
+        n = n.saturating_mul(10).saturating_add(i128::from(d - b'0'));
+    }
+    Some(if negative { -n } else { n })
+}
+
+/// The `min_confirmations` attribute of a payee's contract: `Ok(None)` when it is absent
+/// or empty, else a number from 1 to [`MAX_BTC_CONFIRMATIONS`]. The last entry of the key
+/// wins (`keyvalue.get`). Only ASCII is read: nodo also takes the digits of other scripts,
+/// which it never writes (`str(int(n))`).
+// nodo:src/utils/ledger_descriptors.py:declared_min_confirmations
+pub fn declared_min_confirmations(contract: &Contract) -> Result<Option<u32>, DepositError> {
+    let value = contract
+        .xattrs
+        .iter()
+        .rev()
+        .find(|e| e.key == MIN_CONFIRMATIONS_KEY)
+        .and_then(|e| e.value.as_deref())
+        .unwrap_or_default();
+    if value.is_empty() {
+        return Ok(None);
+    }
+    let shown = String::from_utf8_lossy(value);
+    if !value.is_ascii() {
+        return Err(DepositError::BadMinConfirmations(format!(
+            "{MIN_CONFIRMATIONS_KEY}={shown:?} is not ASCII"
+        )));
+    }
+    let start = value.iter().position(|b| !is_python_ascii_space(*b));
+    let end = value.iter().rposition(|b| !is_python_ascii_space(*b));
+    let trimmed = match (start, end) {
+        (Some(s), Some(e)) => &value[s..=e],
+        _ => &value[..0],
+    };
+    let number = python_int(trimmed).ok_or_else(|| {
+        DepositError::BadMinConfirmations(format!(
+            "{MIN_CONFIRMATIONS_KEY}={shown:?} is not an integer"
+        ))
+    })?;
+    match u32::try_from(number) {
+        Ok(n) if (1..=MAX_BTC_CONFIRMATIONS).contains(&n) => Ok(Some(n)),
+        _ => Err(DepositError::BadMinConfirmations(format!(
+            "{MIN_CONFIRMATIONS_KEY}={number} is not from 1 to {MAX_BTC_CONFIRMATIONS}"
+        ))),
+    }
+}
+
 /// The confirmations that the app waits for before `Payable` when the node does not say
 /// how many it wants: about an hour. nodo's default (`MIN_CONFIRMATIONS`) is 1, and the
 /// deposit token lives 6 hours.
 pub const DEFAULT_BTC_CONFIRMATIONS: u32 = 6;
 
 /// The most confirmations that the app waits for: 36 blocks are about 6 hours, the life of
-/// a deposit token.
+/// a deposit token. A larger `min_confirmations` is refused, as nodo does
+/// (`nodo:src/utils/ledger_descriptors.py`, `MAX_PAYEE_MIN_CONFIRMATIONS`).
 pub const MAX_BTC_CONFIRMATIONS: u32 = 36;
 
 /// The BTC payment contract of a node (`nodo:src/payment_system/contracts/bitcoin`).
@@ -218,8 +339,8 @@ pub struct BtcPayment {
     pub mu_per_sat: u128,
     /// The Bitcoin network of the contract (`network=` of the declaration).
     pub network: String,
-    /// The confirmations that the node says it wants (`payment.min_confirmations=`), if it
-    /// says it. nodo does not say it yet.
+    /// The confirmations that the node says it wants (the `min_confirmations` attribute of
+    /// the contract), if it says it.
     pub min_confirmations: Option<u32>,
 }
 
@@ -270,11 +391,9 @@ impl BtcPayment {
             .filter(|r| amount(r.mu_per_unit.as_ref()).is_ok_and(|mu| mu > 0))
             .filter_map(|r| r.contract.as_ref())
             .filter(|c| on_bitcoin(c))
-            .filter_map(|c| {
-                let pairs = formal_of(c);
-                (formal_value(&pairs, "chain") == Some("bitcoin"))
-                    .then(|| formal_value(&pairs, "network").map(str::to_string))
-                    .flatten()
+            .filter_map(|c| match chain_and_network(c) {
+                (Some(chain), network) if chain == "bitcoin" => network,
+                _ => None,
             })
             .collect();
         all.dedup();
@@ -286,6 +405,7 @@ impl BtcPayment {
     /// one, is refused: a payment on the wrong network is money lost.
     pub fn of(peer: &Peer, network: &str) -> Result<Self, DepositError> {
         let mut other = None;
+        let mut unusable = None;
         for rate in &peer.payment_contracts {
             let Some(contract) = &rate.contract else {
                 continue;
@@ -297,17 +417,19 @@ impl BtcPayment {
                 Ok(mu) if mu > 0 => mu,
                 _ => continue,
             };
-            let pairs = formal_of(contract);
-            if formal_value(&pairs, "chain") != Some("bitcoin") {
+            let (chain, node_network) = chain_and_network(contract);
+            if chain.as_deref() != Some("bitcoin") {
                 continue;
             }
-            let node_network = formal_value(&pairs, "network").unwrap_or("not given");
+            let node_network = node_network.unwrap_or_else(|| "not given".into());
             if node_network != network {
-                other = Some(node_network.to_string());
+                other = Some(node_network);
                 continue;
             }
             let payment = payment_pairs(contract);
-            if let Some(binding) = formal_value(&payment, "payment.deposit_token") {
+            if nodo_ledger(contract).is_some() {
+                check_nodo_protocol(contract, BITCOIN_P2WPKH)?;
+            } else if let Some(binding) = formal_value(&payment, "payment.deposit_token") {
                 if !binding.contains("OP_RETURN") {
                     return Err(DepositError::UnknownBinding(binding.to_string()));
                 }
@@ -327,9 +449,15 @@ impl BtcPayment {
             if !is_p2wpkh(&script) {
                 return Err(DepositError::NotP2wpkh(hex::encode(&script)));
             }
-            let min_confirmations = formal_value(&payment, "payment.min_confirmations")
-                .and_then(|v| v.trim().parse::<u32>().ok())
-                .filter(|n| *n > 0);
+            // A contract with an unusable value is skipped: nodo does not store it.
+            // nodo:src/manager/manager.py:_accept_contract
+            let min_confirmations = match declared_min_confirmations(contract) {
+                Ok(n) => n,
+                Err(e) => {
+                    unusable = Some(e);
+                    continue;
+                }
+            };
             return Ok(BtcPayment {
                 contract: contract.clone(),
                 script,
@@ -337,6 +465,9 @@ impl BtcPayment {
                 network: network.to_string(),
                 min_confirmations,
             });
+        }
+        if let Some(e) = unusable {
+            return Err(e);
         }
         match other {
             Some(node) => Err(DepositError::OtherNetwork {

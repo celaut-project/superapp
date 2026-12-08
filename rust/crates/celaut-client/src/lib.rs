@@ -56,6 +56,7 @@ pub mod link;
 pub mod local_port;
 pub mod node_addresses;
 pub mod overview;
+pub mod payment_descriptors;
 pub mod package;
 pub mod peer;
 pub mod pow;
