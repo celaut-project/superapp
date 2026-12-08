@@ -70,11 +70,13 @@ pub fn normalize_key(text: &str) -> Option<String> {
 // ─── The parts of a receipt ───────────────────────────────────────────────
 
 /// The name of an execution: the hash, with the algorithm of `type_bytes`, of the UTF-8 bytes of
-/// `token` followed by the bytes of the signer (`Signed.Body.signer`; for the scheme ed25519 these
-/// are the 64 ASCII bytes of the `peer_id`). `None` if the algorithm is not known to this crate.
+/// `token` followed by the 32 raw bytes of the signer (`Signed.Body.signer`; nodo
+/// `execution_receipt.execution_name`: `token.encode || bytes.fromhex(peer_id)`). `None` if
+/// the algorithm is not known, or `peer_id` is not 64 lowercase hex digits.
 pub fn execution_name(token: &str, peer_id: &str, type_bytes: &[u8]) -> Option<Hash> {
+    let signer = hex::decode(normalize_key(peer_id)?).ok()?;
     let mut data = token.as_bytes().to_vec();
-    data.extend_from_slice(peer_id.as_bytes());
+    data.extend_from_slice(&signer);
     compute(type_bytes, &data)
 }
 
@@ -86,9 +88,15 @@ pub const EXECUTION_REF_PREFIX: &str = "celaut-execution-ref:";
 /// value of `instance_ref`, followed by the bytes of the signer. The caller has the `instance_ref`
 /// and not the token of the descendant. The prefix keeps this name apart from
 /// [`execution_name`].
-pub fn execution_name_by_ref(instance_ref: &Hash, peer_id: &str, type_bytes: &[u8]) -> Option<Hash> {
-    let mut data = format!("{EXECUTION_REF_PREFIX}{}", hex::encode(&instance_ref.value)).into_bytes();
-    data.extend_from_slice(peer_id.as_bytes());
+pub fn execution_name_by_ref(
+    instance_ref: &Hash,
+    peer_id: &str,
+    type_bytes: &[u8],
+) -> Option<Hash> {
+    let signer = hex::decode(normalize_key(peer_id)?).ok()?;
+    let mut data =
+        format!("{EXECUTION_REF_PREFIX}{}", hex::encode(&instance_ref.value)).into_bytes();
+    data.extend_from_slice(&signer);
     compute(type_bytes, &data)
 }
 
@@ -210,7 +218,13 @@ pub fn chain_genesis(digest_len: usize) -> Vec<u8> {
 /// The head of a chain after one more event, with Blake2b-256:
 /// `H(hex(prev) "|" seq "|" direction "|" length "|" hex(H(payload)))`. `seq` counts the events of
 /// that chain from 1.
-pub fn chain_link(prev: &[u8], seq: u64, direction: &str, length: u64, payload_digest: &[u8]) -> Vec<u8> {
+pub fn chain_link(
+    prev: &[u8],
+    seq: u64,
+    direction: &str,
+    length: u64,
+    payload_digest: &[u8],
+) -> Vec<u8> {
     Algorithm::Blake2b256.digest(
         format!(
             "{}|{seq}|{direction}|{length}|{}",
@@ -295,7 +309,9 @@ pub struct Checked<M> {
 
 fn amount_ok(a: &Option<Amount>) -> bool {
     a.as_ref().is_some_and(|a| {
-        !a.n.is_empty() && a.n.bytes().all(|b| b.is_ascii_digit()) && (a.n == "0" || !a.n.starts_with('0'))
+        !a.n.is_empty()
+            && a.n.bytes().all(|b| b.is_ascii_digit())
+            && (a.n == "0" || !a.n.starts_with('0'))
     })
 }
 
@@ -317,7 +333,9 @@ fn check_name(
     };
     if let Some(execution) = execution {
         match execution.name(signer, &name.r#type) {
-            None => found.push("the hash type of execution_name is not one that this code calculates".into()),
+            None => found.push(
+                "the hash type of execution_name is not one that this code calculates".into(),
+            ),
             Some(expected) if &expected != name => found.push(match execution {
                 Execution::Token(_) => {
                     "execution_name is not the name of this token on this node".into()
@@ -352,7 +370,10 @@ pub fn check_start(
     let r = &read.message;
     let mut found = Vec::new();
     check_name(&r.execution_name, &read.signer, execution, &mut found);
-    for (field, h) in [("service_id", &r.service_id), ("envs_digest", &r.envs_digest)] {
+    for (field, h) in [
+        ("service_id", &r.service_id),
+        ("envs_digest", &r.envs_digest),
+    ] {
         if !h.as_ref().is_some_and(is_well_formed) {
             found.push(format!("{field} is not a hash"));
         }
@@ -391,7 +412,10 @@ pub fn check_checkpoint(
     if c.port > u32::from(u16::MAX) {
         found.push("slot is not a port".into());
     }
-    for (field, chain) in [("into_instance", &c.into_instance), ("from_instance", &c.from_instance)] {
+    for (field, chain) in [
+        ("into_instance", &c.into_instance),
+        ("from_instance", &c.from_instance),
+    ] {
         match chain {
             Some(chain) if chain.head.as_ref().is_some_and(is_well_formed) => {}
             _ => found.push(format!("{field} has no head that is a hash")),
@@ -448,7 +472,11 @@ fn mu(a: &Option<Amount>) -> u128 {
 
 fn chain_of(c: &Option<EventChain>) -> (u64, u64, String) {
     c.as_ref().map_or((0, 0, String::new()), |c| {
-        (c.events, c.bytes, c.head.as_ref().map(hash_id).unwrap_or_default())
+        (
+            c.events,
+            c.bytes,
+            c.head.as_ref().map(hash_id).unwrap_or_default(),
+        )
     })
 }
 
@@ -530,7 +558,9 @@ pub fn check_sequence(
                 .push(format!("stream {name}: a checkpoint after its close"));
         }
         if items.iter().map(|c| c.port).collect::<BTreeSet<_>>().len() > 1 {
-            report.errors.push(format!("stream {name}: the slot changes"));
+            report
+                .errors
+                .push(format!("stream {name}: the slot changes"));
         }
         let mut expected = 1u64;
         let mut previous: Option<&TunnelCheckpoint> = None;
@@ -637,7 +667,13 @@ mod tests {
         }
     }
 
-    fn checkpoint(token: &str, seq: u64, close: bool, sent: &Chain, got: &Chain) -> TunnelCheckpoint {
+    fn checkpoint(
+        token: &str,
+        seq: u64,
+        close: bool,
+        sent: &Chain,
+        got: &Chain,
+    ) -> TunnelCheckpoint {
         TunnelCheckpoint {
             ts: 10 + seq,
             execution_name: execution_name(token, &peer(), &b2()),
@@ -647,7 +683,9 @@ mod tests {
             close,
             into_instance: Some(sent.to_proto()),
             from_instance: Some(got.to_proto()),
-            mu_charged: Some(Amount { n: (seq * 3).to_string() }),
+            mu_charged: Some(Amount {
+                n: (seq * 3).to_string(),
+            }),
         }
     }
 
@@ -655,7 +693,7 @@ mod tests {
     fn the_name_of_an_execution_is_the_hash_of_the_token_and_the_signer() {
         let name = execution_name("tok", &peer(), &b2()).unwrap();
         let mut data = b"tok".to_vec();
-        data.extend_from_slice(peer().as_bytes());
+        data.extend_from_slice(&hex::decode(peer()).unwrap());
         assert_eq!(name.value, Algorithm::Blake2b256.digest(&data));
         assert_ne!(
             Some(name),
@@ -669,7 +707,8 @@ mod tests {
         let (signed, signer) = sign_start(&start("tok"), &SEED).unwrap();
         let ok = check_start(&signed, Some(&signer), Some(Execution::Token("tok"))).unwrap();
         assert_eq!(ok.message, start("tok"));
-        let wrong = check_start(&signed, Some(&signer), Some(Execution::Token("other"))).unwrap_err();
+        let wrong =
+            check_start(&signed, Some(&signer), Some(Execution::Token("other"))).unwrap_err();
         assert!(wrong[0].contains("not the name of this token"), "{wrong:?}");
         let other = "2".repeat(64);
         assert!(check_start(&signed, Some(&other), None).is_err());
@@ -689,15 +728,26 @@ mod tests {
     #[test]
     fn the_envs_digest_opens_with_the_same_envs_and_salt_only() {
         let envs = service_envs(&[
-            BytesKeyValue { key: "A".into(), value: Some(b"1".to_vec()) },
-            BytesKeyValue { key: RESERVED_ENV.into(), value: Some(b"x".to_vec()) },
+            BytesKeyValue {
+                key: "A".into(),
+                value: Some(b"1".to_vec()),
+            },
+            BytesKeyValue {
+                key: RESERVED_ENV.into(),
+                value: Some(b"x".to_vec()),
+            },
         ]);
         assert_eq!(envs.len(), 1);
         let salt = [3u8; ENVS_SALT_BYTES];
         let mut r = start("tok");
         r.envs_digest = envs_digest(&envs, &salt, &BTreeMap::new(), &b2());
         assert!(envs_match(&r, &envs, &BTreeMap::new(), &salt));
-        assert!(!envs_match(&r, &envs, &BTreeMap::new(), &[4u8; ENVS_SALT_BYTES]));
+        assert!(!envs_match(
+            &r,
+            &envs,
+            &BTreeMap::new(),
+            &[4u8; ENVS_SALT_BYTES]
+        ));
         assert!(!envs_match(&r, &envs, &BTreeMap::new(), &salt[..8]));
         let mut other = envs.clone();
         other.insert("B".into(), vec![]);
@@ -712,7 +762,10 @@ mod tests {
         b.push(DIRECTION_IN, b"yz");
         assert_eq!(a, b);
         assert_eq!((a.events, a.bytes), (2, 3));
-        assert_ne!(a, replay_chain([b"x".as_slice(), b"yz".as_slice()], DIRECTION_OUT));
+        assert_ne!(
+            a,
+            replay_chain([b"x".as_slice(), b"yz".as_slice()], DIRECTION_OUT)
+        );
     }
 
     #[test]
@@ -731,7 +784,10 @@ mod tests {
         assert!(report.valid, "{report:?}");
         let stream = report.streams.values().next().unwrap();
         assert!(stream.closed);
-        assert_eq!((stream.last_seq, stream.in_events, stream.out_bytes), (2, 1, 5));
+        assert_eq!(
+            (stream.last_seq, stream.in_events, stream.out_bytes),
+            (2, 1, 5)
+        );
     }
 
     #[test]

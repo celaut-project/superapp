@@ -84,9 +84,7 @@ pub fn check_ts(last: Option<&Seen>, ts: i64, digest: &str) -> Result<(), PeerEr
 /// nodo `manager.open_peer`: the `Peer` of `signed`, checked with
 /// `celaut_wire::signed::verify` (nodo `signed.open_signed`), whose signer must be
 /// `certificate_peer_id`. Every other form is refused.
-/// TODO(phase3): `celaut_wire::signed` reads `Signed.Body.signer` and `Signed.signature` as
-/// lowercase hex text; nodo `signed.verify` reads 32 and 64 raw bytes
-/// (questions_phase2.md item 9). The context check is `signed::context_is` (item 8).
+/// The context check is `signed::context_is` (questions_phase2.md item 8).
 /// TODO(bibliography-scope): the bibliography of the body is not read (nodo: it never makes
 /// a reader refuse a message).
 pub fn open_peer(signed: Signed, certificate_peer_id: &str) -> Result<SignedPeer, PeerError> {
