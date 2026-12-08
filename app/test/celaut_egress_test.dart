@@ -4,7 +4,7 @@ import 'package:argus_wallet/celaut/egress.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 NetworkView _net(List<String> tags, [String formal = '']) =>
-    NetworkView(tags: tags, prose: '', formal: formal, protocolStack: const []);
+    NetworkView(tags: tags, prose: '', formal: formal, protocol: const []);
 
 QuoteView _quote(String peer, {String credit = '', String cost = '10'}) => QuoteView(
   closesAt: 0,

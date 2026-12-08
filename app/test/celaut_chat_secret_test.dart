@@ -66,7 +66,7 @@ ServiceInfoView _info({List<NetworkView> networks = const []}) => ServiceInfoVie
       truncated: false,
     );
 
-NetworkView _net(String tag) => NetworkView(tags: [tag], prose: '', formal: '', protocolStack: const []);
+NetworkView _net(String tag) => NetworkView(tags: [tag], prose: '', formal: '', protocol: const []);
 
 final _instance = InstanceListView(
   instanceId: 'i1',

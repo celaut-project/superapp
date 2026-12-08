@@ -28,6 +28,7 @@ import 'package:argus_wallet/celaut/cards_effects.dart';
 import 'package:argus_wallet/celaut/chat/gen/cards.pb.dart' as cpb;
 import 'package:argus_wallet/celaut/chat_artifacts.dart';
 import 'package:argus_wallet/celaut/chat_client.dart';
+import 'package:argus_wallet/celaut/chat_corrector.dart' show CorrectorReport;
 import 'package:argus_wallet/celaut/chat_done_watcher.dart';
 import 'package:argus_wallet/celaut/chat_groups.dart';
 import 'package:argus_wallet/celaut/chat_prefs.dart';
