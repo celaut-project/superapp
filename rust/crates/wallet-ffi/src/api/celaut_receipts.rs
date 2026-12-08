@@ -336,7 +336,8 @@ mod tests {
                 row.peer_id = golden["peer_id"].as_str().unwrap().into();
                 row.token = "tok-1".into();
                 d.receipts.entry(id.clone()).or_default().start = Some(StoredReceipt::new(&signed, vec![]));
-            });
+            })
+            .unwrap();
             let view = celaut_instance_receipts(id).unwrap();
             if form == "stripped" {
                 assert_eq!(view.start, StartReceiptState::Invalid);
