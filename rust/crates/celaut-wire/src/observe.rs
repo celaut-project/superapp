@@ -183,7 +183,7 @@ mod tests {
     }
 
     fn hash_peer() -> String {
-        crate::signed::sign_with_seed(&celaut_proto::celaut::Ack::default(), "x", vec![], &SEED)
+        crate::signed::sign_with_seed(&celaut_proto::celaut::Ack::default(), "celaut.Ack", vec![], &SEED)
             .unwrap()
             .1
     }

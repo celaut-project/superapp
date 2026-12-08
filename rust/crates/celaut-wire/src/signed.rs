@@ -25,13 +25,8 @@
 //!
 //! # The context (`Body.context`)
 //!
-//! The context is a `Descriptor` whose formal names the type of the content and the documents
-//! of the source files that define it, and whose tags give the full name of the type (for
-//! example `celaut.Peer`). The contract has not written those schema descriptors yet (they wait
-//! until `celaut.proto` is frozen: `descriptors/schemas/REASON.md` of nodo), so this code cannot
-//! compare a context with the one that it expects. It checks what it can: the formal is not
-//! empty and the tags name the type that the place needs. When the schemas exist, the check is a
-//! comparison of formals, and this is the one function that changes ([`context_is`]).
+//! The context must match the exact schema formal calculated by nodo
+//! src/identity/schemas.py:is_schema_of; tags and prose never decide its type.
 
 use celaut_proto::celaut::signed::Body;
 use celaut_proto::celaut::{Descriptor, Hash, Signed};
@@ -156,10 +151,9 @@ pub fn open(signed: &Signed) -> Result<Opened, SignedError> {
     })
 }
 
-/// Whether `context` is the schema of the type `type_name` (see the module text: until the
-/// schema descriptors exist, the formal must not be empty and a tag must be the full name).
+/// nodo src/identity/schemas.py:is_schema_of: compare the exact formal, not tags.
 pub fn context_is(context: &Descriptor, type_name: &str) -> bool {
-    !context.formal.is_empty() && context.tags.iter().any(|t| t == type_name)
+    crate::schema::is_schema_of(Some(context), type_name)
 }
 
 /// [`open`], then check that the context is `type_name` and read the content as `M`.
@@ -223,12 +217,7 @@ pub fn sign_with_seed<M: Message>(
     let pair = Ed25519KeyPair::from_seed_unchecked(seed).map_err(|e| e.to_string())?;
     let peer_id = hex::encode(pair.public_key().as_ref());
     let body = Body {
-        context: Some(Descriptor {
-            tags: vec![type_name.to_string()],
-            prose: String::new(),
-            // A placeholder until the schema descriptors exist: it names the type only.
-            formal: format!("type={type_name}").into_bytes(),
-        }),
+        context: Some(crate::schema::schema(type_name).ok_or("unknown schema type")?),
         signer: pair.public_key().as_ref().to_vec(),
         scheme: Some(ed25519_scheme()),
         content: message.encode_to_vec(),
