@@ -34,15 +34,14 @@ fn parse_component_formal(value: &[u8]) -> Option<BTreeMap<String, String>> {
     Some(pairs)
 }
 
-/// Python `int(text)` for the decimal texts of a term: an optional sign and digits, with
-/// spaces around. TODO(phase3): `int` also takes `_` between digits; no node writes one.
-fn py_int(text: &str) -> Option<i128> {
-    let t = text.trim();
-    let digits = t.strip_prefix(['-', '+']).unwrap_or(t);
-    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+/// A number of a promise or condition: only the ASCII digits 0 to 9 (owner rule Q11, as
+/// nodo src/utils/policies.py:parse_hops_value checks `isascii() and isdigit()`). Python
+/// `int` also takes a sign, spaces, `_` and non-ASCII digits; all of them are refused here.
+fn ascii_int(text: &str) -> Option<i128> {
+    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    t.parse().ok()
+    text.parse().ok()
 }
 
 /// `terms.read_price_bound`: `(volatility, period_seconds)` of the promise `price-bound`, or
@@ -50,7 +49,7 @@ fn py_int(text: &str) -> Option<i128> {
 pub fn read_price_bound(promises: &[Policy]) -> Option<(f64, i64)> {
     let policy = find(promises, PRICE_BOUND)?;
     let pairs = parse_component_formal(&policy.value).unwrap_or_default();
-    let read = |k: &str| pairs.get(k).and_then(|v| py_int(v));
+    let read = |k: &str| pairs.get(k).and_then(|v| ascii_int(v));
     let (Some(num), Some(den), Some(period)) = (read("num"), read("den"), read("period")) else {
         return Some((0.0, 0));
     };
@@ -78,7 +77,7 @@ pub fn read_schedule(conditions: &[Policy]) -> Vec<(i32, i32)> {
         let (Some(a), Some(b), None) = (edges.next(), edges.next(), edges.next()) else {
             return Vec::new();
         };
-        let (Some(a), Some(b)) = (py_int(a), py_int(b)) else {
+        let (Some(a), Some(b)) = (ascii_int(a), ascii_int(b)) else {
             return Vec::new();
         };
         if !((0..=1439).contains(&a) && (0..=1439).contains(&b)) {
@@ -158,4 +157,30 @@ pub fn closing_of(quote: &EstimatedCost, now: i64) -> (&'static str, i64) {
     let name = read_on_close(&quote.conditions)
         .unwrap_or_else(|| formal_value(ON_CLOSE, "default").unwrap_or("refuse"));
     (name, next_close(&read_schedule(&quote.conditions), now))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use celaut_proto::celaut::Descriptor;
+
+    fn term(formal: &str, value: &str) -> Policy {
+        Policy {
+            descriptor: Some(Descriptor { formal: formal.as_bytes().to_vec(), ..Default::default() }),
+            value: value.as_bytes().to_vec(),
+        }
+    }
+
+    #[test]
+    fn a_number_of_a_term_is_ascii_digits_only() {
+        assert_eq!(read_price_bound(&[term(PRICE_BOUND, "num=1\nden=4\nperiod=60")]), Some((0.25, 60)));
+        assert_eq!(read_schedule(&[term(SCHEDULE, "60-120")]), vec![(60, 120)]);
+        // Arabic-Indic one and two (U+0661 U+0662): Python int reads 12; the rule does not.
+        for bad in ["\u{661}\u{662}", "1_2", "+12", "-12", " 12", "12 ", ""] {
+            assert_eq!(ascii_int(bad), None, "{bad:?}");
+            let bound = format!("num={bad}\nden=4\nperiod=60");
+            assert_eq!(read_price_bound(&[term(PRICE_BOUND, &bound)]), Some((0.0, 0)), "{bad:?}");
+            assert_eq!(read_schedule(&[term(SCHEDULE, &format!("{bad}-120"))]), vec![], "{bad:?}");
+        }
+    }
 }

@@ -333,3 +333,29 @@ pub async fn wake<T: Transport>(
         balance_mu: answer.balance_mu,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use celaut_proto::celaut::{Descriptor, Policy};
+
+    fn peer(value: &str) -> Peer {
+        Peer {
+            promises: vec![Policy {
+                descriptor: Some(Descriptor { formal: SCARCITY_MAX.as_bytes().to_vec(), ..Default::default() }),
+                value: value.as_bytes().to_vec(),
+            }],
+            ..Default::default()
+        }
+    }
+
+    /// Owner rule Q11: a number of a promise is ASCII digits only.
+    #[test]
+    fn scarcity_max_is_ascii_digits_only() {
+        assert_eq!(scarcity_max(&peer("12")), Some(12));
+        // Arabic-Indic one and two (U+0661 U+0662), a sign, an underscore, spaces.
+        for bad in ["\u{661}\u{662}", "+12", "1_2", " 12", "12 ", "0", ""] {
+            assert_eq!(scarcity_max(&peer(bad)), None, "{bad:?}");
+        }
+    }
+}
