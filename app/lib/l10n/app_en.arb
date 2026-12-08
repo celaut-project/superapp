@@ -5478,7 +5478,7 @@
   "btcSettingsTitle": "Bitcoin settings",
   "btcNetworkTitle": "Network",
   "btcNetMainnet": "Mainnet (real bitcoin)",
-  "btcNetTestnet": "Testnet (test)",
+  "btcNetTestnet": "Testnet4 (test)",
   "btcNetSignet": "Signet (test)",
   "btcNetRegtest": "Regtest (local test)",
   "btcMainnetWarnTitle": "Use real bitcoin?",

@@ -2449,7 +2449,7 @@
   "btcSettingsTitle": "Ajustes de Bitcoin",
   "btcNetworkTitle": "Red",
   "btcNetMainnet": "Mainnet (bitcoin real)",
-  "btcNetTestnet": "Testnet (prueba)",
+  "btcNetTestnet": "Testnet4 (prueba)",
   "btcNetSignet": "Signet (prueba)",
   "btcNetRegtest": "Regtest (prueba local)",
   "btcMainnetWarnTitle": "¿Usar bitcoin real?",

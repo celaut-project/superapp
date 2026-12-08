@@ -442,6 +442,7 @@ void main() {
       expect(btcRateOfChoice(rates, BtcFeeChoice.custom, '0.9'), isNull);
       expect(btcRateOfChoice(rates, BtcFeeChoice.custom, '1001'), isNull);
       expect(btcExplorerTx('signet', 'ab'), 'https://mempool.space/signet/tx/ab');
+      expect(btcExplorerTx('testnet', 'ab'), 'https://mempool.space/testnet4/tx/ab');
       expect(btcExplorerTx('mainnet', 'ab'), 'https://mempool.space/tx/ab');
       expect(btcExplorerTx('regtest', 'ab'), isNull);
       expect(formatFeeRate(5), '5');
