@@ -51,6 +51,7 @@ pub mod offer;
 pub mod receipt;
 pub mod reputation;
 pub mod relay;
+pub mod evidence;
 pub mod schema;
 pub mod signed;
 pub mod skips;

@@ -635,10 +635,25 @@ pub fn sign_checkpoint(c: &TunnelCheckpoint, seed: &[u8; 32]) -> Result<(Signed,
     signed::sign_with_seed(c, CHECKPOINT_TYPE, vec![], seed)
 }
 
-/// The id of a start receipt, as a movement names it in its `detail`: the hash of the bytes of its
-/// `Signed` with the algorithm of `type_bytes`, as `<type hex>:<value hex>`.
-pub fn receipt_id(signed: &Signed, type_bytes: &[u8]) -> Option<String> {
-    signed::signed_hash(signed, type_bytes).map(|h| hash::id(&h))
+/// nodo src/identity/execution_receipt.py:receipt_digest, after authenticating the
+/// exact body. Complete and writer-omitted bibliographies both verify; a stripped body
+/// returns a typed SignedError and is never reported as a verified digest.
+pub fn receipt_digest(receipt: &Signed) -> Result<String, SignedError> {
+    let opened = signed::open(receipt)?;
+    let context = opened.body.context.as_ref();
+    if ![START_TYPE, CHECKPOINT_TYPE, crate::observe::CHECKPOINT_TYPE].iter()
+        .any(|name| context.is_some_and(|c| signed::context_is(c, name))) {
+        return Err(SignedError::WrongContext { expected: "an execution receipt".into() });
+    }
+    Ok(hash::blake2b_256_hex(&receipt.body))
+}
+
+/// Compatibility id for callers that need a celaut.Hash id. Nodo uses only Blake2b-256
+/// for receipt causes; callers needing a typed refusal use receipt_digest.
+pub fn receipt_id(receipt: &Signed, type_bytes: &[u8]) -> Option<String> {
+    if type_bytes != hash::Algorithm::Blake2b256.type_bytes() { return None; }
+    let digest = receipt_digest(receipt).ok()?;
+    Some(format!("{}:{digest}", hex::encode(type_bytes)))
 }
 
 #[cfg(test)]

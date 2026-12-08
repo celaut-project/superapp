@@ -72,8 +72,10 @@ pub enum SignedError {
     /// The signer is not 32 raw public-key bytes (nodo `signed.verify`).
     #[error("the signer is not a public key")]
     BadSigner,
-    /// The signature is not 64 raw bytes, or it does not verify.
-    #[error("the signature does not verify")]
+    /// The signature cannot verify over the bytes present. A bibliography omitted by
+    /// the writer before signing is valid. If removed afterwards, the whole original
+    /// bibliography is required; without it neither the signed body nor its hash verifies.
+    #[error("the signature does not verify over this body; if its bibliography was removed after signing, the whole original bibliography is required")]
     BadSignature,
     /// The context is not the type that the place needs.
     #[error("the context is not {expected}")]
@@ -185,6 +187,15 @@ pub fn verify<M: Message + Default>(
         context,
         bibliography: body.bibliography,
     })
+}
+
+/// Hash only an authenticated body, preserving all bytes including its bibliography.
+/// nodo src/identity/execution_receipt.py:receipt_digest hashes Signed.body with Blake2b-256.
+/// The typed BadSignature outcome also covers a bibliography stripped after signing;
+/// there is no reliable way to distinguish that from other missing or altered body bytes.
+pub fn verified_body_digest(signed: &Signed) -> Result<String, SignedError> {
+    open(signed)?;
+    Ok(hash::blake2b_256_hex(&signed.body))
 }
 
 /// The type name in the context of `signed`, if its body decodes. It does not check the

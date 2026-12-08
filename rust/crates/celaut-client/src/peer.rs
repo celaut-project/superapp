@@ -84,9 +84,9 @@ pub fn check_ts(last: Option<&Seen>, ts: i64, digest: &str) -> Result<(), PeerEr
 /// nodo `manager.open_peer`: the `Peer` of `signed`, checked with
 /// `celaut_wire::signed::verify` (nodo `signed.open_signed`), whose signer must be
 /// `certificate_peer_id`. Every other form is refused.
-/// The context check is `signed::context_is` (questions_phase2.md item 8).
-/// TODO(bibliography-scope): the bibliography of the body is not read (nodo: it never makes
-/// a reader refuse a message).
+/// nodo src/identity/signed.py:open_signed accepts a writer-omitted bibliography.
+/// Its exact bytes remain signed: removal after signing fails with BadSignature.
+/// The context is compared by its schema formal, never by the bibliography or tags.
 pub fn open_peer(signed: Signed, certificate_peer_id: &str) -> Result<SignedPeer, PeerError> {
     let read = signed::verify::<Peer>(&signed, PEER_TYPE, None).map_err(|e| match e {
         SignedError::NotSigned => PeerError::Unsigned,
