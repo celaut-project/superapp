@@ -294,7 +294,7 @@ pub struct Resources {
 impl Resources {
     /// The resources of `sysreq`, if `cpu_quota`, `cpu_period` and `mem_limit` are all
     /// set and above 0. None otherwise: a 0 means hibernated, not a size.
-    pub fn from_sysresources(sysreq: &celaut_proto::celaut::Sysresources) -> Option<Self> {
+    pub fn from_sysresources(sysreq: &celaut_balancer::Sysresources) -> Option<Self> {
         let above_zero = |v: Option<u64>| v.filter(|v| *v > 0);
         Some(Resources {
             cpu_quota: above_zero(sysreq.cpu_quota)?,
@@ -304,8 +304,8 @@ impl Resources {
     }
 
     /// The same resources as a `Sysresources` with the three fields set.
-    pub fn to_sysresources(self) -> celaut_proto::celaut::Sysresources {
-        celaut_proto::celaut::Sysresources {
+    pub fn to_sysresources(self) -> celaut_balancer::Sysresources {
+        celaut_balancer::Sysresources {
             cpu_quota: Some(self.cpu_quota),
             cpu_period: Some(self.cpu_period),
             mem_limit: Some(self.mem_limit),
@@ -1272,7 +1272,7 @@ mod tests {
 
     #[test]
     fn resources_need_all_three_fields_above_zero() {
-        use celaut_proto::celaut::Sysresources;
+        use celaut_balancer::Sysresources;
         let full = Sysresources {
             cpu_quota: Some(1),
             cpu_period: Some(2),

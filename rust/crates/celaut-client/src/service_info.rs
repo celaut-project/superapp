@@ -15,15 +15,15 @@
 //! read to the end, but never kept.
 //!
 //! The Buffers are the ones of `GetService` or of a `.bee` file through
-//! [`crate::package::read`]: the Service part is the object with the index 6, and its
+//! [`crate::package::read`]: the Service part is the object with the index 5, and its
 //! bytes are its chunks in order, with the chunks of its blocks included.
 
 use std::path::Path;
 
 use bee_rpc::buffer::Buffer;
-use celaut_proto::celaut::service::container::{Architecture, ConfigDeclaration, Init, Resources};
+use celaut_proto::celaut::service::container::{Init, Resources};
 use celaut_proto::celaut::service::{Api, Clause, Network};
-use celaut_proto::celaut::DataFormatKeyValue;
+use celaut_proto::celaut::{Descriptor, DescriptorKeyValue, Layer};
 use celaut_wire::gateway::SHA3_256_TYPE;
 use celaut_wire::{Buffers, Skipper};
 use prost::Message;
@@ -43,7 +43,7 @@ const IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 const BUFFER_OVERHEAD: u64 = 16;
 
 /// The index of the Service part.
-const SERVICE_INDEX: i32 = 6;
+const SERVICE_INDEX: i32 = 5;
 
 /// The largest part that is decoded. A larger part is skipped and counted.
 const MAX_ENTRY: u64 = 256 * 1024;
@@ -331,17 +331,15 @@ pub struct ServiceInfo {
     /// `Service.prose`.
     pub prose: String,
     /// `Container.architecture`.
-    pub architecture: Option<Architecture>,
+    pub architecture: Option<Descriptor>,
     /// The size of the filesystem of the container, in bytes. The filesystem is not kept.
     pub filesystem_bytes: u64,
     /// `Container.init`: the executable that the node starts.
     pub init: Option<Init>,
     /// `Container.resources`.
     pub resources: Option<Resources>,
-    /// `Container.config_declaration`.
-    pub config: Option<ConfigDeclaration>,
-    /// The protocols that the service expects from the node.
-    pub node_protocol_stack: Vec<celaut_proto::celaut::service::api::Protocol>,
+    /// The protocols that the service expects from the node (`Container.node_protocol`).
+    pub node_protocol_stack: Vec<Layer>,
     /// The environment variables that the service declares, in order.
     pub environment: Vec<Declared>,
     /// `Service.api`.
@@ -423,7 +421,9 @@ async fn scan_container(
     while src.consumed < end {
         let tag = src.need_varint().await?;
         let (field, wire_type) = (tag >> 3, tag & 7);
-        if wire_type != 2 || !(1..=7).contains(&field) {
+        // nodo c2a61f6f `celaut.proto` `Service.Container`: 1 architecture, 2 filesystem,
+        // 3 init, 4 resources, 5 node_protocol, 6 environment_variables (7 devices: not read).
+        if wire_type != 2 || !(1..=6).contains(&field) {
             src.skip_value(wire_type).await?;
             continue;
         }
@@ -437,8 +437,7 @@ async fn scan_container(
             }
             3 => info.init = part(src, len, "the init").await?,
             4 => info.resources = part(src, len, "the resources").await?,
-            5 => info.config = part(src, len, "the configuration").await?,
-            6 => {
+            5 => {
                 if let Some(p) = part(src, len, "a node protocol").await? {
                     keep(&mut info.node_protocol_stack, p)?;
                 }
@@ -448,7 +447,7 @@ async fn scan_container(
                     return Err(invalid("an entry of the declaration is too large"));
                 }
                 if let Some(entry) =
-                    part::<DataFormatKeyValue>(src, len, "a declared variable").await?
+                    part::<DescriptorKeyValue>(src, len, "a declared variable").await?
                 {
                     let format = entry.value.unwrap_or_default();
                     keep(
@@ -472,13 +471,15 @@ async fn scan_container(
 async fn scan(src: &mut ServiceBytes, info: &mut ServiceInfo) -> Result<(), PackageError> {
     while let Some(tag) = src.varint().await? {
         let (field, wire_type) = (tag >> 3, tag & 7);
-        if wire_type != 2 || !(1..=6).contains(&field) {
+        // nodo c2a61f6f `celaut.proto` `Service`: 1 schema (not read), 2 prose, 3 container,
+        // 4 api, 5 network, 6 possible_environment_workload, 7 initial_environment_workload.
+        if wire_type != 2 || !(2..=7).contains(&field) {
             src.skip_value(wire_type).await?;
             continue;
         }
         let len = src.need_varint().await?;
         match field {
-            1 => {
+            2 => {
                 if len > MAX_ENTRY {
                     return Err(invalid("the prose of the Service is too long"));
                 }
@@ -486,16 +487,16 @@ async fn scan(src: &mut ServiceBytes, info: &mut ServiceInfo) -> Result<(), Pack
                 info.prose = String::from_utf8(bytes)
                     .map_err(|_| invalid("the prose of the Service is not UTF-8"))?;
             }
-            2 => {
+            3 => {
                 let end = src.consumed.saturating_add(len);
                 scan_container(src, end, info).await?;
             }
-            3 => {
+            4 => {
                 let api = part(src, len, "the interface").await?;
                 info.api_skipped = api.is_none();
                 info.api = api;
             }
-            4 => {
+            5 => {
                 if let Some(n) = part(src, len, "a network").await? {
                     keep(&mut info.networks, n)?;
                 }
@@ -504,7 +505,7 @@ async fn scan(src: &mut ServiceBytes, info: &mut ServiceInfo) -> Result<(), Pack
                 // A clause that is too large is counted apart: it carries a whole service.
                 let before = src.skipped;
                 match part(src, len, "a workload").await? {
-                    Some(w) if field == 6 => keep(&mut info.initial_workloads, w)?,
+                    Some(w) if field == 7 => keep(&mut info.initial_workloads, w)?,
                     Some(w) => keep(&mut info.workloads, w)?,
                     None => {
                         src.skipped = before;

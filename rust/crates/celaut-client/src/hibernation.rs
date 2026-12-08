@@ -26,6 +26,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
+use celaut_balancer::descriptors::{DISK_TIME, MODIFY_RESOURCES, SCARCITY_MAX};
 use celaut_proto::celaut::Peer;
 use celaut_wire::Transport;
 
@@ -208,13 +209,35 @@ fn set_price(
 
 const GIB: u128 = 1 << 30;
 
-/// The rate `key` of the node, in MU, from the rates that it advertised.
-fn rate(peer: &Peer, key: &str) -> Option<u128> {
+/// The rate of the price `formal` that the node announced, in MU: nodo
+/// `rates.rates_by_name`, the last rate with that formal, no scope and no target.
+fn rate(peer: &Peer, formal: &str) -> Option<u128> {
     peer.rates
         .iter()
-        .find(|kv| kv.key == key)
-        .and_then(|kv| kv.value.as_ref())
+        .rev()
+        .find(|r| {
+            r.scope.is_empty()
+                && r.target.is_empty()
+                && r.descriptor
+                    .as_ref()
+                    .is_some_and(|d| d.formal == formal.as_bytes())
+        })
+        .and_then(|r| r.value.as_ref())
         .and_then(|a| a.n.trim().parse().ok())
+}
+
+/// The promise `scarcity-max` of the node: the most that the price of the disk can be, as a
+/// multiple of its rate (an integer of 1 or more). `None` with no promise, or a value that
+/// is not one: then the caller assumes no limit (the descriptor of the promise).
+fn scarcity_max(peer: &Peer) -> Option<u128> {
+    let promise = peer.promises.iter().rev().find(|p| {
+        p.descriptor
+            .as_ref()
+            .is_some_and(|d| d.formal == SCARCITY_MAX.as_bytes())
+    })?;
+    let text = std::str::from_utf8(&promise.value).ok()?;
+    let n: u128 = text.parse().ok()?;
+    (n >= 1 && text.bytes().all(|b| b.is_ascii_digit())).then_some(n)
 }
 
 /// The price of a hibernated instance: its disk of `disk_bytes` for one period of
@@ -224,10 +247,11 @@ fn rate(peer: &Peer, key: &str) -> Option<u128> {
 ///
 /// The figure is an upper bound, so that a top-up never comes late:
 ///
-/// - The node advertises the rate per GiB and second after an integer division, which
-///   drops the fraction. This function adds 1 to it.
-/// - It multiplies by `scarcity_max_multiplier` (1 if the node does not advertise it),
-///   the most that the node adds when the disk is scarce.
+/// - The node announces the rate `disk-time` per GiB and 3600 seconds; the charge is
+///   rounded up here.
+/// - It multiplies by the promise `scarcity-max`, the most that the node adds when the
+///   disk is scarce. With no promise there is no limit: the price is the maintenance of
+///   the awake instance.
 /// - It is never more than the maintenance of the awake instance (`awake`).
 ///
 /// Gives `None` if the node advertises no disk rate (the node omits a rate of 0, or the
@@ -238,20 +262,21 @@ pub fn hibernated_price(
     disk_bytes: u64,
     awake: &InstancePricing,
 ) -> Option<HibernatedPrice> {
-    let disk_rate = rate(peer, "disk_mu_per_gib_second")?;
-    let scarcity = rate(peer, "scarcity_max_multiplier").unwrap_or(1).max(1);
+    let disk_rate = rate(peer, DISK_TIME)?;
     let seconds = u128::from(awake.maintenance_seconds);
-    let per_period = disk_rate
-        .checked_add(1)?
-        .checked_mul(scarcity)?
-        .checked_mul(u128::from(disk_bytes))?
-        .checked_mul(seconds)?
-        .div_ceil(GIB);
     let awake_mu: u128 = awake.maintenance_mu.trim().parse().ok()?;
-    let disk = per_period.min(awake_mu);
+    let disk = match scarcity_max(peer) {
+        Some(scarcity) => disk_rate
+            .checked_mul(scarcity)?
+            .checked_mul(u128::from(disk_bytes))?
+            .checked_mul(seconds)?
+            .div_ceil(GIB * 3600)
+            .min(awake_mu),
+        None => awake_mu,
+    };
     Some(HibernatedPrice {
         disk_maintenance_mu: disk.to_string(),
-        wake_fee_mu: rate(peer, "modify_resources_mu")
+        wake_fee_mu: rate(peer, MODIFY_RESOURCES)
             .map(|f| f.to_string())
             .unwrap_or_default(),
     })

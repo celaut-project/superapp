@@ -15,8 +15,9 @@
 
 use std::collections::BTreeMap;
 
-use celaut_proto::celaut::{BytesKeyValue, ExecutionReceipt};
-use celaut_wire::receipt::{self, Origin, KIND_CLOSE};
+use celaut_proto::celaut::signed::Body;
+use celaut_proto::celaut::{BytesKeyValue, Signed, TunnelCheckpoint};
+use celaut_wire::receipt::{self, Origin};
 use celaut_wire::{ReceiptEvent, StreamReceipt};
 use data_encoding::BASE64;
 use prost::Message;
@@ -58,27 +59,40 @@ pub enum Fault {
     Omitted,
 }
 
-/// A receipt as the database keeps it: the protobuf bytes, and what the phone found
-/// when it came.
+/// A receipt as the database keeps it: the protobuf bytes of the `Signed` as the node sent
+/// it (a `StartReceipt` or a `TunnelCheckpoint`), and what the phone found when it came.
+/// TODO(phase3): a receipt that an older app stored is an `ExecutionReceipt`: it does not
+/// read as a `Signed` receipt any more, and shows as a fault.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StoredReceipt {
-    /// The `ExecutionReceipt`, protobuf bytes in lowercase hex.
+    /// The `Signed`, protobuf bytes in lowercase hex.
     pub proto: String,
     #[serde(default)]
     pub faults: Vec<Fault>,
 }
 
 impl StoredReceipt {
-    pub fn new(receipt: &ExecutionReceipt, faults: Vec<Fault>) -> Self {
+    pub fn new(receipt: &Signed, faults: Vec<Fault>) -> Self {
         StoredReceipt {
             proto: hex::encode(receipt.encode_to_vec()),
             faults,
         }
     }
 
-    /// The receipt, if the stored bytes are one.
-    pub fn receipt(&self) -> Option<ExecutionReceipt> {
-        ExecutionReceipt::decode(hex::decode(&self.proto).ok()?.as_slice()).ok()
+    /// The `Signed` receipt, if the stored bytes are one.
+    pub fn receipt(&self) -> Option<Signed> {
+        Signed::decode(hex::decode(&self.proto).ok()?.as_slice()).ok()
+    }
+
+    /// The checkpoint in the receipt, with no check of the signature, if it holds one.
+    fn checkpoint(&self) -> Option<TunnelCheckpoint> {
+        let signed = self.receipt()?;
+        let body = Body::decode(signed.body.as_slice()).ok()?;
+        let context = body.context.unwrap_or_default();
+        if !celaut_wire::signed::context_is(&context, receipt::CHECKPOINT_TYPE) {
+            return None;
+        }
+        TunnelCheckpoint::decode(body.content.as_slice()).ok()
     }
 }
 
@@ -162,15 +176,17 @@ impl InstanceReceipts {
     pub fn apply(&mut self, event: &ReceiptEvent, now: i64) {
         match event {
             ReceiptEvent::Receipt(checked) => {
-                let session = checked.receipt.session.clone();
+                // The key of a stream is its session in lowercase hex, as `ReceiptEvent::Ended`
+                // names it.
+                let session = hex::encode(&checked.checkpoint.session);
                 let faults = faults_of(checked);
                 // The node chose the session of a receipt that failed the check. Such a
                 // receipt does not take a stream slot.
                 if !checked.problems.is_empty() || session.is_empty() {
-                    self.keep_invalid(&checked.receipt, faults);
+                    self.keep_invalid(&checked.signed, faults);
                     return;
                 }
-                let stored = StoredReceipt::new(&checked.receipt, faults.clone());
+                let stored = StoredReceipt::new(&checked.signed, faults.clone());
                 if !self.streams.contains_key(&session) {
                     self.make_room();
                 }
@@ -185,7 +201,7 @@ impl InstanceReceipts {
                 // A receipt with an ordering fault is valid and signed, so it is stored.
                 // The first close stays. A checkpoint with a lower seq does not replace
                 // a checkpoint with a higher seq.
-                if checked.receipt.kind == KIND_CLOSE {
+                if checked.checkpoint.close {
                     if stream.close.is_none() {
                         stream.close = Some(stored);
                         stream.last = None;
@@ -194,8 +210,8 @@ impl InstanceReceipts {
                     let newer = stream
                         .last
                         .as_ref()
-                        .and_then(StoredReceipt::receipt)
-                        .is_none_or(|old| checked.receipt.seq >= old.seq);
+                        .and_then(StoredReceipt::checkpoint)
+                        .is_none_or(|old| checked.checkpoint.seq >= old.seq);
                     if newer {
                         stream.last = Some(stored);
                     }
@@ -218,7 +234,7 @@ impl InstanceReceipts {
 
     /// Keep a receipt that failed the check in the bucket. A receipt with no field
     /// (the app could not decode it) gives a fault but is not stored.
-    fn keep_invalid(&mut self, receipt: &ExecutionReceipt, mut faults: Vec<Fault>) {
+    fn keep_invalid(&mut self, receipt: &Signed, mut faults: Vec<Fault>) {
         if faults.is_empty() {
             faults.push(Fault::Invalid {
                 reason: "the receipt has no session".to_string(),
@@ -229,7 +245,7 @@ impl InstanceReceipts {
                 self.invalid_faults.push(fault.clone());
             }
         }
-        if *receipt != ExecutionReceipt::default() && self.invalid.len() < MAX_INVALID {
+        if *receipt != Signed::default() && self.invalid.len() < MAX_INVALID {
             self.invalid.push(StoredReceipt::new(receipt, faults));
         }
     }
@@ -271,38 +287,40 @@ impl InstanceReceipts {
 /// of the connection (`peer_id`), named by `token`, for the service `service_id`, with the
 /// digest of the variables that the phone sent, and, if the phone asked for a start
 /// balance, that amount.
+///
+/// `envs_salt` is `ServiceInstance.envs_salt` of the answer of the start.
 pub fn check_start(
-    r: &ExecutionReceipt,
+    signed: &Signed,
     peer_id: &str,
     token: &str,
     service_id: &[u8; 32],
     envs: &[BytesKeyValue],
+    envs_salt: &[u8],
     initial_mu: Option<&str>,
 ) -> Vec<Fault> {
-    let mut faults: Vec<Fault> = receipt::problems(r, Some(peer_id), Some(token))
-        .into_iter()
-        .map(|reason| Fault::Invalid { reason })
-        .collect();
-    if faults.is_empty() && r.kind != receipt::KIND_START {
-        faults.push(Fault::Invalid {
-            reason: format!("the answer of the start has a {} receipt", r.kind),
-        });
-    }
-    if !faults.is_empty() {
-        return faults;
-    }
+    let execution = Some(receipt::Execution::Token(token));
+    let r = match receipt::check_start(signed, Some(peer_id), execution) {
+        Ok(checked) => checked.message,
+        Err(problems) => {
+            return problems
+                .into_iter()
+                .map(|reason| Fault::Invalid { reason })
+                .collect()
+        }
+    };
+    let mut faults = Vec::new();
     if r.service_id
         .as_ref()
         .is_none_or(|s| s.r#type != celaut_wire::gateway::SHA3_256_TYPE || s.value != service_id)
     {
         faults.push(Fault::Service);
     }
-    // With the salt of the receipt, which must be 16 bytes.
+    // With the salt of the answer of the start (`ServiceInstance.envs_salt`).
     if !receipt::envs_match(
-        r,
+        &r,
         &receipt::service_envs(envs),
         &BTreeMap::<String, Origin>::new(),
-        None,
+        envs_salt,
     ) {
         faults.push(Fault::Envs);
     }
@@ -356,7 +374,7 @@ pub fn summarize(receipts: &InstanceReceipts, peer_id: &str, token: &str) -> Rec
 pub fn summarize_descendant(
     receipts: &InstanceReceipts,
     peer_id: &str,
-    instance_ref: &str,
+    instance_ref: &celaut_proto::celaut::Hash,
 ) -> ReceiptSummary {
     summarize_named(
         receipts,
@@ -376,8 +394,15 @@ fn summarize_named(
     };
     let again = |stored: &StoredReceipt| -> Vec<Fault> {
         let mut faults = stored.faults.clone();
+        // A start receipt or a checkpoint (`receipt::check_start`, `check_checkpoint`).
         let now = match stored.receipt() {
-            Some(r) => receipt::problems_named(&r, Some(peer_id), Some(execution)),
+            Some(r) => match celaut_wire::signed::context_type(&r).as_deref() {
+                Some(receipt::START_TYPE) => {
+                    receipt::check_start(&r, Some(peer_id), Some(execution)).err()
+                }
+                _ => receipt::check_checkpoint(&r, Some(peer_id), Some(execution)).err(),
+            }
+            .unwrap_or_default(),
             None => vec!["the stored receipt cannot be read".to_string()],
         };
         for reason in now {
@@ -436,130 +461,15 @@ fn summarize_named(
 
 // ─── The export ───────────────────────────────────────────────────────────
 
-/// The proto3 JSON form of a receipt, with the field names of `celaut.proto`, as
-/// `json_format.MessageToDict(preserving_proto_field_name=True)` gives it: a field with
-/// its default value is not there, bytes are base64, and 64-bit integers are strings.
-/// `nodo receipt verify` reads it.
-pub fn to_json(r: &ExecutionReceipt) -> Value {
+/// The proto3 JSON form of a `Signed` receipt, as nodo `execution_receipt.to_json_dict`
+/// gives it (`json_format.MessageToDict(preserving_proto_field_name=True)`): `body` and
+/// `signature` in base64, a field with no bytes left out. `nodo receipt verify` reads it.
+pub fn to_json(r: &Signed) -> Value {
     let mut out = Map::new();
-    let mut text = |name: &str, value: &str| {
+    for (name, value) in [("body", &r.body), ("signature", &r.signature)] {
         if !value.is_empty() {
-            out.insert(name.into(), json!(value));
+            out.insert(name.into(), json!(BASE64.encode(value)));
         }
-    };
-    text("kind", &r.kind);
-    text("peer_id", &r.peer_id);
-    text("execution_name", &r.execution_name);
-    let number = |out: &mut Map<String, Value>, name: &str, value: String, zero: bool| {
-        if !zero {
-            out.insert(name.into(), json!(value));
-        }
-    };
-    number(&mut out, "ts", r.ts.to_string(), r.ts == 0);
-    if let Some(s) = &r.service_id {
-        let mut hash = Map::new();
-        if !s.r#type.is_empty() {
-            hash.insert("type".into(), json!(BASE64.encode(&s.r#type)));
-        }
-        if !s.value.is_empty() {
-            hash.insert("value".into(), json!(BASE64.encode(&s.value)));
-        }
-        out.insert("service_id".into(), Value::Object(hash));
-    }
-    let amount = |a: &celaut_proto::celaut::Amount| {
-        let mut m = Map::new();
-        if !a.n.is_empty() {
-            m.insert("n".into(), json!(a.n));
-        }
-        Value::Object(m)
-    };
-    if !r.envs_digest.is_empty() {
-        out.insert("envs_digest".into(), json!(r.envs_digest));
-    }
-    if !r.envs_salt.is_empty() {
-        out.insert("envs_salt".into(), json!(BASE64.encode(&r.envs_salt)));
-    }
-    if let Some(a) = &r.initial_mu {
-        out.insert("initial_mu".into(), amount(a));
-    }
-    for (name, value) in [
-        ("plane", &r.plane),
-        ("session", &r.session),
-        ("slot", &r.slot),
-    ] {
-        if !value.is_empty() {
-            out.insert(name.into(), json!(value));
-        }
-    }
-    number(&mut out, "seq", r.seq.to_string(), r.seq == 0);
-    number(
-        &mut out,
-        "in_events",
-        r.in_events.to_string(),
-        r.in_events == 0,
-    );
-    number(
-        &mut out,
-        "in_bytes",
-        r.in_bytes.to_string(),
-        r.in_bytes == 0,
-    );
-    if !r.in_head.is_empty() {
-        out.insert("in_head".into(), json!(r.in_head));
-    }
-    number(
-        &mut out,
-        "out_events",
-        r.out_events.to_string(),
-        r.out_events == 0,
-    );
-    number(
-        &mut out,
-        "out_bytes",
-        r.out_bytes.to_string(),
-        r.out_bytes == 0,
-    );
-    if !r.out_head.is_empty() {
-        out.insert("out_head".into(), json!(r.out_head));
-    }
-    if let Some(a) = &r.mu_charged {
-        out.insert("mu_charged".into(), amount(a));
-    }
-    for (name, value) in [
-        ("coverage", &r.coverage),
-        ("capture_mode", &r.capture_mode),
-        ("degraded_reason", &r.degraded_reason),
-    ] {
-        if !value.is_empty() {
-            out.insert(name.into(), json!(value));
-        }
-    }
-    if let Some(scheme) = &r.signature_scheme {
-        let components: Vec<Value> = scheme
-            .components
-            .iter()
-            .map(|c| {
-                let mut m = Map::new();
-                if !c.tags.is_empty() {
-                    m.insert("tags".into(), json!(c.tags));
-                }
-                if !c.prose.is_empty() {
-                    m.insert("prose".into(), json!(c.prose));
-                }
-                if !c.formal.is_empty() {
-                    m.insert("formal".into(), json!(BASE64.encode(&c.formal)));
-                }
-                Value::Object(m)
-            })
-            .collect();
-        let mut m = Map::new();
-        if !components.is_empty() {
-            m.insert("components".into(), Value::Array(components));
-        }
-        out.insert("signature_scheme".into(), Value::Object(m));
-    }
-    if !r.signature.is_empty() {
-        out.insert("signature".into(), json!(r.signature));
     }
     Value::Object(out)
 }
@@ -573,7 +483,7 @@ pub fn export_jsonl(receipts: &InstanceReceipts) -> String {
         .into_iter()
         .filter_map(StoredReceipt::receipt)
         // A receipt with no field is not a receipt: it would be a `{}` line.
-        .filter(|r| *r != ExecutionReceipt::default())
+        .filter(|r| *r != Signed::default())
         .map(|r| to_json(&r).to_string() + "\n")
         .collect()
 }

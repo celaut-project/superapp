@@ -5,13 +5,14 @@
 //! free credit (`free_tier.CREDIT_MU_PER_NEW_CLIENT`), so each new session starts with
 //! that balance.
 
+use celaut_balancer::quantities::{read_resources, resource_quantities, Sysresources};
 use celaut_balancer::{amount, erg_rate};
+use celaut_proto::celaut::chat::{ChatAck, ChatThread};
 use celaut_proto::celaut::service::Api;
-use celaut_proto::celaut::{
-    ChatAck, ChatThread, Configuration, EstimatedCost, ExecutionReceipt, Instance, Payment, Sysresources,
-};
+use celaut_proto::celaut::{Configuration, EstimatedCost, Instance, Payment, Signed};
+use celaut_proto::celaut::{Descriptor, Layer};
 use celaut_wire::gateway::{
-    chat, generate_deposit_token, get_chat_thread, get_client_metrics, get_metrics, get_service_estimated_cost,
+    generate_deposit_token, get_client_metrics, get_metrics, get_service_estimated_cost,
     get_service_estimated_cost_with_service, get_service_raw, get_service_skippable,
     modify_deposit, modify_system_resources, payable, start_service, stop_service, ServiceRequest,
 };
@@ -36,9 +37,12 @@ pub struct StartedInstance {
     pub token: String,
     /// The ports of the instance and their addresses.
     pub instance: Instance,
-    /// The start receipt that the node signed (nodo#419), if it gave one. Not checked
+    /// The `Signed` start receipt of the node (nodo#419), if it gave one. Not checked
     /// here: see [`crate::receipts::check_start`].
-    pub receipt: Option<ExecutionReceipt>,
+    pub receipt: Option<Signed>,
+    /// The salt of the digest of the variables in the start receipt
+    /// (`ServiceInstance.envs_salt`): [`crate::receipts::check_start`] needs it.
+    pub envs_salt: Vec<u8>,
 }
 
 impl StartedInstance {
@@ -94,6 +98,47 @@ fn first_unset(sysreq: &Sysresources) -> Option<&'static str> {
     .map(|(name, _)| name)
 }
 
+fn has_tag(protocol: &Descriptor, tag: &str) -> bool {
+    protocol.tags.iter().any(|t| t == tag)
+}
+
+/// nodo `transport_stack.layer_paths` (at most 256 paths of 32 layers): each path of the
+/// tree `layers` from a root to a top. Kept are the paths whose root has the tag `tcp`
+/// (`transport_tags`), without the root: the protocols above it, bottom to top. nodo builds
+/// the tree of a `service.json` stack as one such path (`layers_of_stack`).
+fn tcp_paths(layers: &[Layer]) -> Vec<Vec<&Descriptor>> {
+    fn walk<'a>(
+        layer: &'a Layer,
+        mut path: Vec<&'a Descriptor>,
+        out: &mut Vec<Vec<&'a Descriptor>>,
+    ) {
+        if out.len() >= 256 {
+            return;
+        }
+        path.push(layer.protocol.as_ref().unwrap_or(&EMPTY));
+        if layer.above.is_empty() || path.len() >= 32 {
+            out.push(path);
+            return;
+        }
+        for child in &layer.above {
+            walk(child, path.clone(), out);
+        }
+    }
+    static EMPTY: Descriptor = Descriptor {
+        tags: Vec::new(),
+        prose: String::new(),
+        formal: Vec::new(),
+    };
+    let mut out = Vec::new();
+    for root in layers {
+        walk(root, Vec::new(), &mut out);
+    }
+    out.into_iter()
+        .filter(|path| has_tag(path[0], "tcp"))
+        .map(|path| path[1..].to_vec())
+        .collect()
+}
+
 /// The tags of the chat slot, from bottom to top: `http2`, `grpc`, `chat`.
 const CHAT_STACK: [&str; 3] = ["http2", "grpc", "chat"];
 
@@ -118,21 +163,21 @@ pub fn api_cards_ports(api: &Api) -> Vec<u16> {
 /// The `tcp` ports of `api` whose protocol stack has the tags of `stack`, in that order
 /// from bottom to top, in the order of the interface, each port once.
 fn api_stack_ports(api: &Api, stack: &[&str]) -> Vec<u16> {
-    let has = |tags: &[String], tag: &str| tags.iter().any(|t| t == tag);
     let mut found = Vec::new();
     for slot in &api.slot {
-        let tcp = slot.transport.as_ref().is_some_and(|t| has(&t.tags, "tcp"));
-        let mut wanted = stack.iter().peekable();
-        for p in &slot.protocol_stack {
-            if wanted.peek().is_some_and(|tag| has(&p.tags, tag)) {
-                wanted.next();
+        let follows = tcp_paths(&slot.protocol).iter().any(|path| {
+            let mut wanted = stack.iter().peekable();
+            for p in path {
+                if wanted.peek().is_some_and(|tag| has_tag(p, tag)) {
+                    wanted.next();
+                }
             }
-        }
-        let follows = wanted.peek().is_none();
+            wanted.peek().is_none()
+        });
         let Ok(port) = u16::try_from(slot.port) else {
             continue;
         };
-        if tcp && follows && !found.contains(&port) {
+        if follows && !found.contains(&port) {
             found.push(port);
         }
     }
@@ -176,19 +221,20 @@ fn on_instance(instance: &Instance, ports: Vec<u16>) -> Vec<u16> {
 /// has its own screen, and an old revision of it speaks JSON, not pages). Another
 /// protocol above `http` that a browser does not speak (`grpc`, `http2`) does not count.
 pub fn api_web_ports(api: &Api) -> Vec<u16> {
-    let has = |tags: &[String], tag: &str| tags.iter().any(|t| t == tag);
     let mut found = Vec::new();
     for slot in &api.slot {
-        let tcp = slot.transport.as_ref().is_some_and(|t| has(&t.tags, "tcp"));
-        let stack = &slot.protocol_stack;
-        let web = stack.iter().any(|p| has(&p.tags, "http"))
-            && !stack
+        let paths = tcp_paths(&slot.protocol);
+        let web = paths
+            .iter()
+            .any(|path| path.iter().any(|p| has_tag(p, "http")))
+            && !paths
                 .iter()
-                .any(|p| has(&p.tags, "chat") || has(&p.tags, "grpc"));
+                .flatten()
+                .any(|p| has_tag(p, "chat") || has_tag(p, "grpc"));
         let Ok(port) = u16::try_from(slot.port) else {
             continue;
         };
-        if tcp && web && !found.contains(&port) {
+        if web && !found.contains(&port) {
             found.push(port);
         }
     }
@@ -261,16 +307,16 @@ impl<T: Transport> NodeSession<T> {
         &self.client_id
     }
 
-    /// The activity window that the node announces now (`Peer.activity_window`, nodo#344),
-    /// read again with `GetPeerInfo` and checked against the identity of the node: the
-    /// window of [`Self::info`] is the one of the connection, and a node can change its
-    /// schedule while the connection lives. `None`: the node gives no schedule.
-    pub async fn fresh_activity_window(
-        &self,
-    ) -> Result<Option<celaut_proto::celaut::ActivityWindow>, ClientError> {
-        let peer = celaut_wire::gateway::get_peer_info(&self.transport, &self.client_id).await?;
-        crate::peer::verify_signature(&peer, &self.info.peer_id)?;
-        Ok(peer.activity_window)
+    /// The conditions that the node announces now (`Peer.conditions`: the schedule of nodo
+    /// c2a61f6f is the condition `schedule`, `terms.read_schedule`), read again with
+    /// `GetPeerInfo` and checked against the identity of the node (`peer::open_peer`): the
+    /// conditions of [`Self::info`] are the ones of the connection, and a node can change its
+    /// schedule while the connection lives.
+    pub async fn fresh_conditions(&self) -> Result<Vec<celaut_proto::celaut::Policy>, ClientError> {
+        let signed =
+            crate::peer::get_signed_peer(&self.transport, &self.info.peer_id, &self.client_id)
+                .await?;
+        Ok(signed.peer.conditions)
     }
 
     /// The transport to the node.
@@ -299,7 +345,12 @@ impl<T: Transport> NodeSession<T> {
         configuration: Configuration,
     ) -> Result<EstimatedCost, ClientError> {
         let request = self.request(service_id, configuration);
-        Ok(get_service_estimated_cost(&self.transport, &request).await?)
+        // TODO(phase3): keep the `Signed` offer for `Configuration.offer` of the start.
+        Ok(
+            get_service_estimated_cost(&self.transport, &self.info.peer_id, &request)
+                .await?
+                .offer,
+        )
     }
 
     /// `GetService`: the Buffers of the service, as the node sends them, for another
@@ -333,10 +384,17 @@ impl<T: Transport> NodeSession<T> {
         skips: &celaut_wire::Skips,
     ) -> Result<EstimatedCost, ClientError> {
         let request = self.request(service_id, configuration);
-        Ok(
-            get_service_estimated_cost_with_service(&self.transport, &request, service, skips)
-                .await?,
+        // TODO(phase3): keep the `Signed` offer for `Configuration.offer` of the start.
+        let peer_id = &self.info.peer_id;
+        Ok(get_service_estimated_cost_with_service(
+            &self.transport,
+            peer_id,
+            &request,
+            service,
+            skips,
         )
+        .await?
+        .offer)
     }
 
     /// `StartService`. The node charges the cost to the balance of this client.
@@ -351,6 +409,7 @@ impl<T: Transport> NodeSession<T> {
             token: answer.token,
             instance: answer.instance.unwrap_or_default(),
             receipt: answer.receipt,
+            envs_salt: answer.envs_salt,
         })
     }
 
@@ -372,7 +431,7 @@ impl<T: Transport> NodeSession<T> {
     /// ([`ResourcesError::NotReadable`]). Do not use the launch resources of
     /// `StartService` in place of this read: the instance may have a different size now.
     pub async fn current_resources(&self, token: &str) -> Result<ResourceChange, ClientError> {
-        let change = self.change_resources(token, None).await?;
+        let change = self.change_resources(token, Default::default()).await?;
         if let Some(field) = first_unset(&change.sysreq) {
             return Err(ResourcesError::NotReadable(field).into());
         }
@@ -386,12 +445,12 @@ impl<T: Transport> NodeSession<T> {
     /// fee. The node refuses an instance with a shared filesystem or one that it cannot
     /// start again from its own disk ([`crate::ResourceRefusal`]).
     pub async fn hibernate(&self, token: &str) -> Result<ResourceChange, ClientError> {
-        let zero = Sysresources {
-            cpu_quota: Some(0),
-            mem_limit: Some(0),
+        // nodo c2a61f6f: `ModifyServiceSystemResourcesInput.hibernated` (gateway.py).
+        let change = celaut_wire::gateway::ResourceChange {
+            hibernated: Some(true),
             ..Default::default()
         };
-        self.change_resources(token, Some(zero)).await
+        self.change_resources(token, change).await
     }
 
     /// Wake a hibernated instance with `resources`. `cpu_quota`, `cpu_period` and
@@ -416,18 +475,28 @@ impl<T: Transport> NodeSession<T> {
             mem_limit: resources.mem_limit,
             ..Default::default()
         };
-        self.change_resources(token, Some(request)).await
+        // nodo `quantities.resource_quantities`, with `hibernated` false (gateway.py).
+        let change = celaut_wire::gateway::ResourceChange {
+            resources: resource_quantities(&request),
+            hibernated: Some(false),
+            ..Default::default()
+        };
+        self.change_resources(token, change).await
     }
 
     async fn change_resources(
         &self,
         token: &str,
-        max_sysreq: Option<Sysresources>,
+        change: celaut_wire::gateway::ResourceChange,
     ) -> Result<ResourceChange, ClientError> {
         let answer =
-            modify_system_resources(&self.transport, token, &self.client_id, max_sysreq).await?;
+            modify_system_resources(&self.transport, token, &self.client_id, change).await?;
+        // nodo `quantities.read_resources` of `InstanceState.resources`.
+        let mut sysreq = Sysresources::default();
+        read_resources(&answer.resources, "InstanceState.resources", &mut sysreq)
+            .map_err(|e| ClientError::Protocol(e.0))?;
         Ok(ResourceChange {
-            sysreq: answer.sysreq.unwrap_or_default(),
+            sysreq,
             balance_mu: amount(answer.balance.as_ref())?,
         })
     }
@@ -451,12 +520,12 @@ impl<T: Transport> NodeSession<T> {
 
     async fn move_deposit(&self, token: &str, difference: i128) -> Result<(), ClientError> {
         let answer = modify_deposit(&self.transport, token, &self.client_id, difference).await?;
-        if answer.success {
+        if answer.accepted {
             Ok(())
         } else {
             Err(ClientError::Protocol(format!(
                 "the node did not move the credit: {}",
-                answer.message
+                answer.reason
             )))
         }
     }
@@ -467,18 +536,18 @@ impl<T: Transport> NodeSession<T> {
         let metrics = get_client_metrics(&self.transport, &self.client_id)
             .await
             .map_err(missing_client_metrics)?;
-        Ok(amount(metrics.balance.as_ref())?)
+        Ok(amount(Some(&metrics))?)
     }
 
     /// `Chat`: send `body` to the operator of the node (the support chat). `None` if the
     /// node has no such RPC. A message that the node did not store gives a `ChatAck` with
     /// `stored` false and a reason.
-    pub async fn support_send(&self, body: &str) -> Result<Option<ChatAck>, ClientError> {
-        match chat(&self.transport, &self.client_id, body).await {
-            Ok(ack) => Ok(Some(ack)),
-            Err(e) if is_missing_rpc(&e) => Ok(None),
-            Err(e) => Err(e.into()),
-        }
+    ///
+    /// TODO(phase3): nodo c2a61f6f has no `Chat` in the Gateway: the chat is the gRPC service
+    /// `celaut.chat.Chat` (`celaut_wire::chat::send`), which needs a gRPC channel to the node
+    /// that the session does not have yet. Until then every node answers as one with no chat.
+    pub async fn support_send(&self, _body: &str) -> Result<Option<ChatAck>, ClientError> {
+        Ok(None)
     }
 
     /// `GetChatThread`: the messages of the support chat with a sequence more than
@@ -487,11 +556,9 @@ impl<T: Transport> NodeSession<T> {
         &self,
         after_sequence: u64,
     ) -> Result<Option<ChatThread>, ClientError> {
-        match get_chat_thread(&self.transport, &self.client_id, after_sequence).await {
-            Ok(thread) => Ok(Some(thread)),
-            Err(e) if is_missing_rpc(&e) => Ok(None),
-            Err(e) => Err(e.into()),
-        }
+        // TODO(phase3): `celaut_wire::chat::get_thread` on a gRPC channel (see `support_send`).
+        let _ = after_sequence;
+        Ok(None)
     }
 
     /// `GetMetrics` for an instance: its balance in MU of the node.

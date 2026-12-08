@@ -36,7 +36,7 @@ pub struct QuoteSkip {
 }
 
 /// A node that was not asked, because the activity window that it announced
-/// (`Peer.activity_window`, nodo#344) says that it is closed now, as nodo's balancer skips
+/// (the condition `schedule` of `Peer.conditions`) says that it is closed now, as nodo's balancer skips
 /// a closed peer. The schedule is a hint: a node that gives none, or one that cannot be
 /// read, is asked.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -146,20 +146,21 @@ pub async fn quotes_weighted<T: Transport>(
     let mut to_ask = Vec::new();
     let now = unix_now();
     for session in sessions {
-        let cached = session.info().peer.activity_window.as_ref();
+        // nodo c2a61f6f: the schedule is the condition `schedule` of `Peer.conditions`.
+        let cached = session.info().peer.conditions.as_slice();
         if schedule_closed(cached, now) {
             // The Peer of the connection can be older than a change of the schedule: read
             // the current one before the skip, and skip only if it says closed too. If it
             // cannot be read, the one of the connection decides.
-            let fresh = tokio::time::timeout(QUOTE_TIMEOUT, session.fresh_activity_window()).await;
+            let fresh = tokio::time::timeout(QUOTE_TIMEOUT, session.fresh_conditions()).await;
             let current = match fresh {
-                Ok(Ok(window)) => window,
-                _ => cached.cloned(),
+                Ok(Ok(conditions)) => conditions,
+                _ => cached.to_vec(),
             };
-            if schedule_closed(current.as_ref(), now) {
+            if schedule_closed(&current, now) {
                 closed.push(QuoteClosed {
                     peer_id: session.peer_id().to_string(),
-                    opens_at: next_open(current.as_ref(), now),
+                    opens_at: next_open(&current, now),
                 });
                 continue;
             }

@@ -8,7 +8,8 @@
 //! ([`crate::invite::plan`]): it never leaves the Tor network. On a direct route it goes
 //! last, because the phone cannot open it.
 
-use celaut_proto::celaut::Peer;
+use celaut_balancer::descriptors::ADDRESS_EXPIRY;
+use celaut_proto::celaut::{Peer, Uri};
 use data_encoding::BASE32_NOPAD;
 
 use crate::invite::{onion_text, Via, TAG_ONION};
@@ -39,6 +40,28 @@ pub fn is_onion_v3_host(host: &str) -> bool {
     raw.len() == 35 && raw[34] == 3 && onion_text(&raw[..32]) == host
 }
 
+/// nodo `uri_facts.expiry_of`: the expiry of `uri` in seconds since 1970 (the first fact
+/// `address-expiry`), or 0 if it gives none or a value that is not a decimal below 2^64.
+fn expiry_of(uri: &Uri) -> u64 {
+    let Some(fact) = uri.facts.iter().find(|f| {
+        f.descriptor
+            .as_ref()
+            .is_some_and(|d| d.formal == ADDRESS_EXPIRY.as_bytes())
+    }) else {
+        return 0;
+    };
+    let v = &fact.value;
+    let decimal = (v.as_slice() == b"0" || (!v.is_empty() && v.len() <= 20 && v[0] != b'0'))
+        && v.iter().all(u8::is_ascii_digit);
+    if !decimal {
+        return 0;
+    }
+    std::str::from_utf8(v)
+        .ok()
+        .and_then(|t| t.parse::<u64>().ok())
+        .unwrap_or(0)
+}
+
 /// The onion addresses (`host:port`) that `peer` announces, in its order, with no
 /// repeats. Only an address whose transport is `tor-onion-v3` and whose host is a valid v3
 /// onion name counts. An address that expired by `now_unix` (`expiry_unix_timestamp`, 0
@@ -49,13 +72,17 @@ pub fn is_onion_v3_host(host: &str) -> bool {
 pub fn advertised_onions(peer: &Peer, now_unix: i64) -> Vec<String> {
     let mut onions: Vec<String> = Vec::new();
     for uri in &peer.uri {
-        let onion_transport = uri.transport.as_ref().is_some_and(|t| {
-            t.tags
-                .iter()
-                .any(|tag| tag.trim().eq_ignore_ascii_case(TAG_ONION))
+        // nodo `transport_stack.transport_tags`: the tags of the roots of the tree.
+        let onion_transport = uri.protocol.iter().any(|root| {
+            root.protocol.as_ref().is_some_and(|t| {
+                t.tags
+                    .iter()
+                    .any(|tag| tag.trim().eq_ignore_ascii_case(TAG_ONION))
+            })
         });
         let host = uri.ip.trim().to_ascii_lowercase();
-        let expired = uri.expiry_unix_timestamp != 0 && uri.expiry_unix_timestamp <= now_unix;
+        let expiry = expiry_of(uri);
+        let expired = expiry != 0 && i128::from(expiry) <= i128::from(now_unix);
         let Ok(port) = u16::try_from(uri.port) else {
             continue;
         };

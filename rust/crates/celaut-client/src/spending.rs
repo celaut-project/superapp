@@ -663,7 +663,12 @@ pub async fn read<T: Transport>(
         now,
     )
     .await?;
-    if statement.statement.account_ref != quote.account_ref {
+    let account_ref = statement
+        .statement
+        .account_ref
+        .as_ref()
+        .map(celaut_wire::hash::id);
+    if account_ref.as_deref() != Some(quote.account_ref.as_str()) {
         return Err(SpendingError::OtherAccount);
     }
     tally.fold(&statement, now, utc_offset_s);
