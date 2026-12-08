@@ -9,6 +9,10 @@ pub const REMAINING_HOPS: &str = "class=setting\ndefault=absent: the receiver us
 /// `policies/tunnel_request/receipts.descriptor`.
 pub const RECEIPTS: &str = "class=setting\ndefault=absent: the node sends no checkpoints\ndescendant=for a tunnel to a descendant, the execution name of a checkpoint comes from the instance_ref\nname=receipts\nrefuse=a node that cannot send checkpoints refuses the request\nsend=Signed TunnelCheckpoint messages to the caller, from time to time while the stream is open, and one with close set when the stream stops normally\nvalue=empty";
 
+/// `prices/node/tunnel-open.descriptor`: the rate of one stream of a `ServiceTunnel`, in MU
+/// (nodo `rates.rates_by_name` name `tunnel-open`).
+pub const RATE_TUNNEL_OPEN: &str = "base=one\nclass=rate\nname=tunnel-open\nof=one ServiceTunnel stream that the node opens to an instance\nscope=none";
+
 /// The kinds of a `BalanceMovement`: the stem of each file of `balance_movements/` and
 /// its formal (nodo `src/database/ledger.py`: `_stems_by_formal`).
 pub const MOVEMENT_KINDS: [(&str, &str); 17] = [

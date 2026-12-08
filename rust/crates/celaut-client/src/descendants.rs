@@ -491,14 +491,25 @@ pub async fn read_statement<T: Transport>(
     )
     .await?;
     if let Some(known) = record.service_id.as_deref().filter(|s| !s.is_empty()) {
-        if !statement.service_id.is_empty() && statement.service_id != known {
+        let said = said_service(&statement);
+        if !said.is_empty() && said != known {
             return Err(DescendantError::ServiceChanged {
                 known: known.to_string(),
-                said: statement.service_id.clone(),
+                said,
             });
         }
     }
     Ok(statement)
+}
+
+/// The service of a statement as the lowercase hex of the value of its hash, the form of
+/// `child_bound` `service_id` and of the record (nodo `balance_statement._set_service` puts
+/// `bytes.fromhex(service_id)` in the `Hash`; `sql_connection.bind_child` writes the hex).
+/// Empty if the node did not say.
+fn said_service(statement: &VerifiedStatement) -> String {
+    celaut_wire::hash::parse_id(&statement.service_id)
+        .map(|h| celaut_wire::hash::value_hex(&h))
+        .unwrap_or_default()
 }
 
 // ─── The quote of a tunnel ────────────────────────────────────────────────
@@ -576,7 +587,9 @@ pub fn quote_tunnel(
             max: MAX_REMAINING_HOPS,
         });
     }
-    let open_mu = peer_rate(peer, "tunnel_open_mu").ok_or(DescendantError::NoRates)?;
+    // nodo rates.rates_by_name: the rate is read by the formal of `tunnel-open`.
+    let open_mu = peer_rate(peer, celaut_wire::descriptors::RATE_TUNNEL_OPEN)
+        .ok_or(DescendantError::NoRates)?;
     Ok(TunnelQuote {
         key: key(&record.instance_id, &record.instance_ref),
         remaining_hops,
@@ -681,10 +694,11 @@ pub fn apply_read(
     report.gap = statement.gap;
     // The first service that a node gave stays. `read_statement` refuses an answer with
     // another one, so this is a second guard for a caller that does not use it.
-    if !statement.service_id.is_empty() {
+    let said = said_service(statement);
+    if !said.is_empty() {
         match record.service_id.as_deref().filter(|s| !s.is_empty()) {
-            None => record.service_id = Some(statement.service_id.clone()),
-            Some(known) if known != statement.service_id => {
+            None => record.service_id = Some(said),
+            Some(known) if known != said => {
                 report.service_conflicts.push(record.instance_ref.clone());
             }
             Some(_) => {}
