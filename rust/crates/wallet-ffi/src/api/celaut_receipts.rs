@@ -285,7 +285,8 @@ mod tests {
         record("rcpt-sink");
         let sink = sink("rcpt-sink".into());
         sink(ReceiptEvent::Receipt(StreamReceipt {
-            signed: Signed::default(),
+            // A failed receipt with bytes is kept: export_jsonl leaves out only a {} receipt.
+            signed: Signed { body: b"not a body".to_vec(), ..Default::default() },
             checkpoint: TunnelCheckpoint {
                 session: b"ab".to_vec(),
                 seq: 1,
@@ -317,4 +318,35 @@ mod tests {
         });
         assert!(db().read(|d| !d.receipts.contains_key("rcpt-gone")));
     }
+    #[test]
+    fn nodo_receipts_with_complete_or_omitted_bibliography_reach_the_ui_but_stripped_do_not() {
+        use celaut_proto::Message;
+        use celaut_proto::celaut::Signed;
+        use celaut_client::receipts::StoredReceipt;
+        let vectors: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../celaut-wire/tests/data/node_bibliography.json")).unwrap();
+        let golden: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../celaut-wire/tests/data/node_vectors.json")).unwrap();
+        for form in ["complete", "omitted", "stripped"] {
+            let id = format!("bibliography-{form}");
+            record(&id);
+            let signed = Signed::decode(hex::decode(vectors[form]["receipt"]["bytes"].as_str().unwrap()).unwrap().as_slice()).unwrap();
+            db().update(|d| {
+                let row = d.instances.get_mut(&id).unwrap();
+                row.peer_id = golden["peer_id"].as_str().unwrap().into();
+                row.token = "tok-1".into();
+                d.receipts.entry(id.clone()).or_default().start = Some(StoredReceipt::new(&signed, vec![]));
+            });
+            let view = celaut_instance_receipts(id).unwrap();
+            if form == "stripped" {
+                assert_eq!(view.start, StartReceiptState::Invalid);
+                assert!(view.faults.iter().any(|f| f.kind == ReceiptFaultKind::Invalid
+                    && f.detail.contains("bibliography")));
+            } else {
+                assert_eq!(view.start, StartReceiptState::Valid);
+                assert!(view.faults.is_empty());
+            }
+        }
+    }
+
 }
