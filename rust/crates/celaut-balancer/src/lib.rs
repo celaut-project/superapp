@@ -40,12 +40,16 @@
 )]
 
 pub mod closing;
+pub mod descriptors;
 pub mod filter;
 pub mod funding;
+pub mod quantities;
+pub mod terms;
 
 pub use closing::{interruption_class, next_open, on_close, schedule_closed, Interruption};
 pub use filter::{arch_from_tags, ask_of, request_misfit, Misfit, ServiceAsk};
 pub use funding::{balance_for_periods, funded_life_seconds, funding_sum_mu, PriceBound};
+pub use quantities::{Score, Sysresources};
 
 use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -157,16 +161,16 @@ fn vcnorm(cost: u128, volatility: f64) -> f64 {
     (cost as f64 * (1.0 + volatility * COST_AVERAGE_VARIATION)).trunc()
 }
 
-/// The volatility of a quote, read strictly as nodo's `price_bound.strict` (nodo#636): the
-/// `price_volatility` of a bounded quote, and 0 for one that is not bounded or that is not
-/// a finite number of at least 0.
+/// The volatility of a quote, read strictly (nodo `estimated_cost_sorter.py`:
+/// `price_bound.of_quote`): the volatility of the promise `price-bound`, and 0 for a quote
+/// with no such promise.
 pub fn volatility(quote: &EstimatedCost) -> f64 {
-    let v = f64::from(quote.price_volatility);
-    if quote.price_bounded && v.is_finite() && v > 0.0 {
-        v
-    } else {
-        0.0
-    }
+    PriceBound::of_quote(quote).map_or(0.0, |b| b.volatility)
+}
+
+/// Whether the quote promises a price bound (nodo `estimated_cost_sorter._is_bounded`).
+fn is_bounded(quote: &EstimatedCost) -> bool {
+    PriceBound::of_quote(quote).is_some()
 }
 
 /// The cost of a quote for the comparison, in the unit of its amounts:
@@ -177,7 +181,7 @@ pub fn cost_mu(quote: &EstimatedCost) -> Result<f64, BalancerError> {
     let volatility = volatility(quote);
     let per_hour = |a: Option<&Amount>| -> Result<f64, BalancerError> {
         let seconds = quote.maintenance_seconds_loop;
-        if seconds <= 0 {
+        if seconds == 0 {
             return Ok(0.0);
         }
         Ok((vcnorm(amount(a)?, volatility) * HOUR_SECONDS / f64::from(seconds)).trunc())
@@ -401,7 +405,7 @@ pub fn rank_at(
     // each group, the order of the score. Stable: equal scores keep the input order. NaN
     // cannot come from the arithmetic above, but it would sort last.
     priced.sort_by(|a, b| {
-        let bounded = b.candidate.quote.price_bounded.cmp(&a.candidate.quote.price_bounded);
+        let bounded = is_bounded(&b.candidate.quote).cmp(&is_bounded(&a.candidate.quote));
         let closing = class(a).cmp(&class(b));
         let (a, b) = (a.score.unwrap_or(f64::NAN), b.score.unwrap_or(f64::NAN));
         bounded.then(closing).then_with(|| {
@@ -412,8 +416,8 @@ pub fn rank_at(
     // The same for the quotes that cannot be compared: bounded first, then the class, in
     // the input order.
     unpriced.sort_by(|a, b| {
-        b.candidate.quote.price_bounded
-            .cmp(&a.candidate.quote.price_bounded)
+        is_bounded(&b.candidate.quote)
+            .cmp(&is_bounded(&a.candidate.quote))
             .then(class(a).cmp(&class(b)))
     });
     priced.extend(unpriced);

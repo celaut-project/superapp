@@ -18,8 +18,10 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use celaut_proto::celaut::service::container::{Architecture, Resources};
-use celaut_proto::celaut::{ArchitectureResources, Sysresources};
+use celaut_proto::celaut::service::container::Resources;
+use celaut_proto::celaut::{ArchitectureResources, Descriptor};
+
+pub use crate::quantities::{QuantityError, Sysresources};
 
 /// The CFS period when `cpu_period` is absent or 0 (`host_limits.DEFAULT_CPU_PERIOD_US`).
 const DEFAULT_CPU_PERIOD_US: u64 = 100_000;
@@ -65,10 +67,11 @@ pub struct ServiceAsk {
 
 impl ServiceAsk {
     /// The ask of a service from its `Container.architecture` and `Container.resources`.
-    pub fn of(architecture: Option<&Architecture>, resources: Option<&Resources>) -> Self {
+    /// TODO(phase3): resources that nodo refuses (`QuantityError`) give an empty ask here.
+    pub fn of(architecture: Option<&Descriptor>, resources: Option<&Resources>) -> Self {
         ServiceAsk {
             architecture: architecture.and_then(|a| arch_from_tags(&a.tags)),
-            resources: resources.map(ask_of).unwrap_or_default(),
+            resources: resources.and_then(|r| ask_of(r).ok()).unwrap_or_default(),
         }
     }
 
@@ -81,13 +84,14 @@ impl ServiceAsk {
 
 /// The shape that a service's `Container.Resources` asks a node about: the `at_most`
 /// limits, with no benchmark, and the benchmark of `at_init` (`ask_of`).
-pub fn ask_of(resources: &Resources) -> Sysresources {
-    let mut ask = resources.at_most.clone().unwrap_or_default();
+/// nodo `architecture_resources.ask_of(quantities.local_resources(...))`: `at_most` with no
+/// benchmark, and the scores of `benchmarks` (`quantities.of_container`).
+pub fn ask_of(resources: &Resources) -> Result<Sysresources, QuantityError> {
+    let (at_init, at_most) = crate::quantities::of_container(resources)?;
+    let mut ask = at_most;
     ask.benchmark.clear();
-    if let Some(at_init) = &resources.at_init {
-        ask.benchmark.extend(at_init.benchmark.iter().cloned());
-    }
-    ask
+    ask.benchmark.extend(at_init.benchmark);
+    Ok(ask)
 }
 
 /// One reason why a node could never admit a request.
@@ -284,7 +288,11 @@ pub fn request_misfit(
         }];
     };
 
-    let cap = entry.resources.clone().unwrap_or_default();
+    // nodo `quantities.announcement_of` raises for an announcement that it refuses.
+    // TODO(phase3): such an announcement is no reason to skip here (the node is asked).
+    let Ok(cap) = crate::quantities::announcement_of(entry) else {
+        return Vec::new();
+    };
     let mut found = Vec::new();
     if let (Some(cap), Some(asked)) = (cap.mem_limit, ask.mem_limit) {
         if asked > cap {
