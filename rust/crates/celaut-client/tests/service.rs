@@ -12,21 +12,22 @@ use celaut_client::session::parse_service_id;
 use celaut_client::{
     quotes, quotes_for, ClientError, MemoryPeerStore, NodeSession, ResourceRefusal, ResourcesError,
 };
-use celaut_proto::celaut::contract::Ledger;
+use celaut_balancer::descriptors::{CPU, DISK_TIME, MEMORY, MODIFY_RESOURCES, SCARCITY_MAX, SCHEDULE};
+use celaut_balancer::quantities::{resource_quantities, Sysresources};
 use celaut_proto::celaut::instance::UriSlot;
-use celaut_proto::celaut::metadata::hash_tag::Hash;
-use celaut_proto::celaut::service::container::Architecture;
+use celaut_proto::celaut::Hash;
 use celaut_proto::celaut::{
-    Amount, AmountKeyValue, ArchitectureResources, BytesKeyValue, Client, Configuration, Contract,
-    ContractRate, EstimatedCost, ExecutionReceipt, Instance, Metrics, ModifyDepositInput,
-    ModifyDepositOutput, ModifyServiceSystemResourcesInput, ModifyServiceSystemResourcesOutput,
-    Peer, RecursionGuard, Refund, ServiceInstance, Sysresources, TokenMessage,
+    Ack, Amount, ArchitectureResources, BytesKeyValue, Client, Configuration, Contract,
+    ContractRate, Descriptor, EstimatedCost, Instance, InstanceState, ModifyDepositInput,
+    ModifyServiceSystemResourcesInput, Peer, Policy, Quantity, Rate, RecursionGuard, Refund,
+    ServiceInstance, Signed, TokenMessage,
 };
-use celaut_wire::gateway::SHA3_256_TYPE;
+use celaut_wire::gateway::{PEER_TYPE, SHA3_256_TYPE};
+use celaut_wire::signed::sign_with_seed;
+use celaut_wire::statement::remaining_hops;
 use celaut_wire::WireError;
 use common::{stream_of, FixedStreams};
 use prost::Message;
-use ring::signature::{Ed25519KeyPair, KeyPair};
 
 const SERVICE: [u8; 32] = [0xab; 32];
 
@@ -41,27 +42,22 @@ fn signal() -> Buffer {
     }
 }
 
-/// The Peer of the vectors, signed by the key of `seed`, with only an ERG contract at
-/// `mu_per_nano_erg` if given, else with no contract. Gives the Peer and its peer_id.
-fn peer_of(seed: u8, mu_per_nano_erg: Option<&str>) -> (Peer, String) {
-    peer_with(seed, mu_per_nano_erg, None)
-}
-
-/// [`peer_of`], with `resources` as `Peer.resources` if given.
-fn peer_with(
-    seed: u8,
+/// A Peer of the vectors, with only an ERG contract at `mu_per_nano_erg` if given.
+fn unsigned_peer(
     mu_per_nano_erg: Option<&str>,
     resources: Option<Vec<ArchitectureResources>>,
-) -> (Peer, String) {
-    let mut peer = common::vectors().peers[0].peer();
+) -> Peer {
+    let mut peer = Peer {
+        ts: 1_800_000_000,
+        ..Default::default()
+    };
     if let Some(resources) = resources {
         peer.resources = resources;
     }
-    peer.payment_contracts.clear();
     if let Some(rate) = mu_per_nano_erg {
         peer.payment_contracts = vec![ContractRate {
             contract: Some(Contract {
-                ledger: Some(Ledger {
+                ledger: Some(Descriptor {
                     tags: vec!["ergo-mainnet".into()],
                     ..Default::default()
                 }),
@@ -74,18 +70,26 @@ fn peer_with(
             mu_per_unit: mu(rate),
         }];
     }
-    sign_peer(peer, seed)
+    peer
 }
 
-/// Sign `peer` with the key of `seed`. Gives the Peer and its peer_id.
-fn sign_peer(mut peer: Peer, seed: u8) -> (Peer, String) {
-    let pair = Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap();
-    peer.public_key = hex::encode(pair.public_key().as_ref());
-    let digest = celaut_client::peer::content_digest(&peer);
-    let payload = celaut_client::peer::signed_payload(&peer.public_key, peer.ts, &digest);
-    peer.signature = hex::encode(pair.sign(payload.as_bytes()).as_ref());
-    let id = peer.public_key.clone();
-    (peer, id)
+/// The Peer of the vectors, signed by the key of `seed`. Gives the Signed and its peer_id.
+fn peer_of(seed: u8, mu_per_nano_erg: Option<&str>) -> (Signed, String) {
+    peer_with(seed, mu_per_nano_erg, None)
+}
+
+/// [`peer_of`], with `resources` as `Peer.resources` if given.
+fn peer_with(
+    seed: u8,
+    mu_per_nano_erg: Option<&str>,
+    resources: Option<Vec<ArchitectureResources>>,
+) -> (Signed, String) {
+    sign_peer(unsigned_peer(mu_per_nano_erg, resources), seed)
+}
+
+/// Sign `peer` with the key of `seed` (nodo `signed.wrap_with` / `sign_with_seed`).
+fn sign_peer(peer: Peer, seed: u8) -> (Signed, String) {
+    sign_with_seed(&peer, PEER_TYPE, vec![], &[seed; 32]).unwrap()
 }
 
 /// A session with the node of `seed`; `more` are the answers after the opening.
@@ -113,20 +117,38 @@ async fn session_priced(
     rates: &[(&str, &str)],
     more: Vec<Vec<Buffer>>,
 ) -> NodeSession<FixedStreams> {
-    let (mut peer, _) = peer_with(1, None, None);
-    peer.rates = rates
-        .iter()
-        .map(|(k, v)| AmountKeyValue {
-            key: (*k).into(),
-            value: mu(v),
-        })
-        .collect();
-    let (peer, peer_id) = sign_peer(peer, 1);
-    open_with(peer, peer_id, more).await
+    let mut peer = unsigned_peer(None, None);
+    for (k, v) in rates {
+        match *k {
+            "disk_mu_per_gib_second" => peer.rates.push(rate_of(DISK_TIME, v)),
+            "modify_resources_mu" => peer.rates.push(rate_of(MODIFY_RESOURCES, v)),
+            "scarcity_max_multiplier" => peer.promises.push(Policy {
+                descriptor: Some(Descriptor {
+                    formal: SCARCITY_MAX.as_bytes().to_vec(),
+                    ..Default::default()
+                }),
+                value: v.as_bytes().to_vec(),
+            }),
+            other => panic!("unknown rate {other}"),
+        }
+    }
+    let (signed, peer_id) = sign_peer(peer, 1);
+    open_with(signed, peer_id, more).await
+}
+
+fn rate_of(formal: &str, n: &str) -> Rate {
+    Rate {
+        descriptor: Some(Descriptor {
+            formal: formal.as_bytes().to_vec(),
+            ..Default::default()
+        }),
+        value: mu(n),
+        ..Default::default()
+    }
 }
 
 async fn open_with(
-    peer: Peer,
+    signed: Signed,
     peer_id: String,
     more: Vec<Vec<Buffer>>,
 ) -> NodeSession<FixedStreams> {
@@ -138,7 +160,7 @@ async fn open_with(
                 ..Default::default()
             },
         ),
-        stream_of(1, &peer),
+        stream_of(1, &signed),
     ];
     answers.extend(more);
     NodeSession::open(
@@ -165,6 +187,11 @@ fn quote(cost: &str) -> EstimatedCost {
 }
 
 /// The answer of GetServiceEstimatedCost and StartService: the signal, then the reply.
+fn after_quote(seed: u8, cost: &str) -> Vec<Buffer> {
+    let (signed, _) = celaut_wire::offer::sign_with_seed(&quote(cost), &[seed; 32]).unwrap();
+    after_signal(&signed)
+}
+
 fn after_signal(message: &impl Message) -> Vec<Buffer> {
     let mut out = vec![signal()];
     out.extend(stream_of(1, message));
@@ -177,7 +204,7 @@ fn indices(parts: &[Part]) -> Vec<i32> {
 
 #[tokio::test]
 async fn client_guard_and_configuration_come_before_the_hash() {
-    let s = session(vec![after_signal(&quote("5")), after_signal(&quote("5"))]).await;
+    let s = session(vec![after_quote(1, "5"), after_quote(1, "5")]).await;
     let configuration = Configuration {
         initial_mu: mu("1000"),
         ..Default::default()
@@ -206,7 +233,7 @@ async fn client_guard_and_configuration_come_before_the_hash() {
 
 #[tokio::test]
 async fn the_guard_asks_for_no_delegation() {
-    let s = session(vec![after_signal(&quote("5"))]).await;
+    let s = session(vec![after_quote(1, "5")]).await;
     s.quote(SERVICE, Configuration::default()).await.unwrap();
     let (_, parts) = s.transport().request(2);
     let guard = RecursionGuard::decode(parts[1].data.as_slice()).unwrap();
@@ -214,15 +241,19 @@ async fn the_guard_asks_for_no_delegation() {
         guard,
         RecursionGuard {
             token: String::new(),
-            remaining_hops: Some(1),
+            policies: vec![remaining_hops(1)],
         }
     );
-    // `remaining_hops` is optional: 1 must be on the wire, not left out.
+    // The hops policy must be on the wire, not left out.
     assert!(!parts[1].data.is_empty());
 }
 
 #[tokio::test]
 async fn start_gives_the_token_and_the_slots() {
+    let receipt = Signed {
+        body: b"start-receipt".to_vec(),
+        signature: b"sig".to_vec(),
+    };
     let instance = ServiceInstance {
         token: "instance-token".into(),
         instance: Some(Instance {
@@ -232,17 +263,16 @@ async fn start_gives_the_token_and_the_slots() {
                 uri: vec![],
             }],
         }),
-        receipt: Some(ExecutionReceipt {
-            kind: "start".into(),
-            ..Default::default()
-        }),
+        envs_salt: vec![7; 16],
+        receipt: Some(receipt.clone()),
     };
     let s = session(vec![after_signal(&instance)]).await;
     let started = s.start(SERVICE, Configuration::default()).await.unwrap();
     assert_eq!(started.token, "instance-token");
     assert_eq!(started.slots(), vec![3030]);
     // The start receipt comes with it, for the app to check.
-    assert_eq!(started.receipt.map(|r| r.kind).as_deref(), Some("start"));
+    assert_eq!(started.receipt, Some(receipt));
+    assert_eq!(started.envs_salt, vec![7; 16]);
     let (method, parts) = s.transport().request(2);
     assert_eq!(method, "StartService");
     assert_eq!(indices(&parts), vec![1, 2, 4]);
@@ -253,6 +283,7 @@ async fn an_instance_with_no_token_is_refused() {
     let instance = ServiceInstance {
         token: String::new(),
         instance: Some(Instance::default()),
+        envs_salt: vec![1; 16],
         receipt: None,
     };
     let s = session(vec![after_signal(&instance)]).await;
@@ -270,13 +301,7 @@ async fn an_instance_with_no_token_is_refused() {
 async fn stop_gives_the_refund_and_metrics_the_balance() {
     let s = session(vec![
         stream_of(1, &Refund { amount: mu("123") }),
-        stream_of(
-            1,
-            &Metrics {
-                balance: mu("4500000"),
-                ..Default::default()
-            },
-        ),
+        stream_of(1, &Amount { n: "4500000".into() }),
         // A Refund with no amount has no bytes: nothing arrives, and that is 0.
         vec![],
     ])
@@ -286,7 +311,6 @@ async fn stop_gives_the_refund_and_metrics_the_balance() {
     assert_eq!(method, "StopService");
     let token = TokenMessage::decode(parts[0].data.as_slice()).unwrap();
     assert_eq!(token.token, "instance-token");
-    assert_eq!(token.slot, None);
     // The father client goes at index 2.
     assert_eq!(parts.len(), 2);
     assert_eq!(parts[1].index, 2);
@@ -312,16 +336,16 @@ async fn a_top_up_moves_credit_to_the_instance_with_modify_deposit() {
     let s = session(vec![
         stream_of(
             1,
-            &ModifyDepositOutput {
-                success: true,
-                message: "Deposit modified correctly".into(),
+            &Ack {
+                accepted: true,
+                reason: String::new(),
             },
         ),
         stream_of(
             1,
-            &ModifyDepositOutput {
-                success: false,
-                message: "Error charging the father".into(),
+            &Ack {
+                accepted: false,
+                reason: "Error charging the father".into(),
             },
         ),
     ])
@@ -352,16 +376,16 @@ async fn a_take_back_sends_a_negative_difference_to_modify_deposit() {
     let s = session(vec![
         stream_of(
             1,
-            &ModifyDepositOutput {
-                success: true,
-                message: "Deposit modified correctly".into(),
+            &Ack {
+                accepted: true,
+                reason: String::new(),
             },
         ),
         stream_of(
             1,
-            &ModifyDepositOutput {
-                success: false,
-                message: "The instance does not have that balance".into(),
+            &Ack {
+                accepted: false,
+                reason: "The instance does not have that balance".into(),
             },
         ),
     ])
@@ -393,11 +417,29 @@ fn resources(quota: Option<u64>, period: Option<u64>, mem: Option<u64>) -> Sysre
     }
 }
 
+fn quantity(formal: &str, value: u64) -> Quantity {
+    Quantity {
+        descriptor: Some(Descriptor {
+            formal: formal.as_bytes().to_vec(),
+            ..Default::default()
+        }),
+        value: Some(value),
+    }
+}
+
+/// InstanceState of `sysreq`. Zero CPU/RAM stay on the wire so a hibernation confirms.
 fn change_answer(sysreq: Sysresources, balance: &str) -> Vec<Buffer> {
+    let mut resources = resource_quantities(&sysreq);
+    if sysreq.cpu_quota == Some(0) {
+        resources.insert(0, quantity(CPU, 0));
+    }
+    if sysreq.mem_limit == Some(0) {
+        resources.push(quantity(MEMORY, 0));
+    }
     stream_of(
         1,
-        &ModifyServiceSystemResourcesOutput {
-            sysreq: Some(sysreq),
+        &InstanceState {
+            resources,
             balance: mu(balance),
             ..Default::default()
         },
@@ -438,8 +480,8 @@ async fn the_read_of_the_resources_sends_the_token_and_no_change() {
     assert_eq!(now.balance_mu, 900);
     let input = resource_request(&s, 2);
     assert_eq!(input.service_token, "instance-token");
-    assert_eq!(input.max_sysreq, None);
-    assert_eq!(input.min_sysreq, None);
+    assert!(input.resources.is_empty());
+    assert_eq!(input.hibernated, None);
 
     // All zero: nothing to store for a wake.
     let err = s.current_resources("instance-token").await.unwrap_err();
@@ -467,11 +509,8 @@ async fn hibernate_sets_cpu_quota_and_mem_limit_to_zero() {
     assert_eq!(done.balance_mu, 700);
     let input = resource_request(&s, 2);
     assert_eq!(input.service_token, "instance-token");
-    let max = input.max_sysreq.unwrap();
-    // A 0 that is set is sent: the field has a presence bit.
-    assert_eq!(max.cpu_quota, Some(0));
-    assert_eq!(max.mem_limit, Some(0));
-    assert_eq!(max.cpu_period, None);
+    assert_eq!(input.hibernated, Some(true));
+    assert!(input.resources.is_empty());
 }
 
 #[tokio::test]
@@ -492,13 +531,9 @@ async fn wake_sends_the_three_fields_and_gives_the_resources_now() {
     assert_eq!(done.balance_mu, 600);
     let input = resource_request(&s, 2);
     assert_eq!(input.service_token, "instance-token");
-    let max = input.max_sysreq.unwrap();
-    assert_eq!(max.cpu_quota, Some(50_000));
-    assert_eq!(max.cpu_period, Some(100_000));
-    assert_eq!(max.mem_limit, Some(1 << 30));
-    // Only the three fields go to the node.
-    assert_eq!(max.disk_space, None);
-    assert_eq!(max.blkio_weight, None);
+    assert_eq!(input.hibernated, Some(false));
+    let sent = resource_quantities(&resources(Some(50_000), Some(100_000), Some(1 << 30)));
+    assert_eq!(input.resources, sent);
     // No part: balance 0 and no resources, not an error.
     let empty = s.wake("instance-token", &stored).await.unwrap();
     assert_eq!(empty.balance_mu, 0);
@@ -559,7 +594,7 @@ async fn a_bad_amount_is_an_error() {
 #[tokio::test]
 async fn quotes_rank_the_nodes_and_use_the_cache() {
     // a: 900 MU at 10 MU per nanoERG = 90 nanoERG. c: 100 MU at 1 = 100 nanoERG.
-    let a = session_of(1, Some("10"), vec![after_signal(&quote("900"))]).await;
+    let a = session_of(1, Some("10"), vec![after_quote(1, "900")]).await;
     // b: an answer that cannot be parsed. The node failed and is not a candidate.
     let b = session_of(
         2,
@@ -575,9 +610,9 @@ async fn quotes_rank_the_nodes_and_use_the_cache() {
         }]],
     )
     .await;
-    let c = session_of(3, Some("1"), vec![after_signal(&quote("100"))]).await;
+    let c = session_of(3, Some("1"), vec![after_quote(3, "100")]).await;
     // d: no ERG rate, so its price cannot be compared: last, even if it is cheap.
-    let d = session_of(4, None, vec![after_signal(&quote("1"))]).await;
+    let d = session_of(4, None, vec![after_quote(4, "1")]).await;
     let cache = Mutex::new(QuoteCache::new());
     let config = Configuration::default();
 
@@ -606,37 +641,39 @@ const GIB: u64 = 1 << 30;
 /// One announced entry for `tag` with a memory ceiling.
 fn announced(tag: &str, mem_limit: u64) -> ArchitectureResources {
     ArchitectureResources {
-        architecture: Some(Architecture {
+        architecture: Some(Descriptor {
             tags: vec![tag.into()],
             ..Default::default()
         }),
-        resources: Some(Sysresources {
+        resources: resource_quantities(&Sysresources {
             mem_limit: Some(mem_limit),
             ..Default::default()
         }),
+        benchmarks: Vec::new(),
+        facts: Vec::new(),
     }
 }
 
 #[tokio::test]
 async fn quotes_for_skips_the_nodes_that_can_never_run_the_service_and_does_not_call_them() {
-    let answer = || vec![after_signal(&quote("100"))];
+    let answer = |seed: u8| vec![after_quote(seed, "100")];
     // Big enough, too small, another architecture only, and a node that announced nothing.
     let big = session_with(
         1,
         Some("1"),
         Some(vec![announced("amd64", 4 * GIB)]),
-        answer(),
+        answer(1),
     )
     .await;
-    let small = session_with(2, Some("1"), Some(vec![announced("x86_64", GIB)]), answer()).await;
+    let small = session_with(2, Some("1"), Some(vec![announced("x86_64", GIB)]), answer(2)).await;
     let arm = session_with(
         3,
         Some("1"),
         Some(vec![announced("arm64", 8 * GIB)]),
-        answer(),
+        answer(3),
     )
     .await;
-    let silent = session_with(4, Some("1"), Some(vec![]), answer()).await;
+    let silent = session_with(4, Some("1"), Some(vec![]), answer(4)).await;
     let ask = ServiceAsk {
         architecture: Some("linux/amd64"),
         resources: Sysresources {
@@ -688,23 +725,27 @@ async fn quotes_skip_a_node_whose_announced_schedule_says_that_it_is_closed() {
     // nodo#344: a node whose Peer.activity_window says that it is closed now gets no
     // call, as nodo's balancer skips it; the answer says when its schedule opens. A
     // schedule that says it is open, or none at all, is asked.
-    use celaut_proto::celaut::{activity_window::Span, ActivityWindow};
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64;
     let minute = ((now / 60) % 1440) as i32;
-    let span = |from: i32, to: i32| ActivityWindow {
-        spans: vec![Span {
-            start_minute: (minute + from).rem_euclid(1440),
-            end_minute: (minute + to).rem_euclid(1440),
-        }],
-        on_close: 1,
-        ..Default::default()
+    let span = |from: i32, to: i32| {
+        let start = (minute + from).rem_euclid(1440);
+        let end = (minute + to).rem_euclid(1440);
+        Policy {
+            descriptor: Some(Descriptor {
+                formal: SCHEDULE.as_bytes().to_vec(),
+                ..Default::default()
+            }),
+            value: format!("{start}-{end}").into_bytes(),
+        }
     };
-    let windowed = |seed: u8, window: Option<ActivityWindow>| {
-        let (mut peer, _) = peer_with(seed, Some("1"), None);
-        peer.activity_window = window;
+    let windowed = |seed: u8, window: Option<Policy>| {
+        let mut peer = unsigned_peer(Some("1"), None);
+        if let Some(policy) = window {
+            peer.conditions = vec![policy];
+        }
         sign_peer(peer, seed)
     };
     // Closed by the Peer of the connection and by the current one (read again before the
@@ -717,13 +758,13 @@ async fn quotes_skip_a_node_whose_announced_schedule_says_that_it_is_closed() {
     let reopened = open_with(
         peer,
         id,
-        vec![stream_of(1, &reopened_peer), after_signal(&quote("100"))],
+        vec![stream_of(1, &reopened_peer), after_quote(4, "100")],
     )
     .await;
     let (peer, id) = windowed(2, Some(span(-10, 10)));
-    let open = open_with(peer, id, vec![after_signal(&quote("100"))]).await;
+    let open = open_with(peer, id, vec![after_quote(2, "100")]).await;
     let (peer, id) = windowed(3, None);
-    let silent = open_with(peer, id, vec![after_signal(&quote("100"))]).await;
+    let silent = open_with(peer, id, vec![after_quote(3, "100")]).await;
     let cache = Mutex::new(QuoteCache::new());
 
     let answer = quotes(
@@ -751,8 +792,8 @@ async fn quotes_skip_a_node_whose_announced_schedule_says_that_it_is_closed() {
 
 #[tokio::test]
 async fn quotes_for_with_no_ask_or_no_known_architecture_skips_no_node() {
-    let answer = || vec![after_signal(&quote("100"))];
-    let small = session_with(2, Some("1"), Some(vec![announced("amd64", 1)]), answer()).await;
+    let answer = |seed: u8| vec![after_quote(seed, "100")];
+    let small = session_with(2, Some("1"), Some(vec![announced("amd64", 1)]), answer(2)).await;
     let config = Configuration::default();
     let no_ask = quotes_for(
         &[&small],
@@ -765,7 +806,7 @@ async fn quotes_for_with_no_ask_or_no_known_architecture_skips_no_node() {
     assert_eq!(no_ask.ranked.len(), 1);
     assert!(no_ask.skipped.is_empty());
 
-    let small = session_with(2, Some("1"), Some(vec![announced("amd64", 1)]), answer()).await;
+    let small = session_with(2, Some("1"), Some(vec![announced("amd64", 1)]), answer(2)).await;
     let unknown = ServiceAsk {
         architecture: None,
         resources: Sysresources {
@@ -797,10 +838,10 @@ fn service_ids_are_64_hex_characters() {
 
 #[tokio::test]
 async fn a_resumed_session_keeps_the_client_id_and_makes_no_new_client() {
-    let (peer, peer_id) = peer_of(1, None);
+    let (signed, peer_id) = peer_of(1, None);
     let store = celaut_client::CelautDb::in_memory();
     let session = NodeSession::resume(
-        FixedStreams::new(vec![stream_of(1, &peer)]),
+        FixedStreams::new(vec![stream_of(1, &signed)]),
         &peer_id,
         "c11e47000000400080000000000000bb".into(),
         &store,
@@ -884,11 +925,8 @@ mod hibernation_record {
         assert_eq!(r.hibernated_at, Some(42));
         assert_eq!(r.stopped_at, None);
         // The read comes first, and has no change; then the zeroing request.
-        assert_eq!(resource_request(&s, 2).max_sysreq, None);
-        assert_eq!(
-            resource_request(&s, 3).max_sysreq.unwrap().mem_limit,
-            Some(0)
-        );
+        assert_eq!(resource_request(&s, 2).hibernated, None);
+        assert_eq!(resource_request(&s, 3).hibernated, Some(true));
     }
 
     #[tokio::test]
@@ -954,10 +992,11 @@ mod hibernation_record {
         let s = session(vec![change_answer(NOW.to_sysresources(), "600")]).await;
         let done = hibernation::wake(&s, &db, "i1").await.unwrap();
         assert_eq!(done.resources, NOW);
-        let max = resource_request(&s, 2).max_sysreq.unwrap();
+        let input = resource_request(&s, 2);
+        assert_eq!(input.hibernated, Some(false));
         assert_eq!(
-            (max.cpu_quota, max.cpu_period, max.mem_limit),
-            (Some(50_000), Some(100_000), Some(1 << 30))
+            input.resources,
+            resource_quantities(&NOW.to_sysresources())
         );
         let r = record(&db);
         assert_eq!(r.hibernated_at, None);
@@ -1011,11 +1050,12 @@ mod hibernation_record {
         let db = db_with(priced("1000000"));
         let s = session_priced(&RATES, vec![read_with_disk(10), zero()]).await;
         hibernation::hibernate(&s, &db, "i1", 42).await.unwrap();
-        // (27 + 1) MU per GiB and second, times 10 for scarcity, 10 GiB, 60 seconds.
+        // disk-time 27 MU per GiB per 3600 s, times scarcity-max 10, 10 GiB, 60 s:
+        // 27*10*10*60/3600 = 45.
         assert_eq!(
             record(&db).hibernated_price,
             Some(HibernatedPrice {
-                disk_maintenance_mu: "168000".into(),
+                disk_maintenance_mu: "45".into(),
                 wake_fee_mu: "10000".into(),
             })
         );
@@ -1023,12 +1063,12 @@ mod hibernation_record {
 
     #[tokio::test]
     async fn the_price_of_the_disk_is_never_more_than_the_awake_price() {
-        let db = db_with(priced("50000"));
+        let db = db_with(priced("10"));
         let s = session_priced(&RATES, vec![read_with_disk(10), zero()]).await;
         hibernation::hibernate(&s, &db, "i1", 42).await.unwrap();
         assert_eq!(
             record(&db).hibernated_price.unwrap().disk_maintenance_mu,
-            "50000"
+            "10"
         );
     }
 
@@ -1067,67 +1107,13 @@ mod hibernation_record {
 }
 
 #[tokio::test]
-async fn support_chat_sends_with_the_client_only_and_reads_the_thread() {
-    use celaut_proto::celaut::{ChatAck, ChatEntry, ChatMessage, ChatThread, ChatThreadRequest};
-    let thread = ChatThread {
-        entries: vec![
-            ChatEntry {
-                sequence: 1,
-                ts: 10,
-                from_operator: false,
-                body: "hello".into(),
-            },
-            ChatEntry {
-                sequence: 2,
-                ts: 20,
-                from_operator: true,
-                body: "hi".into(),
-            },
-        ],
-        latest: 2,
-    };
-    let s = session(vec![
-        stream_of(1, &ChatAck { stored: true, reason: String::new() }),
-        // A refusal has a reason.
-        stream_of(1, &ChatAck { stored: false, reason: "too long".into() }),
-        stream_of(1, &thread),
-        // An empty thread has no bytes.
-        vec![],
-    ])
-    .await;
-
-    let ack = s.support_send("hello").await.unwrap().unwrap();
-    assert!(ack.stored);
-    let (method, parts) = s.transport().request(2);
-    assert_eq!(method, "Chat");
-    assert_eq!(parts.len(), 1);
-    assert_eq!(parts[0].index, 1);
-    let sent = ChatMessage::decode(parts[0].data.as_slice()).unwrap();
-    assert_eq!(sent.client_id, s.client_id());
-    assert_eq!(sent.body, "hello");
-    assert_eq!(sent.conversation_id, None);
-
-    let ack = s.support_send("x").await.unwrap().unwrap();
-    assert!(!ack.stored);
-    assert_eq!(ack.reason, "too long");
-
-    let got = s.support_thread(0).await.unwrap().unwrap();
-    assert_eq!(got, thread);
-    let (method, parts) = s.transport().request(4);
-    assert_eq!(method, "GetChatThread");
-    assert_eq!(parts.len(), 2);
-    assert_eq!(parts[0].index, 1);
-    assert_eq!(
-        ChatThreadRequest::decode(parts[0].data.as_slice()).unwrap().after_sequence,
-        0
-    );
-    assert_eq!(parts[1].index, 2);
-    assert_eq!(
-        Client::decode(parts[1].data.as_slice()).unwrap().client_id,
-        s.client_id()
-    );
-
-    let empty = s.support_thread(2).await.unwrap().unwrap();
-    assert!(empty.entries.is_empty());
-    assert_eq!(empty.latest, 0);
+async fn support_chat_is_not_on_the_gateway() {
+    // TODO(phase3): nodo c2a61f6f moved Chat to celaut.chat.Chat over gRPC.
+    // NodeSession::support_send / support_thread return None until the session has a
+    // gRPC channel (session.rs).
+    let s = session(vec![]).await;
+    let calls = s.transport().calls();
+    assert!(s.support_send("hello").await.unwrap().is_none());
+    assert!(s.support_thread(0).await.unwrap().is_none());
+    assert_eq!(s.transport().calls(), calls);
 }
