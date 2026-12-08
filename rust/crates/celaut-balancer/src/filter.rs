@@ -339,31 +339,82 @@ pub fn request_misfit(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use celaut_proto::celaut::Uint64KeyValue;
+    use crate::descriptors::{BENCHMARKS, CPU, DISK, MEMORY};
+    use crate::quantities::{Score, CPU_PERIOD_US};
+    use celaut_proto::celaut::Quantity;
 
     const GIB: u64 = 1 << 30;
 
-    fn tags(tags: &[&str]) -> Option<Architecture> {
-        Some(Architecture {
+    fn tags(tags: &[&str]) -> Option<Descriptor> {
+        Some(Descriptor {
             tags: tags.iter().map(|t| t.to_string()).collect(),
             ..Default::default()
         })
     }
 
-    fn bench(entries: &[(&str, u64)]) -> Vec<Uint64KeyValue> {
+    fn bench(entries: &[(&str, u64)]) -> Vec<Score> {
         entries
             .iter()
-            .map(|(k, v)| Uint64KeyValue {
+            .map(|(k, v)| Score {
                 key: k.to_string(),
                 value: Some(*v),
             })
             .collect()
     }
 
+    fn quantity(formal: &str, value: Option<u64>) -> Quantity {
+        Quantity {
+            descriptor: Some(Descriptor {
+                formal: formal.as_bytes().to_vec(),
+                ..Default::default()
+            }),
+            value,
+        }
+    }
+
+    /// The formal of a benchmark key (`descriptors.BENCHMARKS`, nodo `quantities.SCORE_FORMALS`).
+    fn bench_formal(key: &str) -> &'static str {
+        BENCHMARKS
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, f)| *f)
+            .unwrap_or_else(|| panic!("{key} is no benchmark of nodo"))
+    }
+
+    fn bench_q(scores: &[Score]) -> Vec<Quantity> {
+        scores
+            .iter()
+            .map(|s| quantity(bench_formal(&s.key), s.value))
+            .collect()
+    }
+
+    /// The quantities that `quantities.read_resources` reads back as `sys`: the CPU in
+    /// millicores (`cpu_quota = value * 100`, period 100000), the memory and the disk.
+    fn resources_q(sys: &Sysresources) -> Vec<Quantity> {
+        let mut out = Vec::new();
+        if let Some(quota) = sys.cpu_quota {
+            let period = sys.cpu_period.filter(|p| *p != 0).unwrap_or(CPU_PERIOD_US);
+            assert_eq!(
+                period, CPU_PERIOD_US,
+                "an announcement has the period 100000"
+            );
+            out.push(quantity(CPU, Some(quota / (CPU_PERIOD_US / 1000))));
+        }
+        if sys.mem_limit.is_some() {
+            out.push(quantity(MEMORY, sys.mem_limit));
+        }
+        if sys.disk_space.is_some() {
+            out.push(quantity(DISK, sys.disk_space));
+        }
+        out
+    }
+
     fn announced(arch: &[&str], resources: Sysresources) -> ArchitectureResources {
         ArchitectureResources {
             architecture: tags(arch),
-            resources: Some(resources),
+            resources: resources_q(&resources),
+            benchmarks: bench_q(&resources.benchmark),
+            facts: Vec::new(),
         }
     }
 
@@ -423,45 +474,53 @@ mod tests {
     #[test]
     fn the_ask_has_the_at_most_limits_and_the_at_init_benchmark() {
         let resources = Resources {
-            at_init: Some(Sysresources {
+            at_init: resources_q(&Sysresources {
                 mem_limit: Some(1),
-                benchmark: bench(&[("int_ops_per_sec", 500_000)]),
                 ..Default::default()
             }),
-            at_most: Some(Sysresources {
+            at_most: resources_q(&Sysresources {
                 mem_limit: Some(GIB),
                 cpu_quota: Some(100_000),
-                benchmark: bench(&[("int_ops_per_sec", 7)]),
                 ..Default::default()
             }),
+            benchmarks: bench_q(&bench(&[("int_ops_per_sec", 500_000)])),
         };
-        let ask = ask_of(&resources);
+        let ask = ask_of(&resources).unwrap();
         assert_eq!(ask.mem_limit, Some(GIB));
         assert_eq!(ask.cpu_quota, Some(100_000));
         assert_eq!(ask.benchmark, bench(&[("int_ops_per_sec", 500_000)]));
     }
 
     #[test]
+    fn a_benchmark_in_the_limits_is_refused() {
+        // nodo `quantities.read_resources`: a formal of a benchmark is not valid there.
+        let resources = Resources {
+            at_most: bench_q(&bench(&[("int_ops_per_sec", 7)])),
+            ..Default::default()
+        };
+        assert!(ask_of(&resources).is_err());
+    }
+
+    #[test]
     fn the_ask_with_no_at_most_or_no_at_init_is_empty_of_that_part() {
         let only_init = Resources {
-            at_init: Some(scores(&[("flt_ops_per_sec", 3)])),
-            at_most: None,
+            benchmarks: bench_q(&bench(&[("flt_ops_per_sec", 3)])),
+            ..Default::default()
         };
-        let ask = ask_of(&only_init);
+        let ask = ask_of(&only_init).unwrap();
         assert_eq!(ask.mem_limit, None);
         assert_eq!(ask.benchmark, bench(&[("flt_ops_per_sec", 3)]));
         let only_most = Resources {
-            at_init: None,
-            at_most: Some(Sysresources {
+            at_most: resources_q(&Sysresources {
                 disk_space: Some(5),
-                benchmark: bench(&[("flt_ops_per_sec", 3)]),
                 ..Default::default()
             }),
+            ..Default::default()
         };
-        let ask = ask_of(&only_most);
+        let ask = ask_of(&only_most).unwrap();
         assert_eq!(ask.disk_space, Some(5));
         assert!(ask.benchmark.is_empty());
-        assert_eq!(ask_of(&Resources::default()), Sysresources::default());
+        assert_eq!(ask_of(&Resources::default()), Ok(Sysresources::default()));
     }
 
     #[test]
@@ -533,7 +592,7 @@ mod tests {
     fn an_entry_with_no_architecture_never_matches() {
         let announced = vec![ArchitectureResources {
             architecture: None,
-            resources: Some(ceilings()),
+            ..announced(&[], ceilings())
         }];
         let found = misfit(&announced, &Sysresources::default());
         assert!(matches!(found.as_slice(), [Misfit::NotRun { .. }]));
@@ -690,7 +749,7 @@ mod tests {
         assert!(misfit(&amd64(Sysresources::default()), &ask).is_empty());
         let no_resources = vec![ArchitectureResources {
             architecture: tags(&["amd64"]),
-            resources: None,
+            ..Default::default()
         }];
         assert!(misfit(&no_resources, &ask).is_empty());
     }
@@ -762,19 +821,27 @@ mod tests {
 
     #[test]
     fn an_unknown_primitive_is_not_enforced_even_when_the_node_has_a_score() {
-        let announced = amd64(scores(&[("quantum_ops_per_sec", 1)]));
+        // nodo c2a61f6f: a score with a formal that the node does not know is refused in an
+        // announcement (`quantities.read_benchmarks`), so only the request can name one.
+        let announced = amd64(scores(&[("int_ops_per_sec", 1)]));
         assert!(misfit(&announced, &required(&[("quantum_ops_per_sec", 9)])).is_empty());
+        let mut unknown = amd64(Sysresources::default());
+        unknown[0]
+            .benchmarks
+            .push(quantity("quantum_ops_per_sec", Some(1)));
+        assert!(crate::quantities::announcement_of(&unknown[0]).is_err());
+        assert!(misfit(&unknown, &required(&[("quantum_ops_per_sec", 9)])).is_empty());
     }
 
     #[test]
     fn an_entry_with_no_value_says_nothing() {
         let mut cap = Sysresources::default();
-        cap.benchmark.push(Uint64KeyValue {
+        cap.benchmark.push(Score {
             key: "int_ops_per_sec".into(),
             value: None,
         });
         let mut ask = Sysresources::default();
-        ask.benchmark.push(Uint64KeyValue {
+        ask.benchmark.push(Score {
             key: "int_ops_per_sec".into(),
             value: None,
         });
@@ -914,11 +981,12 @@ mod tests {
     #[test]
     fn a_service_ask_is_held_against_the_announcement() {
         let resources = Resources {
-            at_init: Some(scores(&[("int_ops_per_sec", 500_000)])),
-            at_most: Some(Sysresources {
+            at_init: Vec::new(),
+            at_most: resources_q(&Sysresources {
                 mem_limit: Some(2 * GIB),
                 ..Default::default()
             }),
+            benchmarks: bench_q(&bench(&[("int_ops_per_sec", 500_000)])),
         };
         let ask = ServiceAsk::of(tags(&["linux/amd64"]).as_ref(), Some(&resources));
         let mut cap = ceilings();
