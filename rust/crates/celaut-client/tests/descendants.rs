@@ -19,11 +19,15 @@ use celaut_client::descendants::{
 use celaut_client::receipts::{summarize_descendant, Fault};
 use celaut_client::{MemoryPeerStore, NodeSession};
 use celaut_proto::celaut::{
-    Amount, AmountKeyValue, BalanceMovement, BalanceStatement, Client, ExecutionReceipt, Peer,
+    Amount, BalanceMovement, BalanceStatement, Client, Descriptor, Hash, Peer, Policy, Rate,
+    Signed, TunnelCheckpoint,
 };
-use celaut_wire::receipt::{self, sign_with_seed, DIRECTION_IN, PLANE_TUNNEL};
+use celaut_wire::descriptors::{MOVEMENT_KINDS, RATE_TUNNEL_OPEN};
+use celaut_wire::hash::{self, parse_id};
+use celaut_wire::receipt::{self, DIRECTION_IN};
 use celaut_wire::statement::{
     self, account_ref, genesis_hash, instance_ref, movement_hash, Rates, StatementError,
+    RATE_STATEMENT_QUERY, RATE_STATEMENT_ROW,
 };
 use celaut_wire::{ReceiptEvent, StreamReceipt, Transport, TunnelOpener, WireError};
 use common::stream_of;
@@ -83,40 +87,79 @@ fn stop(reason: &str, leftover: u128) -> Row {
     )
 }
 
-/// A signed statement of `account` for the rows, from seq `from` (the chain starts at the
-/// genesis hash only if `from` is 1; for a later start the first `prev_hash` is a made-up
-/// hash, as the app cannot check it). The head is the last row.
+/// The kind of a movement: the formal of `balance_movements/<stem>` (with `_` for `-`), and
+/// the value of `detail` (a JSON object) as nodo writes it: lines `key=value` sorted by key
+/// (`ledger.kind_value`). As the tests of `celaut-wire` write it.
+fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
+    let stem = kind.replace('_', "-");
+    let formal = MOVEMENT_KINDS
+        .iter()
+        .find(|(s, _)| *s == stem)
+        .map_or(kind, |(_, f)| f);
+    let value = match serde_json::from_str::<serde_json::Value>(detail) {
+        Ok(serde_json::Value::Object(object)) => {
+            let mut keys: Vec<_> = object.iter().collect();
+            keys.sort_by(|a, b| a.0.cmp(b.0));
+            keys.iter()
+                .map(|(k, v)| match v {
+                    serde_json::Value::String(t) => format!("{k}={t}\n"),
+                    other => format!("{k}={other}\n"),
+                })
+                .collect::<String>()
+        }
+        _ => detail.to_string(),
+    };
+    Some(Policy {
+        descriptor: Some(Descriptor {
+            formal: formal.as_bytes().to_vec(),
+            ..Default::default()
+        }),
+        value: value.into_bytes(),
+    })
+}
+
+/// A made-up Blake2b-256 hash whose value is 32 times `byte`.
+fn made_up(byte: u8) -> Hash {
+    Hash {
+        r#type: hash::Algorithm::Blake2b256.type_bytes(),
+        value: vec![byte; 32],
+    }
+}
+
+/// A statement of `account` for the rows, from seq `from` (the chain starts at the genesis
+/// hash only if `from` is 1; for a later start the first `prev_hash` is a made-up hash, as
+/// the app cannot check it). The head is the last row. [`Fixed`] signs it when it answers;
+/// [`signed`] signs it for a direct call of `statement::verify`.
 fn statement_of(
     token: &str,
     iref: &str,
     from: u64,
-    kept_prev: Option<&str>,
+    kept_prev: Option<&Hash>,
     rows: &[Row],
 ) -> BalanceStatement {
-    let account = account_ref(token);
+    let account = parse_id(&account_ref(token)).unwrap();
     let mut prev = match (from, kept_prev) {
         (1, _) => genesis_hash(&account),
-        (_, Some(h)) => h.to_string(),
-        _ => "11".repeat(32),
+        (_, Some(h)) => Some(h.clone()),
+        _ => Some(made_up(0x11)),
     };
     let mut movements = Vec::new();
     for (i, (kind, mref, detail)) in rows.iter().enumerate() {
-        let mut m = BalanceMovement {
+        let m = BalanceMovement {
             seq: from + i as u64,
-            ts: stamp() - 500 + (from + i as u64) as i64,
+            ts: (stamp() - 500) as u64 + from + i as u64,
             amount: amount("0"),
             balance_after: amount("0"),
-            kind: (*kind).into(),
-            instance_ref: mref.clone(),
-            detail: detail.clone(),
+            kind: kind_policy(kind, detail),
+            instance_ref: parse_id(mref),
             prev_hash: prev.clone(),
         };
         prev = movement_hash(&m);
         movements.push(m);
     }
     let head_seq = from + rows.len() as u64 - 1;
-    let mut s = BalanceStatement {
-        account_ref: account,
+    BalanceStatement {
+        account_ref: Some(account),
         from_seq: from,
         to_seq: 0,
         movements,
@@ -125,20 +168,27 @@ fn statement_of(
         head_hash: prev,
         oldest_seq: 1,
         retention_days: 0,
-        ts: stamp(),
-        signature: String::new(),
+        ts: stamp() as u64,
         relayed: false,
-        service_id: String::new(),
-        instance_ref: iref.into(),
-    };
-    statement::sign_with_seed(&mut s, &SEED).unwrap();
-    s
+        service_id: None,
+        instance_ref: parse_id(iref),
+        receipts: vec![],
+    }
 }
 
-/// Re-sign after a change.
-fn resigned(mut s: BalanceStatement) -> BalanceStatement {
-    statement::sign_with_seed(&mut s, &SEED).unwrap();
-    s
+/// The `Signed` statement, as the node of `SEED` sends it.
+fn signed(s: BalanceStatement) -> Signed {
+    let (signed, id) = statement::sign_with_seed(&s, &SEED).unwrap();
+    assert_eq!(id, peer_id());
+    signed
+}
+
+/// The service `cd..cd` (the one of the held instance) or another one as a hash.
+fn service_hash(hex_value: &str) -> Option<Hash> {
+    Some(Hash {
+        r#type: hash::Algorithm::Blake2b256.type_bytes(),
+        value: hex::decode(hex_value).unwrap(),
+    })
 }
 
 /// A transport with fixed answers. It counts the calls and keeps the requests.
@@ -155,6 +205,9 @@ impl Fixed {
         }
     }
     fn with_statements(list: Vec<BalanceStatement>) -> Self {
+        Fixed::with_signed(list.into_iter().map(signed).collect())
+    }
+    fn with_signed(list: Vec<Signed>) -> Self {
         let t = Fixed::new();
         for s in list {
             t.answers
@@ -297,7 +350,7 @@ async fn the_request_names_the_ancestor_token_and_the_descendant() {
             .request()
             .clone(),
         &peer_id(),
-        s,
+        signed(s),
         None,
         stamp(),
     )
@@ -383,14 +436,14 @@ async fn the_children_are_found_level_by_level_and_each_read_is_a_call() {
 async fn a_second_read_goes_on_after_the_last_row_and_keeps_the_head() {
     let (mut data, root) = data_with_instance();
     let first = statement_of(TOKEN, "", 1, None, &[bound(&child(1))]);
-    let first_hash = first.head_hash.clone();
+    let first_hash = first.head_hash.clone().unwrap();
     let t = Fixed::with_statements(vec![first]);
     let v = read(&data, &root, &t, 2, u128::MAX).await.unwrap();
     apply_read(&mut data, &root, &v, 1).unwrap();
     let r = &data.descendants[&root];
     assert_eq!(
         (r.rows_seq, r.head_seq, r.head_hash.as_str()),
-        (1, 1, first_hash.as_str())
+        (1, 1, hash::id(&first_hash).as_str())
     );
 
     // The next read asks from seq 2. The new row hangs from the kept head.
@@ -408,7 +461,7 @@ async fn a_second_read_goes_on_after_the_last_row_and_keeps_the_head() {
     assert_eq!(data.descendants[&root].rows_seq, 2);
 
     // A node that goes back on its head is refused.
-    let other = statement_of(TOKEN, "", 2, Some(&"22".repeat(32)), &[bound(&child(5))]);
+    let other = statement_of(TOKEN, "", 2, Some(&made_up(0x22)), &[bound(&child(5))]);
     let t = Fixed::with_statements(vec![other]);
     let e = read(&data, &root, &t, 2, u128::MAX).await.unwrap_err();
     assert!(
@@ -428,7 +481,7 @@ fn the_depth_and_the_number_of_descendants_are_capped() {
         statement::verify(
             &r,
             &peer_id(),
-            statement_of(TOKEN, iref, 1, None, rows),
+            signed(statement_of(TOKEN, iref, 1, None, rows)),
             None,
             stamp(),
         )
@@ -649,16 +702,9 @@ async fn another_instance_ref_a_bad_signature_and_a_bad_chain_are_refused() {
     ));
 
     // A changed signature.
-    let mut s = statement_of(TOKEN, &child(1), 1, None, &rows);
-    s.signature.replace_range(
-        0..1,
-        if s.signature.starts_with('a') {
-            "b"
-        } else {
-            "a"
-        },
-    );
-    let e = read(&data, &c, &Fixed::with_statements(vec![s]), 2, u128::MAX)
+    let mut s = signed(statement_of(TOKEN, &child(1), 1, None, &rows));
+    s.signature[0] ^= 1;
+    let e = read(&data, &c, &Fixed::with_signed(vec![s]), 2, u128::MAX)
         .await
         .unwrap_err();
     assert!(matches!(
@@ -668,11 +714,11 @@ async fn another_instance_ref_a_bad_signature_and_a_bad_chain_are_refused() {
 
     // A broken chain, signed.
     let mut s = statement_of(TOKEN, &child(1), 1, None, &rows);
-    s.movements[0].prev_hash = "33".repeat(32);
+    s.movements[0].prev_hash = Some(made_up(0x33));
     let e = read(
         &data,
         &c,
-        &Fixed::with_statements(vec![resigned(s)]),
+        &Fixed::with_statements(vec![s]),
         2,
         u128::MAX,
     )
@@ -708,21 +754,34 @@ fn the_descendants_go_with_their_instance_and_a_merge_keeps_both() {
 
 // ─── The session ──────────────────────────────────────────────────────────
 
-fn signed_peer(rates: &[(&str, &str)]) -> Peer {
-    let mut peer = common::vectors().peers[0].peer();
+/// The `Signed` Peer of the node of `SEED` with `rates` (formal, MU), sorted by formal as
+/// nodo `rates.sort_rates` sends them.
+fn signed_peer(rates: &[(&str, &str)]) -> Signed {
+    let mut peer = Peer::default();
     peer.rates = rates
         .iter()
-        .map(|(k, v)| AmountKeyValue {
-            key: (*k).into(),
+        .map(|(formal, v)| Rate {
+            descriptor: Some(Descriptor {
+                formal: formal.as_bytes().to_vec(),
+                ..Default::default()
+            }),
             value: amount(v),
+            ..Default::default()
         })
         .collect();
-    let pair = Ed25519KeyPair::from_seed_unchecked(&SEED).unwrap();
-    peer.public_key = peer_id();
-    let digest = celaut_client::peer::content_digest(&peer);
-    let payload = celaut_client::peer::signed_payload(&peer.public_key, peer.ts, &digest);
-    peer.signature = hex::encode(pair.sign(payload.as_bytes()).as_ref());
-    peer
+    peer.rates.sort_by(|a, b| {
+        let f = |r: &Rate| r.descriptor.as_ref().map(|d| d.formal.clone());
+        f(a).cmp(&f(b))
+    });
+    let (signed, id) = celaut_wire::signed::sign_with_seed(
+        &peer,
+        celaut_wire::gateway::PEER_TYPE,
+        vec![],
+        &SEED,
+    )
+    .unwrap();
+    assert_eq!(id, peer_id());
+    signed
 }
 
 /// The arguments of a descendant tunnel call: token, instance_ref, slot, hops.
@@ -797,7 +856,7 @@ async fn session(
         ),
         stream_of(1, &signed_peer(rates)),
     ];
-    answers.extend(more.iter().map(|s| stream_of(1, s)));
+    answers.extend(more.into_iter().map(|s| stream_of(1, &signed(s))));
     let node = Node {
         inner: common::FixedStreams::new(answers),
         tunnels: Mutex::new(Vec::new()),
@@ -808,7 +867,7 @@ async fn session(
         .expect("open")
 }
 
-const PRICED: [(&str, &str); 2] = [("statement_query_mu", "100"), ("statement_row_mu", "1")];
+const PRICED: [(&str, &str); 2] = [(RATE_STATEMENT_QUERY, "100"), (RATE_STATEMENT_ROW, "1")];
 
 #[tokio::test]
 async fn the_session_quotes_from_the_rates_of_the_node_and_reads_once() {
@@ -842,7 +901,7 @@ async fn the_session_quotes_from_the_rates_of_the_node_and_reads_once() {
 #[tokio::test]
 async fn a_node_that_gives_no_rates_gives_no_quote() {
     let (data, root) = data_with_instance();
-    let s = session(&[("statement_query_mu", "100")], vec![], true).await;
+    let s = session(&[(RATE_STATEMENT_QUERY, "100")], vec![], true).await;
     assert!(matches!(
         s.quote_statement(&data.descendants[&root], 2),
         Err(DescendantError::NoRates)
@@ -906,35 +965,41 @@ async fn an_old_node_ends_the_tunnel_with_no_descendants() {
 
 // ─── The receipts ─────────────────────────────────────────────────────────
 
-fn checkpoint_for(execution_name: String) -> ExecutionReceipt {
+/// A Signed checkpoint of a tunnel stream (session `ab..ab`) by the node of `SEED`, as
+/// nodo `rpc_tunnel` sends it (the fields of `celaut.TunnelCheckpoint`).
+fn checkpoint_for(execution_name: Option<Hash>) -> Signed {
     let i = receipt::replay_chain([b"ping".as_slice()], DIRECTION_IN);
     let o = receipt::Chain::default();
-    let mut r = ExecutionReceipt {
-        kind: receipt::KIND_CHECKPOINT.into(),
-        execution_name,
+    let c = TunnelCheckpoint {
         ts: 100,
-        plane: PLANE_TUNNEL.into(),
-        session: "ab".repeat(8),
-        slot: "8080".into(),
+        execution_name,
+        session: vec![0xab; 8],
+        port: 8080,
         seq: 1,
-        in_events: i.events,
-        in_bytes: i.bytes,
-        in_head: i.head,
-        out_events: o.events,
-        out_bytes: o.bytes,
-        out_head: o.head,
+        close: false,
+        into_instance: Some(i.to_proto()),
+        from_instance: Some(o.to_proto()),
         mu_charged: amount("10"),
-        coverage: receipt::COVERAGE_CLIENT_TUNNEL.into(),
-        ..Default::default()
     };
-    sign_with_seed(&mut r, &SEED).unwrap();
-    r
+    receipt::sign_checkpoint(&c, &SEED).unwrap().0
 }
 
-fn event_of(r: ExecutionReceipt) -> ReceiptEvent {
+/// The event of a receipt as the tunnel gives it, checked against the node and the
+/// descendant `iref` (as `celaut_wire::tunnel` checks it).
+fn event_of(signed: Signed, iref: &Hash) -> ReceiptEvent {
+    let checked = receipt::check_checkpoint(
+        &signed,
+        Some(&peer_id()),
+        Some(receipt::Execution::InstanceRef(iref)),
+    );
+    let (checkpoint, problems) = match checked {
+        Ok(c) => (c.message, vec![]),
+        Err(p) => (TunnelCheckpoint::default(), p),
+    };
     ReceiptEvent::Receipt(StreamReceipt {
-        receipt: r,
-        problems: vec![],
+        signed,
+        checkpoint,
+        problems,
         ordering: vec![],
         sent_mismatch: false,
         got_mismatch: false,
@@ -956,29 +1021,32 @@ fn the_receipts_of_a_descendant_tunnel_are_kept_with_the_descendant() {
     .unwrap();
 
     let sink = descendants::receipt_sink(db.clone(), c.clone(), || 1234);
-    let good = receipt::execution_name_by_ref(&child(1), &peer_id()).unwrap();
-    sink(event_of(checkpoint_for(good)));
+    let iref = parse_id(&child(1)).unwrap();
+    let b2 = hash::Algorithm::Blake2b256.type_bytes();
+    let good = receipt::execution_name_by_ref(&iref, &peer_id(), &b2);
+    assert!(good.is_some());
+    sink(event_of(checkpoint_for(good), &iref));
     sink(ReceiptEvent::Ended {
-        session: Some("ab".repeat(8)),
+        session: Some(hex::encode([0xab; 8])),
         closed: false,
         cancelled: true,
     });
     // A receipt of an unknown descendant keeps nothing.
     let unknown = descendants::receipt_sink(db.clone(), "nobody".into(), || 1);
-    unknown(event_of(checkpoint_for("00".repeat(32))));
+    unknown(event_of(checkpoint_for(Some(made_up(0))), &iref));
 
     let data = db.snapshot();
     assert_eq!(data.descendant_receipts.len(), 1);
     assert!(data.receipts.is_empty(), "not in the receipts of instances");
     let kept = &data.descendant_receipts[&c];
-    let summary = summarize_descendant(kept, &peer_id(), &child(1));
+    let summary = summarize_descendant(kept, &peer_id(), &iref);
     assert_eq!(summary.faults, vec![]);
     assert_eq!(
         (summary.streams, summary.checkpoints, summary.cancelled),
         (1, 1, 1)
     );
     // Named by another descendant, or as a token, the same receipts are a fault.
-    let other = summarize_descendant(kept, &peer_id(), &child(2));
+    let other = summarize_descendant(kept, &peer_id(), &parse_id(&child(2)).unwrap());
     assert!(matches!(other.faults[0], Fault::Invalid { .. }));
     let as_token = celaut_client::receipts::summarize(kept, &peer_id(), &child(1));
     assert!(!as_token.faults.is_empty());
@@ -999,8 +1067,7 @@ async fn a_paged_read_is_not_a_proof_that_the_account_is_alive() {
     );
     let mut paged = full.clone();
     paged.movements.truncate(1);
-    let paged = resigned(paged);
-    let first_hash = movement_hash(&full.movements[0]);
+    let first_hash = movement_hash(&full.movements[0]).unwrap();
     let t = Fixed::with_statements(vec![paged]);
     let v = read(&data, &root, &t, 2, u128::MAX).await.unwrap();
     assert_eq!(v.next_from_seq, Some(2));
@@ -1084,8 +1151,8 @@ async fn another_service_than_the_known_one_is_refused() {
     let (mut data, root) = data_with_instance();
     // The held instance has the service `cd..cd`. A statement says `ab..ab`.
     let mut s = statement_of(TOKEN, "", 1, None, &[bound(&child(1))]);
-    s.service_id = "ab".repeat(32);
-    let t = Fixed::with_statements(vec![resigned(s)]);
+    s.service_id = service_hash(&"ab".repeat(32));
+    let t = Fixed::with_statements(vec![s]);
     let e = read(&data, &root, &t, 2, u128::MAX).await.unwrap_err();
     assert!(matches!(e, DescendantError::ServiceChanged { .. }), "{e:?}");
     assert!(e.may_have_charged());
@@ -1093,21 +1160,21 @@ async fn another_service_than_the_known_one_is_refused() {
 
     // The same service is fine.
     let mut s = statement_of(TOKEN, "", 1, None, &[bound(&child(1))]);
-    s.service_id = service();
-    let t = Fixed::with_statements(vec![resigned(s)]);
+    s.service_id = service_hash(&service());
+    let t = Fixed::with_statements(vec![s]);
     let v = read(&data, &root, &t, 2, u128::MAX).await.unwrap();
     apply_read(&mut data, &root, &v, 1).unwrap();
 
     // A caller that skips `read_statement` still keeps the first service in the record,
     // and the report names the conflict.
     let mut s = statement_of(TOKEN, "", 1, None, &[bound(&child(1))]);
-    s.service_id = "ab".repeat(32);
+    s.service_id = service_hash(&"ab".repeat(32));
     let mut request = quote_read(&data.descendants[&root], Some(RATES), 2)
         .unwrap()
         .request()
         .clone();
     request.from_seq = 1;
-    let v = statement::verify(&request, &peer_id(), resigned(s), None, stamp()).unwrap();
+    let v = statement::verify(&request, &peer_id(), signed(s), None, stamp()).unwrap();
     let report = apply_read(&mut data, &root, &v, 2).unwrap();
     assert_eq!(
         report.service_conflicts,
@@ -1127,7 +1194,7 @@ fn a_bound_row_with_another_service_does_not_change_a_known_descendant() {
         statement::verify(
             &request,
             &peer_id(),
-            statement_of(TOKEN, "", 1, None, rows),
+            signed(statement_of(TOKEN, "", 1, None, rows)),
             None,
             stamp(),
         )
@@ -1163,7 +1230,7 @@ fn the_token_is_not_written_to_the_file_and_not_in_the_debug_text() {
     let v = statement::verify(
         quote_read(&record, Some(RATES), 2).unwrap().request(),
         &peer_id(),
-        statement_of(TOKEN, "", 1, None, &[bound(&child(1))]),
+        signed(statement_of(TOKEN, "", 1, None, &[bound(&child(1))])),
         None,
         stamp(),
     )
@@ -1191,9 +1258,9 @@ async fn the_tunnel_quote_gives_the_most_that_a_stream_can_cost_and_a_stream_cou
     apply_read(&mut data, &root, &v, 1).unwrap();
     let c = &data.descendants[&key(INSTANCE_ID, &child(1))];
     let priced = [
-        ("statement_query_mu", "100"),
-        ("statement_row_mu", "1"),
-        ("tunnel_open_mu", "10000"),
+        (RATE_STATEMENT_QUERY, "100"),
+        (RATE_STATEMENT_ROW, "1"),
+        (RATE_TUNNEL_OPEN, "10000"),
     ];
     let s = session(&priced, vec![], true).await;
     let q = s.quote_tunnel(c, 3).unwrap();
