@@ -1025,6 +1025,7 @@ mod tests {
     fn verified(movements: Vec<celaut_wire::statement::Movement>, head: u64) -> VerifiedStatement {
         VerifiedStatement {
             statement: Default::default(),
+            signed: Default::default(),
             peer_id: "peer".into(),
             balance: movements.last().map_or(0, |m| m.balance_after),
             relayed: false,

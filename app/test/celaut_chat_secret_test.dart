@@ -54,7 +54,6 @@ ServiceInfoView _info({List<NetworkView> networks = const []}) => ServiceInfoVie
       architecture: const [],
       filesystemBytes: BigInt.zero,
       entryPath: const [],
-      configPath: const [],
       nodeProtocols: const [],
       environment: const [],
       slots: const [],

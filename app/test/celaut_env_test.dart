@@ -461,10 +461,10 @@ void main() {
       DeclaredVariableView(name: 'API_KEY', tags: ['text'], prose: 'The key of the API'),
     ];
     const egress = [
-      NetworkView(tags: ['*'], prose: '', formal: '', protocolStack: []),
-      NetworkView(tags: ['api.example.com'], prose: '', formal: 'port=443', protocolStack: []),
+      NetworkView(tags: ['*'], prose: '', formal: '', protocol: []),
+      NetworkView(tags: ['api.example.com'], prose: '', formal: 'port=443', protocol: []),
     ];
-    const local = [NetworkView(tags: ['postgres'], prose: '', formal: '', protocolStack: [])];
+    const local = [NetworkView(tags: ['postgres'], prose: '', formal: '', protocol: [])];
     const untrusted = [EnvTargetNode(peerId: 'aa', address: 'other.example:1', trusted: false)];
     const trusted = [EnvTargetNode(peerId: 'bb', address: 'mine.example:1', trusted: true)];
 
@@ -615,7 +615,7 @@ void main() {
         expect(find.byKey(const Key('env-warning-egress')), findsNothing);
         await run(tester);
       }, variables: declared, networks: const [
-        NetworkView(tags: ['api.example.com'], prose: '', formal: 'host=\${API_KEY}', protocolStack: []),
+        NetworkView(tags: ['api.example.com'], prose: '', formal: 'host=\${API_KEY}', protocol: []),
       ]);
     });
   });

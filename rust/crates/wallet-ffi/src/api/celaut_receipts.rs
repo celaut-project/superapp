@@ -216,7 +216,7 @@ pub(crate) fn descendant_sink(record_key: String) -> ReceiptSink {
 mod tests {
     use super::*;
     use celaut_client::db::InstanceRecord;
-    use celaut_proto::celaut::ExecutionReceipt;
+    use celaut_proto::celaut::{Signed, TunnelCheckpoint};
     use celaut_wire::StreamReceipt;
 
     fn record(id: &str) {
@@ -285,9 +285,9 @@ mod tests {
         record("rcpt-sink");
         let sink = sink("rcpt-sink".into());
         sink(ReceiptEvent::Receipt(StreamReceipt {
-            receipt: ExecutionReceipt {
-                kind: "checkpoint".into(),
-                session: "ab".into(),
+            signed: Signed::default(),
+            checkpoint: TunnelCheckpoint {
+                session: b"ab".to_vec(),
                 seq: 1,
                 ..Default::default()
             },

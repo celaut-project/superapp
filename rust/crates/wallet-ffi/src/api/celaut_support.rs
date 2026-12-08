@@ -1,7 +1,7 @@
 //! The support chat with the operator of a node (`docs/celaut/support-chat.md`).
 //!
 //! A text thread between this app, as a client of the node, and the operator of the
-//! node, for a problem. It is the `Chat` and `GetChatThread` RPCs of the Gateway. The node
+//! node, for a problem. It is the plain-gRPC `celaut.chat.Chat` extension. The node
 //! keeps the thread; the app keeps nothing. Only the client id is needed.
 //!
 //! A node that does not have the RPCs gives `supported: false`: the screen says that the
@@ -59,13 +59,15 @@ pub async fn celaut_support_thread(
             messages: thread
                 .entries
                 .into_iter()
-                .map(|e| SupportMessageView {
+                .map(|e| session.open_support_entry(e).map(|checked| {
+                    let e = checked.entry;
+                    SupportMessageView {
                     sequence: e.sequence,
-                    ts: e.ts,
+                    ts: i64::try_from(e.ts).unwrap_or(i64::MAX),
                     from_operator: e.from_operator,
                     body: e.body,
-                })
-                .collect(),
+                }}))
+                .collect::<Result<Vec<_>, _>>().map_err(error_of)?,
             latest: thread.latest,
         }),
         Ok(None) => Ok(SupportThreadView {

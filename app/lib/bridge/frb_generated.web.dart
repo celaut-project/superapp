@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
@@ -32,2487 +33,1286 @@ import 'dart:convert';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
-abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
-  RustLibApiImplPlatform({
-    required super.handler,
-    required super.wire,
-    required super.generalizedFrbRustBinding,
-    required super.portManager,
-  });
 
-  @protected
-  String dco_decode_String(dynamic raw);
 
-  @protected
-  AccountSpendingView dco_decode_account_spending_view(dynamic raw);
 
-  @protected
-  ApiSlotView dco_decode_api_slot_view(dynamic raw);
+                abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
+                  RustLibApiImplPlatform({
+                    required super.handler,
+                    required super.wire,
+                    required super.generalizedFrbRustBinding,
+                    required super.portManager,
+                  });
 
-  @protected
-  AwakeResourcesView dco_decode_awake_resources_view(dynamic raw);
+                  
 
-  @protected
-  BalancerWeightsView dco_decode_balancer_weights_view(dynamic raw);
+                  @protected String dco_decode_String(dynamic raw);
 
-  @protected
-  bool dco_decode_bool(dynamic raw);
+@protected AccountSpendingView dco_decode_account_spending_view(dynamic raw);
 
-  @protected
-  AccountSpendingView dco_decode_box_autoadd_account_spending_view(dynamic raw);
+@protected ApiSlotView dco_decode_api_slot_view(dynamic raw);
 
-  @protected
-  AwakeResourcesView dco_decode_box_autoadd_awake_resources_view(dynamic raw);
+@protected AwakeResourcesView dco_decode_awake_resources_view(dynamic raw);
 
-  @protected
-  BtcDescriptors dco_decode_box_autoadd_btc_descriptors(dynamic raw);
+@protected BalancerWeightsView dco_decode_balancer_weights_view(dynamic raw);
 
-  @protected
-  BtcPaymentRequest dco_decode_box_autoadd_btc_payment_request(dynamic raw);
+@protected bool dco_decode_bool(dynamic raw);
 
-  @protected
-  CatalogTypeIds dco_decode_box_autoadd_catalog_type_ids(dynamic raw);
+@protected AccountSpendingView dco_decode_box_autoadd_account_spending_view(dynamic raw);
 
-  @protected
-  CelautErrorKind dco_decode_box_autoadd_celaut_error_kind(dynamic raw);
+@protected AwakeResourcesView dco_decode_box_autoadd_awake_resources_view(dynamic raw);
 
-  @protected
-  DescendantRefusalKind dco_decode_box_autoadd_descendant_refusal_kind(
-    dynamic raw,
-  );
+@protected BtcDescriptors dco_decode_box_autoadd_btc_descriptors(dynamic raw);
 
-  @protected
-  double dco_decode_box_autoadd_f_64(dynamic raw);
+@protected BtcPaymentRequest dco_decode_box_autoadd_btc_payment_request(dynamic raw);
 
-  @protected
-  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+@protected CatalogTypeIds dco_decode_box_autoadd_catalog_type_ids(dynamic raw);
 
-  @protected
-  InviteAttemptKind dco_decode_box_autoadd_invite_attempt_kind(dynamic raw);
+@protected CelautErrorKind dco_decode_box_autoadd_celaut_error_kind(dynamic raw);
 
-  @protected
-  KnownNodeView dco_decode_box_autoadd_known_node_view(dynamic raw);
+@protected DescendantRefusalKind dco_decode_box_autoadd_descendant_refusal_kind(dynamic raw);
 
-  @protected
-  NodeAddress dco_decode_box_autoadd_node_address(dynamic raw);
+@protected double dco_decode_box_autoadd_f_64(dynamic raw);
 
-  @protected
-  PendingLinkView dco_decode_box_autoadd_pending_link_view(dynamic raw);
+@protected PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
-  @protected
-  ResourceRefusalView dco_decode_box_autoadd_resource_refusal_view(dynamic raw);
+@protected InviteAttemptKind dco_decode_box_autoadd_invite_attempt_kind(dynamic raw);
 
-  @protected
-  SysresourcesView dco_decode_box_autoadd_sysresources_view(dynamic raw);
+@protected KnownNodeView dco_decode_box_autoadd_known_node_view(dynamic raw);
 
-  @protected
-  int dco_decode_box_autoadd_u_16(dynamic raw);
+@protected NodeAddress dco_decode_box_autoadd_node_address(dynamic raw);
 
-  @protected
-  int dco_decode_box_autoadd_u_32(dynamic raw);
+@protected PendingLinkView dco_decode_box_autoadd_pending_link_view(dynamic raw);
 
-  @protected
-  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+@protected ProtocolView dco_decode_box_autoadd_protocol_view(dynamic raw);
 
-  @protected
-  BtcAddressView dco_decode_btc_address_view(dynamic raw);
+@protected ResourceRefusalView dco_decode_box_autoadd_resource_refusal_view(dynamic raw);
 
-  @protected
-  BtcDepositDoneView dco_decode_btc_deposit_done_view(dynamic raw);
+@protected SysresourcesView dco_decode_box_autoadd_sysresources_view(dynamic raw);
 
-  @protected
-  BtcDepositNodeView dco_decode_btc_deposit_node_view(dynamic raw);
+@protected int dco_decode_box_autoadd_u_16(dynamic raw);
 
-  @protected
-  BtcDepositPreparedView dco_decode_btc_deposit_prepared_view(dynamic raw);
+@protected int dco_decode_box_autoadd_u_32(dynamic raw);
 
-  @protected
-  BtcDepositSentView dco_decode_btc_deposit_sent_view(dynamic raw);
+@protected BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
-  @protected
-  BtcDepositStatusView dco_decode_btc_deposit_status_view(dynamic raw);
+@protected BtcAddressView dco_decode_btc_address_view(dynamic raw);
 
-  @protected
-  BtcDescriptors dco_decode_btc_descriptors(dynamic raw);
+@protected BtcDepositDoneView dco_decode_btc_deposit_done_view(dynamic raw);
 
-  @protected
-  BtcError dco_decode_btc_error(dynamic raw);
+@protected BtcDepositNodeView dco_decode_btc_deposit_node_view(dynamic raw);
 
-  @protected
-  BtcErrorKind dco_decode_btc_error_kind(dynamic raw);
+@protected BtcDepositPreparedView dco_decode_btc_deposit_prepared_view(dynamic raw);
 
-  @protected
-  BtcFeeRates dco_decode_btc_fee_rates(dynamic raw);
+@protected BtcDepositSentView dco_decode_btc_deposit_sent_view(dynamic raw);
 
-  @protected
-  BtcPaymentRequest dco_decode_btc_payment_request(dynamic raw);
+@protected BtcDepositStatusView dco_decode_btc_deposit_status_view(dynamic raw);
 
-  @protected
-  BtcPreparedView dco_decode_btc_prepared_view(dynamic raw);
+@protected BtcDescriptors dco_decode_btc_descriptors(dynamic raw);
 
-  @protected
-  BtcTxDetailView dco_decode_btc_tx_detail_view(dynamic raw);
+@protected BtcError dco_decode_btc_error(dynamic raw);
 
-  @protected
-  BtcTxPartView dco_decode_btc_tx_part_view(dynamic raw);
+@protected BtcErrorKind dco_decode_btc_error_kind(dynamic raw);
 
-  @protected
-  BtcTxView dco_decode_btc_tx_view(dynamic raw);
+@protected BtcFeeRates dco_decode_btc_fee_rates(dynamic raw);
 
-  @protected
-  BtcUtxoView dco_decode_btc_utxo_view(dynamic raw);
+@protected BtcPaymentRequest dco_decode_btc_payment_request(dynamic raw);
 
-  @protected
-  BtcWalletView dco_decode_btc_wallet_view(dynamic raw);
+@protected BtcPreparedView dco_decode_btc_prepared_view(dynamic raw);
 
-  @protected
-  BtcWatchView dco_decode_btc_watch_view(dynamic raw);
+@protected BtcTxDetailView dco_decode_btc_tx_detail_view(dynamic raw);
 
-  @protected
-  BytesTotalView dco_decode_bytes_total_view(dynamic raw);
+@protected BtcTxPartView dco_decode_btc_tx_part_view(dynamic raw);
 
-  @protected
-  CatalogTypeIds dco_decode_catalog_type_ids(dynamic raw);
+@protected BtcTxView dco_decode_btc_tx_view(dynamic raw);
 
-  @protected
-  CelautDatabaseView dco_decode_celaut_database_view(dynamic raw);
+@protected BtcUtxoView dco_decode_btc_utxo_view(dynamic raw);
 
-  @protected
-  CelautError dco_decode_celaut_error(dynamic raw);
+@protected BtcWalletView dco_decode_btc_wallet_view(dynamic raw);
 
-  @protected
-  CelautErrorKind dco_decode_celaut_error_kind(dynamic raw);
+@protected BtcWatchView dco_decode_btc_watch_view(dynamic raw);
 
-  @protected
-  ChatSupportView dco_decode_chat_support_view(dynamic raw);
+@protected BytesTotalView dco_decode_bytes_total_view(dynamic raw);
 
-  @protected
-  CheckReportView dco_decode_check_report_view(dynamic raw);
+@protected CatalogTypeIds dco_decode_catalog_type_ids(dynamic raw);
 
-  @protected
-  ComputeOverviewView dco_decode_compute_overview_view(dynamic raw);
+@protected CelautDatabaseView dco_decode_celaut_database_view(dynamic raw);
 
-  @protected
-  CoresTotalView dco_decode_cores_total_view(dynamic raw);
+@protected CelautError dco_decode_celaut_error(dynamic raw);
 
-  @protected
-  DeclaredVariableView dco_decode_declared_variable_view(dynamic raw);
+@protected CelautErrorKind dco_decode_celaut_error_kind(dynamic raw);
 
-  @protected
-  DepositDoneView dco_decode_deposit_done_view(dynamic raw);
+@protected ChatSupportView dco_decode_chat_support_view(dynamic raw);
 
-  @protected
-  DepositNodeView dco_decode_deposit_node_view(dynamic raw);
+@protected CheckReportView dco_decode_check_report_view(dynamic raw);
 
-  @protected
-  DepositPreparedView dco_decode_deposit_prepared_view(dynamic raw);
+@protected ComputeOverviewView dco_decode_compute_overview_view(dynamic raw);
 
-  @protected
-  DepositSentView dco_decode_deposit_sent_view(dynamic raw);
+@protected CoresTotalView dco_decode_cores_total_view(dynamic raw);
 
-  @protected
-  DescendantFindingKind dco_decode_descendant_finding_kind(dynamic raw);
+@protected DeclaredVariableView dco_decode_declared_variable_view(dynamic raw);
 
-  @protected
-  DescendantFindingView dco_decode_descendant_finding_view(dynamic raw);
+@protected DepositDoneView dco_decode_deposit_done_view(dynamic raw);
 
-  @protected
-  DescendantRefusalKind dco_decode_descendant_refusal_kind(dynamic raw);
+@protected DepositNodeView dco_decode_deposit_node_view(dynamic raw);
 
-  @protected
-  DescendantSlotsView dco_decode_descendant_slots_view(dynamic raw);
+@protected DepositPreparedView dco_decode_deposit_prepared_view(dynamic raw);
 
-  @protected
-  DescendantStateView dco_decode_descendant_state_view(dynamic raw);
+@protected DepositSentView dco_decode_deposit_sent_view(dynamic raw);
 
-  @protected
-  DescendantView dco_decode_descendant_view(dynamic raw);
+@protected DescendantFindingKind dco_decode_descendant_finding_kind(dynamic raw);
 
-  @protected
-  DescendantsView dco_decode_descendants_view(dynamic raw);
+@protected DescendantFindingView dco_decode_descendant_finding_view(dynamic raw);
 
-  @protected
-  EnvChoice dco_decode_env_choice(dynamic raw);
+@protected DescendantRefusalKind dco_decode_descendant_refusal_kind(dynamic raw);
 
-  @protected
-  EnvNameView dco_decode_env_name_view(dynamic raw);
+@protected DescendantSlotsView dco_decode_descendant_slots_view(dynamic raw);
 
-  @protected
-  double dco_decode_f_32(dynamic raw);
+@protected DescendantStateView dco_decode_descendant_state_view(dynamic raw);
 
-  @protected
-  double dco_decode_f_64(dynamic raw);
+@protected DescendantView dco_decode_descendant_view(dynamic raw);
 
-  @protected
-  HibernationView dco_decode_hibernation_view(dynamic raw);
+@protected DescendantsView dco_decode_descendants_view(dynamic raw);
 
-  @protected
-  int dco_decode_i_32(dynamic raw);
+@protected EnvChoice dco_decode_env_choice(dynamic raw);
 
-  @protected
-  PlatformInt64 dco_decode_i_64(dynamic raw);
+@protected EnvNameView dco_decode_env_name_view(dynamic raw);
 
-  @protected
-  InstanceListView dco_decode_instance_list_view(dynamic raw);
+@protected double dco_decode_f_32(dynamic raw);
 
-  @protected
-  InstancePlanView dco_decode_instance_plan_view(dynamic raw);
+@protected double dco_decode_f_64(dynamic raw);
 
-  @protected
-  InstanceSpendingView dco_decode_instance_spending_view(dynamic raw);
+@protected HibernationView dco_decode_hibernation_view(dynamic raw);
 
-  @protected
-  InstanceStateView dco_decode_instance_state_view(dynamic raw);
+@protected int dco_decode_i_32(dynamic raw);
 
-  @protected
-  InstanceStatusView dco_decode_instance_status_view(dynamic raw);
+@protected PlatformInt64 dco_decode_i_64(dynamic raw);
 
-  @protected
-  InstanceView dco_decode_instance_view(dynamic raw);
+@protected InstanceListView dco_decode_instance_list_view(dynamic raw);
 
-  @protected
-  InviteAddrView dco_decode_invite_addr_view(dynamic raw);
+@protected InstancePlanView dco_decode_instance_plan_view(dynamic raw);
 
-  @protected
-  InviteAttemptKind dco_decode_invite_attempt_kind(dynamic raw);
+@protected InstanceSpendingView dco_decode_instance_spending_view(dynamic raw);
 
-  @protected
-  InviteAttemptView dco_decode_invite_attempt_view(dynamic raw);
+@protected InstanceStateView dco_decode_instance_state_view(dynamic raw);
 
-  @protected
-  InviteConnectView dco_decode_invite_connect_view(dynamic raw);
+@protected InstanceStatusView dco_decode_instance_status_view(dynamic raw);
 
-  @protected
-  InviteReadView dco_decode_invite_read_view(dynamic raw);
+@protected InstanceView dco_decode_instance_view(dynamic raw);
 
-  @protected
-  KeyValueView dco_decode_key_value_view(dynamic raw);
+@protected InviteAddrView dco_decode_invite_addr_view(dynamic raw);
 
-  @protected
-  KindFlowView dco_decode_kind_flow_view(dynamic raw);
+@protected InviteAttemptKind dco_decode_invite_attempt_kind(dynamic raw);
 
-  @protected
-  KnownNodeView dco_decode_known_node_view(dynamic raw);
+@protected InviteAttemptView dco_decode_invite_attempt_view(dynamic raw);
 
-  @protected
-  LibraryPackageView dco_decode_library_package_view(dynamic raw);
+@protected InviteConnectView dco_decode_invite_connect_view(dynamic raw);
 
-  @protected
-  LinkView dco_decode_link_view(dynamic raw);
+@protected InviteReadView dco_decode_invite_read_view(dynamic raw);
 
-  @protected
-  List<String> dco_decode_list_String(dynamic raw);
+@protected KeyValueView dco_decode_key_value_view(dynamic raw);
 
-  @protected
-  List<ApiSlotView> dco_decode_list_api_slot_view(dynamic raw);
+@protected KindFlowView dco_decode_kind_flow_view(dynamic raw);
 
-  @protected
-  List<BtcAddressView> dco_decode_list_btc_address_view(dynamic raw);
+@protected KnownNodeView dco_decode_known_node_view(dynamic raw);
 
-  @protected
-  List<BtcDepositSentView> dco_decode_list_btc_deposit_sent_view(dynamic raw);
+@protected LayerView dco_decode_layer_view(dynamic raw);
 
-  @protected
-  List<BtcTxPartView> dco_decode_list_btc_tx_part_view(dynamic raw);
+@protected LibraryPackageView dco_decode_library_package_view(dynamic raw);
 
-  @protected
-  List<BtcTxView> dco_decode_list_btc_tx_view(dynamic raw);
+@protected LinkView dco_decode_link_view(dynamic raw);
 
-  @protected
-  List<BtcUtxoView> dco_decode_list_btc_utxo_view(dynamic raw);
+@protected List<String> dco_decode_list_String(dynamic raw);
 
-  @protected
-  List<DeclaredVariableView> dco_decode_list_declared_variable_view(
-    dynamic raw,
-  );
+@protected List<ApiSlotView> dco_decode_list_api_slot_view(dynamic raw);
 
-  @protected
-  List<DepositSentView> dco_decode_list_deposit_sent_view(dynamic raw);
+@protected List<BtcAddressView> dco_decode_list_btc_address_view(dynamic raw);
 
-  @protected
-  List<DescendantFindingView> dco_decode_list_descendant_finding_view(
-    dynamic raw,
-  );
+@protected List<BtcDepositSentView> dco_decode_list_btc_deposit_sent_view(dynamic raw);
 
-  @protected
-  List<DescendantView> dco_decode_list_descendant_view(dynamic raw);
+@protected List<BtcTxPartView> dco_decode_list_btc_tx_part_view(dynamic raw);
 
-  @protected
-  List<EnvChoice> dco_decode_list_env_choice(dynamic raw);
+@protected List<BtcTxView> dco_decode_list_btc_tx_view(dynamic raw);
 
-  @protected
-  List<EnvNameView> dco_decode_list_env_name_view(dynamic raw);
+@protected List<BtcUtxoView> dco_decode_list_btc_utxo_view(dynamic raw);
 
-  @protected
-  List<InstanceListView> dco_decode_list_instance_list_view(dynamic raw);
+@protected List<DeclaredVariableView> dco_decode_list_declared_variable_view(dynamic raw);
 
-  @protected
-  List<InstanceSpendingView> dco_decode_list_instance_spending_view(
-    dynamic raw,
-  );
+@protected List<DepositSentView> dco_decode_list_deposit_sent_view(dynamic raw);
 
-  @protected
-  List<InviteAddrView> dco_decode_list_invite_addr_view(dynamic raw);
+@protected List<DescendantFindingView> dco_decode_list_descendant_finding_view(dynamic raw);
 
-  @protected
-  List<InviteAttemptView> dco_decode_list_invite_attempt_view(dynamic raw);
+@protected List<DescendantView> dco_decode_list_descendant_view(dynamic raw);
 
-  @protected
-  List<KeyValueView> dco_decode_list_key_value_view(dynamic raw);
+@protected List<EnvChoice> dco_decode_list_env_choice(dynamic raw);
 
-  @protected
-  List<KindFlowView> dco_decode_list_kind_flow_view(dynamic raw);
+@protected List<EnvNameView> dco_decode_list_env_name_view(dynamic raw);
 
-  @protected
-  List<KnownNodeView> dco_decode_list_known_node_view(dynamic raw);
+@protected List<InstanceListView> dco_decode_list_instance_list_view(dynamic raw);
 
-  @protected
-  List<LibraryPackageView> dco_decode_list_library_package_view(dynamic raw);
+@protected List<InstanceSpendingView> dco_decode_list_instance_spending_view(dynamic raw);
 
-  @protected
-  List<LiveBalanceView> dco_decode_list_live_balance_view(dynamic raw);
+@protected List<InviteAddrView> dco_decode_list_invite_addr_view(dynamic raw);
 
-  @protected
-  List<NamedValueView> dco_decode_list_named_value_view(dynamic raw);
+@protected List<InviteAttemptView> dco_decode_list_invite_attempt_view(dynamic raw);
 
-  @protected
-  List<NetworkView> dco_decode_list_network_view(dynamic raw);
+@protected List<KeyValueView> dco_decode_list_key_value_view(dynamic raw);
 
-  @protected
-  List<NodeAddress> dco_decode_list_node_address(dynamic raw);
+@protected List<KindFlowView> dco_decode_list_kind_flow_view(dynamic raw);
 
-  @protected
-  List<NodeComputeView> dco_decode_list_node_compute_view(dynamic raw);
+@protected List<KnownNodeView> dco_decode_list_known_node_view(dynamic raw);
 
-  @protected
-  List<NodeHealthView> dco_decode_list_node_health_view(dynamic raw);
+@protected List<LayerView> dco_decode_list_layer_view(dynamic raw);
 
-  @protected
-  List<NodeResourcesView> dco_decode_list_node_resources_view(dynamic raw);
+@protected List<LibraryPackageView> dco_decode_list_library_package_view(dynamic raw);
 
-  @protected
-  List<NodeSpendingView> dco_decode_list_node_spending_view(dynamic raw);
+@protected List<LiveBalanceView> dco_decode_list_live_balance_view(dynamic raw);
 
-  @protected
-  List<NodeUriView> dco_decode_list_node_uri_view(dynamic raw);
+@protected List<NamedValueView> dco_decode_list_named_value_view(dynamic raw);
 
-  @protected
-  List<ObjectiveServiceView> dco_decode_list_objective_service_view(
-    dynamic raw,
-  );
+@protected List<NetworkView> dco_decode_list_network_view(dynamic raw);
 
-  @protected
-  List<ObjectiveView> dco_decode_list_objective_view(dynamic raw);
+@protected List<NodeAddress> dco_decode_list_node_address(dynamic raw);
 
-  @protected
-  List<PaymentContractView> dco_decode_list_payment_contract_view(dynamic raw);
+@protected List<NodeComputeView> dco_decode_list_node_compute_view(dynamic raw);
 
-  @protected
-  Uint16List dco_decode_list_prim_u_16_strict(dynamic raw);
+@protected List<NodeHealthView> dco_decode_list_node_health_view(dynamic raw);
 
-  @protected
-  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
+@protected List<NodeResourcesView> dco_decode_list_node_resources_view(dynamic raw);
 
-  @protected
-  Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+@protected List<NodeSpendingView> dco_decode_list_node_spending_view(dynamic raw);
 
-  @protected
-  List<ProtocolView> dco_decode_list_protocol_view(dynamic raw);
+@protected List<NodeUriView> dco_decode_list_node_uri_view(dynamic raw);
 
-  @protected
-  List<QuoteFailureView> dco_decode_list_quote_failure_view(dynamic raw);
+@protected List<ObjectiveServiceView> dco_decode_list_objective_service_view(dynamic raw);
 
-  @protected
-  List<QuoteView> dco_decode_list_quote_view(dynamic raw);
+@protected List<ObjectiveView> dco_decode_list_objective_view(dynamic raw);
 
-  @protected
-  List<ReceiptFaultView> dco_decode_list_receipt_fault_view(dynamic raw);
+@protected List<PaymentContractView> dco_decode_list_payment_contract_view(dynamic raw);
 
-  @protected
-  List<RunningInstanceView> dco_decode_list_running_instance_view(dynamic raw);
+@protected Uint16List dco_decode_list_prim_u_16_strict(dynamic raw);
 
-  @protected
-  List<SupportMessageView> dco_decode_list_support_message_view(dynamic raw);
+@protected List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
-  @protected
-  List<WorkloadView> dco_decode_list_workload_view(dynamic raw);
+@protected Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
-  @protected
-  LiveBalanceView dco_decode_live_balance_view(dynamic raw);
+@protected List<ProtocolView> dco_decode_list_protocol_view(dynamic raw);
 
-  @protected
-  NamedValueView dco_decode_named_value_view(dynamic raw);
+@protected List<QuoteFailureView> dco_decode_list_quote_failure_view(dynamic raw);
 
-  @protected
-  NanoErgTotalView dco_decode_nano_erg_total_view(dynamic raw);
+@protected List<QuoteView> dco_decode_list_quote_view(dynamic raw);
 
-  @protected
-  NetworkChoice dco_decode_network_choice(dynamic raw);
+@protected List<RateView> dco_decode_list_rate_view(dynamic raw);
 
-  @protected
-  NetworkProxyKind dco_decode_network_proxy_kind(dynamic raw);
+@protected List<ReceiptFaultView> dco_decode_list_receipt_fault_view(dynamic raw);
 
-  @protected
-  NetworkProxyView dco_decode_network_proxy_view(dynamic raw);
+@protected List<RunningInstanceView> dco_decode_list_running_instance_view(dynamic raw);
 
-  @protected
-  NetworkState dco_decode_network_state(dynamic raw);
+@protected List<SupportMessageView> dco_decode_list_support_message_view(dynamic raw);
 
-  @protected
-  NetworkStatusView dco_decode_network_status_view(dynamic raw);
+@protected List<WorkloadView> dco_decode_list_workload_view(dynamic raw);
 
-  @protected
-  NetworkView dco_decode_network_view(dynamic raw);
+@protected LiveBalanceView dco_decode_live_balance_view(dynamic raw);
 
-  @protected
-  NewClientView dco_decode_new_client_view(dynamic raw);
+@protected NamedValueView dco_decode_named_value_view(dynamic raw);
 
-  @protected
-  NodeAddress dco_decode_node_address(dynamic raw);
+@protected NanoErgTotalView dco_decode_nano_erg_total_view(dynamic raw);
 
-  @protected
-  NodeAvailability dco_decode_node_availability(dynamic raw);
+@protected NetworkChoice dco_decode_network_choice(dynamic raw);
 
-  @protected
-  NodeComputeView dco_decode_node_compute_view(dynamic raw);
+@protected NetworkProxyKind dco_decode_network_proxy_kind(dynamic raw);
 
-  @protected
-  NodeHealthView dco_decode_node_health_view(dynamic raw);
+@protected NetworkProxyView dco_decode_network_proxy_view(dynamic raw);
 
-  @protected
-  NodeResourcesView dco_decode_node_resources_view(dynamic raw);
+@protected NetworkState dco_decode_network_state(dynamic raw);
 
-  @protected
-  NodeSpendingView dco_decode_node_spending_view(dynamic raw);
+@protected NetworkStatusView dco_decode_network_status_view(dynamic raw);
 
-  @protected
-  NodeUriView dco_decode_node_uri_view(dynamic raw);
+@protected NetworkView dco_decode_network_view(dynamic raw);
 
-  @protected
-  ObjectiveServiceView dco_decode_objective_service_view(dynamic raw);
+@protected NewClientView dco_decode_new_client_view(dynamic raw);
 
-  @protected
-  ObjectiveView dco_decode_objective_view(dynamic raw);
+@protected NodeAddress dco_decode_node_address(dynamic raw);
 
-  @protected
-  OnCloseView dco_decode_on_close_view(dynamic raw);
+@protected NodeAvailability dco_decode_node_availability(dynamic raw);
 
-  @protected
-  String? dco_decode_opt_String(dynamic raw);
+@protected NodeComputeView dco_decode_node_compute_view(dynamic raw);
 
-  @protected
-  AccountSpendingView? dco_decode_opt_box_autoadd_account_spending_view(
-    dynamic raw,
-  );
+@protected NodeHealthView dco_decode_node_health_view(dynamic raw);
 
-  @protected
-  AwakeResourcesView? dco_decode_opt_box_autoadd_awake_resources_view(
-    dynamic raw,
-  );
+@protected NodeResourcesView dco_decode_node_resources_view(dynamic raw);
 
-  @protected
-  BtcPaymentRequest? dco_decode_opt_box_autoadd_btc_payment_request(
-    dynamic raw,
-  );
+@protected NodeSpendingView dco_decode_node_spending_view(dynamic raw);
 
-  @protected
-  CelautErrorKind? dco_decode_opt_box_autoadd_celaut_error_kind(dynamic raw);
+@protected NodeUriView dco_decode_node_uri_view(dynamic raw);
 
-  @protected
-  DescendantRefusalKind? dco_decode_opt_box_autoadd_descendant_refusal_kind(
-    dynamic raw,
-  );
+@protected ObjectiveServiceView dco_decode_objective_service_view(dynamic raw);
 
-  @protected
-  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+@protected ObjectiveView dco_decode_objective_view(dynamic raw);
 
-  @protected
-  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+@protected OnCloseView dco_decode_on_close_view(dynamic raw);
 
-  @protected
-  InviteAttemptKind? dco_decode_opt_box_autoadd_invite_attempt_kind(
-    dynamic raw,
-  );
+@protected String? dco_decode_opt_String(dynamic raw);
 
-  @protected
-  KnownNodeView? dco_decode_opt_box_autoadd_known_node_view(dynamic raw);
+@protected AccountSpendingView? dco_decode_opt_box_autoadd_account_spending_view(dynamic raw);
 
-  @protected
-  NodeAddress? dco_decode_opt_box_autoadd_node_address(dynamic raw);
+@protected AwakeResourcesView? dco_decode_opt_box_autoadd_awake_resources_view(dynamic raw);
 
-  @protected
-  PendingLinkView? dco_decode_opt_box_autoadd_pending_link_view(dynamic raw);
+@protected BtcPaymentRequest? dco_decode_opt_box_autoadd_btc_payment_request(dynamic raw);
 
-  @protected
-  ResourceRefusalView? dco_decode_opt_box_autoadd_resource_refusal_view(
-    dynamic raw,
-  );
+@protected CelautErrorKind? dco_decode_opt_box_autoadd_celaut_error_kind(dynamic raw);
 
-  @protected
-  SysresourcesView? dco_decode_opt_box_autoadd_sysresources_view(dynamic raw);
+@protected DescendantRefusalKind? dco_decode_opt_box_autoadd_descendant_refusal_kind(dynamic raw);
 
-  @protected
-  int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
+@protected double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
 
-  @protected
-  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+@protected PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
-  @protected
-  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+@protected InviteAttemptKind? dco_decode_opt_box_autoadd_invite_attempt_kind(dynamic raw);
 
-  @protected
-  List<String>? dco_decode_opt_list_String(dynamic raw);
+@protected KnownNodeView? dco_decode_opt_box_autoadd_known_node_view(dynamic raw);
 
-  @protected
-  List<LiveBalanceView>? dco_decode_opt_list_live_balance_view(dynamic raw);
+@protected NodeAddress? dco_decode_opt_box_autoadd_node_address(dynamic raw);
 
-  @protected
-  PackageView dco_decode_package_view(dynamic raw);
+@protected PendingLinkView? dco_decode_opt_box_autoadd_pending_link_view(dynamic raw);
 
-  @protected
-  PackagesStorageView dco_decode_packages_storage_view(dynamic raw);
+@protected ProtocolView? dco_decode_opt_box_autoadd_protocol_view(dynamic raw);
 
-  @protected
-  PaymentContractView dco_decode_payment_contract_view(dynamic raw);
+@protected ResourceRefusalView? dco_decode_opt_box_autoadd_resource_refusal_view(dynamic raw);
 
-  @protected
-  PeerInfoView dco_decode_peer_info_view(dynamic raw);
+@protected SysresourcesView? dco_decode_opt_box_autoadd_sysresources_view(dynamic raw);
 
-  @protected
-  PendingLinkView dco_decode_pending_link_view(dynamic raw);
+@protected int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
 
-  @protected
-  ProtocolView dco_decode_protocol_view(dynamic raw);
+@protected int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
-  @protected
-  QuoteFailureView dco_decode_quote_failure_view(dynamic raw);
+@protected BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
-  @protected
-  QuoteView dco_decode_quote_view(dynamic raw);
+@protected List<String>? dco_decode_opt_list_String(dynamic raw);
 
-  @protected
-  QuotesView dco_decode_quotes_view(dynamic raw);
+@protected List<LiveBalanceView>? dco_decode_opt_list_live_balance_view(dynamic raw);
 
-  @protected
-  ReadQuoteView dco_decode_read_quote_view(dynamic raw);
+@protected PackageView dco_decode_package_view(dynamic raw);
 
-  @protected
-  ReceiptFaultKind dco_decode_receipt_fault_kind(dynamic raw);
+@protected PackagesStorageView dco_decode_packages_storage_view(dynamic raw);
 
-  @protected
-  ReceiptFaultView dco_decode_receipt_fault_view(dynamic raw);
+@protected PaymentContractView dco_decode_payment_contract_view(dynamic raw);
 
-  @protected
-  ReceiptsView dco_decode_receipts_view(dynamic raw);
+@protected PeerInfoView dco_decode_peer_info_view(dynamic raw);
 
-  @protected
-  ResourceRefusalView dco_decode_resource_refusal_view(dynamic raw);
+@protected PendingLinkView dco_decode_pending_link_view(dynamic raw);
 
-  @protected
-  ResourcesSourceView dco_decode_resources_source_view(dynamic raw);
+@protected ProtocolView dco_decode_protocol_view(dynamic raw);
 
-  @protected
-  RunningInstanceView dco_decode_running_instance_view(dynamic raw);
+@protected QuoteFailureView dco_decode_quote_failure_view(dynamic raw);
 
-  @protected
-  ServiceInfoView dco_decode_service_info_view(dynamic raw);
+@protected QuoteView dco_decode_quote_view(dynamic raw);
 
-  @protected
-  SpendingPeriod dco_decode_spending_period(dynamic raw);
+@protected QuotesView dco_decode_quotes_view(dynamic raw);
 
-  @protected
-  SpendingQuoteView dco_decode_spending_quote_view(dynamic raw);
+@protected RateView dco_decode_rate_view(dynamic raw);
 
-  @protected
-  StartReceiptState dco_decode_start_receipt_state(dynamic raw);
+@protected ReadQuoteView dco_decode_read_quote_view(dynamic raw);
 
-  @protected
-  StopView dco_decode_stop_view(dynamic raw);
+@protected ReceiptFaultKind dco_decode_receipt_fault_kind(dynamic raw);
 
-  @protected
-  SupportMessageView dco_decode_support_message_view(dynamic raw);
+@protected ReceiptFaultView dco_decode_receipt_fault_view(dynamic raw);
 
-  @protected
-  SupportSendView dco_decode_support_send_view(dynamic raw);
+@protected ReceiptsView dco_decode_receipts_view(dynamic raw);
 
-  @protected
-  SupportThreadView dco_decode_support_thread_view(dynamic raw);
+@protected ResourceRefusalView dco_decode_resource_refusal_view(dynamic raw);
 
-  @protected
-  SysresourcesView dco_decode_sysresources_view(dynamic raw);
+@protected ResourcesSourceView dco_decode_resources_source_view(dynamic raw);
 
-  @protected
-  TopUpView dco_decode_top_up_view(dynamic raw);
+@protected RunningInstanceView dco_decode_running_instance_view(dynamic raw);
 
-  @protected
-  TransferStage dco_decode_transfer_stage(dynamic raw);
+@protected ServiceInfoView dco_decode_service_info_view(dynamic raw);
 
-  @protected
-  TransferView dco_decode_transfer_view(dynamic raw);
+@protected SpendingPeriod dco_decode_spending_period(dynamic raw);
 
-  @protected
-  TunnelQuoteView dco_decode_tunnel_quote_view(dynamic raw);
+@protected SpendingQuoteView dco_decode_spending_quote_view(dynamic raw);
 
-  @protected
-  int dco_decode_u_16(dynamic raw);
+@protected StartReceiptState dco_decode_start_receipt_state(dynamic raw);
 
-  @protected
-  int dco_decode_u_32(dynamic raw);
+@protected StopView dco_decode_stop_view(dynamic raw);
 
-  @protected
-  BigInt dco_decode_u_64(dynamic raw);
+@protected SupportMessageView dco_decode_support_message_view(dynamic raw);
 
-  @protected
-  int dco_decode_u_8(dynamic raw);
+@protected SupportSendView dco_decode_support_send_view(dynamic raw);
 
-  @protected
-  void dco_decode_unit(dynamic raw);
+@protected SupportThreadView dco_decode_support_thread_view(dynamic raw);
 
-  @protected
-  WorkloadView dco_decode_workload_view(dynamic raw);
+@protected SysresourcesView dco_decode_sysresources_view(dynamic raw);
 
-  @protected
-  String sse_decode_String(SseDeserializer deserializer);
+@protected TopUpView dco_decode_top_up_view(dynamic raw);
 
-  @protected
-  AccountSpendingView sse_decode_account_spending_view(
-    SseDeserializer deserializer,
-  );
+@protected TransferStage dco_decode_transfer_stage(dynamic raw);
 
-  @protected
-  ApiSlotView sse_decode_api_slot_view(SseDeserializer deserializer);
+@protected TransferView dco_decode_transfer_view(dynamic raw);
 
-  @protected
-  AwakeResourcesView sse_decode_awake_resources_view(
-    SseDeserializer deserializer,
-  );
+@protected TunnelQuoteView dco_decode_tunnel_quote_view(dynamic raw);
 
-  @protected
-  BalancerWeightsView sse_decode_balancer_weights_view(
-    SseDeserializer deserializer,
-  );
+@protected int dco_decode_u_16(dynamic raw);
 
-  @protected
-  bool sse_decode_bool(SseDeserializer deserializer);
+@protected int dco_decode_u_32(dynamic raw);
 
-  @protected
-  AccountSpendingView sse_decode_box_autoadd_account_spending_view(
-    SseDeserializer deserializer,
-  );
+@protected BigInt dco_decode_u_64(dynamic raw);
 
-  @protected
-  AwakeResourcesView sse_decode_box_autoadd_awake_resources_view(
-    SseDeserializer deserializer,
-  );
+@protected int dco_decode_u_8(dynamic raw);
 
-  @protected
-  BtcDescriptors sse_decode_box_autoadd_btc_descriptors(
-    SseDeserializer deserializer,
-  );
+@protected void dco_decode_unit(dynamic raw);
 
-  @protected
-  BtcPaymentRequest sse_decode_box_autoadd_btc_payment_request(
-    SseDeserializer deserializer,
-  );
+@protected WorkloadView dco_decode_workload_view(dynamic raw);
 
-  @protected
-  CatalogTypeIds sse_decode_box_autoadd_catalog_type_ids(
-    SseDeserializer deserializer,
-  );
+@protected String sse_decode_String(SseDeserializer deserializer);
 
-  @protected
-  CelautErrorKind sse_decode_box_autoadd_celaut_error_kind(
-    SseDeserializer deserializer,
-  );
+@protected AccountSpendingView sse_decode_account_spending_view(SseDeserializer deserializer);
 
-  @protected
-  DescendantRefusalKind sse_decode_box_autoadd_descendant_refusal_kind(
-    SseDeserializer deserializer,
-  );
+@protected ApiSlotView sse_decode_api_slot_view(SseDeserializer deserializer);
 
-  @protected
-  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+@protected AwakeResourcesView sse_decode_awake_resources_view(SseDeserializer deserializer);
 
-  @protected
-  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+@protected BalancerWeightsView sse_decode_balancer_weights_view(SseDeserializer deserializer);
 
-  @protected
-  InviteAttemptKind sse_decode_box_autoadd_invite_attempt_kind(
-    SseDeserializer deserializer,
-  );
+@protected bool sse_decode_bool(SseDeserializer deserializer);
 
-  @protected
-  KnownNodeView sse_decode_box_autoadd_known_node_view(
-    SseDeserializer deserializer,
-  );
+@protected AccountSpendingView sse_decode_box_autoadd_account_spending_view(SseDeserializer deserializer);
 
-  @protected
-  NodeAddress sse_decode_box_autoadd_node_address(SseDeserializer deserializer);
+@protected AwakeResourcesView sse_decode_box_autoadd_awake_resources_view(SseDeserializer deserializer);
 
-  @protected
-  PendingLinkView sse_decode_box_autoadd_pending_link_view(
-    SseDeserializer deserializer,
-  );
+@protected BtcDescriptors sse_decode_box_autoadd_btc_descriptors(SseDeserializer deserializer);
 
-  @protected
-  ResourceRefusalView sse_decode_box_autoadd_resource_refusal_view(
-    SseDeserializer deserializer,
-  );
+@protected BtcPaymentRequest sse_decode_box_autoadd_btc_payment_request(SseDeserializer deserializer);
 
-  @protected
-  SysresourcesView sse_decode_box_autoadd_sysresources_view(
-    SseDeserializer deserializer,
-  );
+@protected CatalogTypeIds sse_decode_box_autoadd_catalog_type_ids(SseDeserializer deserializer);
 
-  @protected
-  int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
+@protected CelautErrorKind sse_decode_box_autoadd_celaut_error_kind(SseDeserializer deserializer);
 
-  @protected
-  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+@protected DescendantRefusalKind sse_decode_box_autoadd_descendant_refusal_kind(SseDeserializer deserializer);
 
-  @protected
-  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+@protected double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
-  @protected
-  BtcAddressView sse_decode_btc_address_view(SseDeserializer deserializer);
+@protected PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
-  @protected
-  BtcDepositDoneView sse_decode_btc_deposit_done_view(
-    SseDeserializer deserializer,
-  );
+@protected InviteAttemptKind sse_decode_box_autoadd_invite_attempt_kind(SseDeserializer deserializer);
 
-  @protected
-  BtcDepositNodeView sse_decode_btc_deposit_node_view(
-    SseDeserializer deserializer,
-  );
+@protected KnownNodeView sse_decode_box_autoadd_known_node_view(SseDeserializer deserializer);
 
-  @protected
-  BtcDepositPreparedView sse_decode_btc_deposit_prepared_view(
-    SseDeserializer deserializer,
-  );
+@protected NodeAddress sse_decode_box_autoadd_node_address(SseDeserializer deserializer);
 
-  @protected
-  BtcDepositSentView sse_decode_btc_deposit_sent_view(
-    SseDeserializer deserializer,
-  );
+@protected PendingLinkView sse_decode_box_autoadd_pending_link_view(SseDeserializer deserializer);
 
-  @protected
-  BtcDepositStatusView sse_decode_btc_deposit_status_view(
-    SseDeserializer deserializer,
-  );
+@protected ProtocolView sse_decode_box_autoadd_protocol_view(SseDeserializer deserializer);
 
-  @protected
-  BtcDescriptors sse_decode_btc_descriptors(SseDeserializer deserializer);
+@protected ResourceRefusalView sse_decode_box_autoadd_resource_refusal_view(SseDeserializer deserializer);
 
-  @protected
-  BtcError sse_decode_btc_error(SseDeserializer deserializer);
+@protected SysresourcesView sse_decode_box_autoadd_sysresources_view(SseDeserializer deserializer);
 
-  @protected
-  BtcErrorKind sse_decode_btc_error_kind(SseDeserializer deserializer);
+@protected int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
 
-  @protected
-  BtcFeeRates sse_decode_btc_fee_rates(SseDeserializer deserializer);
+@protected int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
-  @protected
-  BtcPaymentRequest sse_decode_btc_payment_request(
-    SseDeserializer deserializer,
-  );
+@protected BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
-  @protected
-  BtcPreparedView sse_decode_btc_prepared_view(SseDeserializer deserializer);
+@protected BtcAddressView sse_decode_btc_address_view(SseDeserializer deserializer);
 
-  @protected
-  BtcTxDetailView sse_decode_btc_tx_detail_view(SseDeserializer deserializer);
+@protected BtcDepositDoneView sse_decode_btc_deposit_done_view(SseDeserializer deserializer);
 
-  @protected
-  BtcTxPartView sse_decode_btc_tx_part_view(SseDeserializer deserializer);
+@protected BtcDepositNodeView sse_decode_btc_deposit_node_view(SseDeserializer deserializer);
 
-  @protected
-  BtcTxView sse_decode_btc_tx_view(SseDeserializer deserializer);
+@protected BtcDepositPreparedView sse_decode_btc_deposit_prepared_view(SseDeserializer deserializer);
 
-  @protected
-  BtcUtxoView sse_decode_btc_utxo_view(SseDeserializer deserializer);
+@protected BtcDepositSentView sse_decode_btc_deposit_sent_view(SseDeserializer deserializer);
 
-  @protected
-  BtcWalletView sse_decode_btc_wallet_view(SseDeserializer deserializer);
+@protected BtcDepositStatusView sse_decode_btc_deposit_status_view(SseDeserializer deserializer);
 
-  @protected
-  BtcWatchView sse_decode_btc_watch_view(SseDeserializer deserializer);
+@protected BtcDescriptors sse_decode_btc_descriptors(SseDeserializer deserializer);
 
-  @protected
-  BytesTotalView sse_decode_bytes_total_view(SseDeserializer deserializer);
+@protected BtcError sse_decode_btc_error(SseDeserializer deserializer);
 
-  @protected
-  CatalogTypeIds sse_decode_catalog_type_ids(SseDeserializer deserializer);
+@protected BtcErrorKind sse_decode_btc_error_kind(SseDeserializer deserializer);
 
-  @protected
-  CelautDatabaseView sse_decode_celaut_database_view(
-    SseDeserializer deserializer,
-  );
+@protected BtcFeeRates sse_decode_btc_fee_rates(SseDeserializer deserializer);
 
-  @protected
-  CelautError sse_decode_celaut_error(SseDeserializer deserializer);
+@protected BtcPaymentRequest sse_decode_btc_payment_request(SseDeserializer deserializer);
 
-  @protected
-  CelautErrorKind sse_decode_celaut_error_kind(SseDeserializer deserializer);
+@protected BtcPreparedView sse_decode_btc_prepared_view(SseDeserializer deserializer);
 
-  @protected
-  ChatSupportView sse_decode_chat_support_view(SseDeserializer deserializer);
+@protected BtcTxDetailView sse_decode_btc_tx_detail_view(SseDeserializer deserializer);
 
-  @protected
-  CheckReportView sse_decode_check_report_view(SseDeserializer deserializer);
+@protected BtcTxPartView sse_decode_btc_tx_part_view(SseDeserializer deserializer);
 
-  @protected
-  ComputeOverviewView sse_decode_compute_overview_view(
-    SseDeserializer deserializer,
-  );
+@protected BtcTxView sse_decode_btc_tx_view(SseDeserializer deserializer);
 
-  @protected
-  CoresTotalView sse_decode_cores_total_view(SseDeserializer deserializer);
+@protected BtcUtxoView sse_decode_btc_utxo_view(SseDeserializer deserializer);
 
-  @protected
-  DeclaredVariableView sse_decode_declared_variable_view(
-    SseDeserializer deserializer,
-  );
+@protected BtcWalletView sse_decode_btc_wallet_view(SseDeserializer deserializer);
 
-  @protected
-  DepositDoneView sse_decode_deposit_done_view(SseDeserializer deserializer);
+@protected BtcWatchView sse_decode_btc_watch_view(SseDeserializer deserializer);
 
-  @protected
-  DepositNodeView sse_decode_deposit_node_view(SseDeserializer deserializer);
+@protected BytesTotalView sse_decode_bytes_total_view(SseDeserializer deserializer);
 
-  @protected
-  DepositPreparedView sse_decode_deposit_prepared_view(
-    SseDeserializer deserializer,
-  );
+@protected CatalogTypeIds sse_decode_catalog_type_ids(SseDeserializer deserializer);
 
-  @protected
-  DepositSentView sse_decode_deposit_sent_view(SseDeserializer deserializer);
+@protected CelautDatabaseView sse_decode_celaut_database_view(SseDeserializer deserializer);
 
-  @protected
-  DescendantFindingKind sse_decode_descendant_finding_kind(
-    SseDeserializer deserializer,
-  );
+@protected CelautError sse_decode_celaut_error(SseDeserializer deserializer);
 
-  @protected
-  DescendantFindingView sse_decode_descendant_finding_view(
-    SseDeserializer deserializer,
-  );
+@protected CelautErrorKind sse_decode_celaut_error_kind(SseDeserializer deserializer);
 
-  @protected
-  DescendantRefusalKind sse_decode_descendant_refusal_kind(
-    SseDeserializer deserializer,
-  );
+@protected ChatSupportView sse_decode_chat_support_view(SseDeserializer deserializer);
 
-  @protected
-  DescendantSlotsView sse_decode_descendant_slots_view(
-    SseDeserializer deserializer,
-  );
+@protected CheckReportView sse_decode_check_report_view(SseDeserializer deserializer);
 
-  @protected
-  DescendantStateView sse_decode_descendant_state_view(
-    SseDeserializer deserializer,
-  );
+@protected ComputeOverviewView sse_decode_compute_overview_view(SseDeserializer deserializer);
 
-  @protected
-  DescendantView sse_decode_descendant_view(SseDeserializer deserializer);
+@protected CoresTotalView sse_decode_cores_total_view(SseDeserializer deserializer);
 
-  @protected
-  DescendantsView sse_decode_descendants_view(SseDeserializer deserializer);
+@protected DeclaredVariableView sse_decode_declared_variable_view(SseDeserializer deserializer);
 
-  @protected
-  EnvChoice sse_decode_env_choice(SseDeserializer deserializer);
+@protected DepositDoneView sse_decode_deposit_done_view(SseDeserializer deserializer);
 
-  @protected
-  EnvNameView sse_decode_env_name_view(SseDeserializer deserializer);
+@protected DepositNodeView sse_decode_deposit_node_view(SseDeserializer deserializer);
 
-  @protected
-  double sse_decode_f_32(SseDeserializer deserializer);
+@protected DepositPreparedView sse_decode_deposit_prepared_view(SseDeserializer deserializer);
 
-  @protected
-  double sse_decode_f_64(SseDeserializer deserializer);
+@protected DepositSentView sse_decode_deposit_sent_view(SseDeserializer deserializer);
 
-  @protected
-  HibernationView sse_decode_hibernation_view(SseDeserializer deserializer);
+@protected DescendantFindingKind sse_decode_descendant_finding_kind(SseDeserializer deserializer);
 
-  @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+@protected DescendantFindingView sse_decode_descendant_finding_view(SseDeserializer deserializer);
 
-  @protected
-  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+@protected DescendantRefusalKind sse_decode_descendant_refusal_kind(SseDeserializer deserializer);
 
-  @protected
-  InstanceListView sse_decode_instance_list_view(SseDeserializer deserializer);
+@protected DescendantSlotsView sse_decode_descendant_slots_view(SseDeserializer deserializer);
 
-  @protected
-  InstancePlanView sse_decode_instance_plan_view(SseDeserializer deserializer);
+@protected DescendantStateView sse_decode_descendant_state_view(SseDeserializer deserializer);
 
-  @protected
-  InstanceSpendingView sse_decode_instance_spending_view(
-    SseDeserializer deserializer,
-  );
+@protected DescendantView sse_decode_descendant_view(SseDeserializer deserializer);
 
-  @protected
-  InstanceStateView sse_decode_instance_state_view(
-    SseDeserializer deserializer,
-  );
+@protected DescendantsView sse_decode_descendants_view(SseDeserializer deserializer);
 
-  @protected
-  InstanceStatusView sse_decode_instance_status_view(
-    SseDeserializer deserializer,
-  );
+@protected EnvChoice sse_decode_env_choice(SseDeserializer deserializer);
 
-  @protected
-  InstanceView sse_decode_instance_view(SseDeserializer deserializer);
+@protected EnvNameView sse_decode_env_name_view(SseDeserializer deserializer);
 
-  @protected
-  InviteAddrView sse_decode_invite_addr_view(SseDeserializer deserializer);
+@protected double sse_decode_f_32(SseDeserializer deserializer);
 
-  @protected
-  InviteAttemptKind sse_decode_invite_attempt_kind(
-    SseDeserializer deserializer,
-  );
+@protected double sse_decode_f_64(SseDeserializer deserializer);
 
-  @protected
-  InviteAttemptView sse_decode_invite_attempt_view(
-    SseDeserializer deserializer,
-  );
+@protected HibernationView sse_decode_hibernation_view(SseDeserializer deserializer);
 
-  @protected
-  InviteConnectView sse_decode_invite_connect_view(
-    SseDeserializer deserializer,
-  );
+@protected int sse_decode_i_32(SseDeserializer deserializer);
 
-  @protected
-  InviteReadView sse_decode_invite_read_view(SseDeserializer deserializer);
+@protected PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
-  @protected
-  KeyValueView sse_decode_key_value_view(SseDeserializer deserializer);
+@protected InstanceListView sse_decode_instance_list_view(SseDeserializer deserializer);
 
-  @protected
-  KindFlowView sse_decode_kind_flow_view(SseDeserializer deserializer);
+@protected InstancePlanView sse_decode_instance_plan_view(SseDeserializer deserializer);
 
-  @protected
-  KnownNodeView sse_decode_known_node_view(SseDeserializer deserializer);
+@protected InstanceSpendingView sse_decode_instance_spending_view(SseDeserializer deserializer);
 
-  @protected
-  LibraryPackageView sse_decode_library_package_view(
-    SseDeserializer deserializer,
-  );
+@protected InstanceStateView sse_decode_instance_state_view(SseDeserializer deserializer);
 
-  @protected
-  LinkView sse_decode_link_view(SseDeserializer deserializer);
+@protected InstanceStatusView sse_decode_instance_status_view(SseDeserializer deserializer);
 
-  @protected
-  List<String> sse_decode_list_String(SseDeserializer deserializer);
+@protected InstanceView sse_decode_instance_view(SseDeserializer deserializer);
 
-  @protected
-  List<ApiSlotView> sse_decode_list_api_slot_view(SseDeserializer deserializer);
+@protected InviteAddrView sse_decode_invite_addr_view(SseDeserializer deserializer);
 
-  @protected
-  List<BtcAddressView> sse_decode_list_btc_address_view(
-    SseDeserializer deserializer,
-  );
+@protected InviteAttemptKind sse_decode_invite_attempt_kind(SseDeserializer deserializer);
 
-  @protected
-  List<BtcDepositSentView> sse_decode_list_btc_deposit_sent_view(
-    SseDeserializer deserializer,
-  );
+@protected InviteAttemptView sse_decode_invite_attempt_view(SseDeserializer deserializer);
 
-  @protected
-  List<BtcTxPartView> sse_decode_list_btc_tx_part_view(
-    SseDeserializer deserializer,
-  );
+@protected InviteConnectView sse_decode_invite_connect_view(SseDeserializer deserializer);
 
-  @protected
-  List<BtcTxView> sse_decode_list_btc_tx_view(SseDeserializer deserializer);
+@protected InviteReadView sse_decode_invite_read_view(SseDeserializer deserializer);
 
-  @protected
-  List<BtcUtxoView> sse_decode_list_btc_utxo_view(SseDeserializer deserializer);
+@protected KeyValueView sse_decode_key_value_view(SseDeserializer deserializer);
 
-  @protected
-  List<DeclaredVariableView> sse_decode_list_declared_variable_view(
-    SseDeserializer deserializer,
-  );
+@protected KindFlowView sse_decode_kind_flow_view(SseDeserializer deserializer);
 
-  @protected
-  List<DepositSentView> sse_decode_list_deposit_sent_view(
-    SseDeserializer deserializer,
-  );
+@protected KnownNodeView sse_decode_known_node_view(SseDeserializer deserializer);
 
-  @protected
-  List<DescendantFindingView> sse_decode_list_descendant_finding_view(
-    SseDeserializer deserializer,
-  );
+@protected LayerView sse_decode_layer_view(SseDeserializer deserializer);
 
-  @protected
-  List<DescendantView> sse_decode_list_descendant_view(
-    SseDeserializer deserializer,
-  );
+@protected LibraryPackageView sse_decode_library_package_view(SseDeserializer deserializer);
 
-  @protected
-  List<EnvChoice> sse_decode_list_env_choice(SseDeserializer deserializer);
+@protected LinkView sse_decode_link_view(SseDeserializer deserializer);
 
-  @protected
-  List<EnvNameView> sse_decode_list_env_name_view(SseDeserializer deserializer);
+@protected List<String> sse_decode_list_String(SseDeserializer deserializer);
 
-  @protected
-  List<InstanceListView> sse_decode_list_instance_list_view(
-    SseDeserializer deserializer,
-  );
+@protected List<ApiSlotView> sse_decode_list_api_slot_view(SseDeserializer deserializer);
 
-  @protected
-  List<InstanceSpendingView> sse_decode_list_instance_spending_view(
-    SseDeserializer deserializer,
-  );
+@protected List<BtcAddressView> sse_decode_list_btc_address_view(SseDeserializer deserializer);
 
-  @protected
-  List<InviteAddrView> sse_decode_list_invite_addr_view(
-    SseDeserializer deserializer,
-  );
+@protected List<BtcDepositSentView> sse_decode_list_btc_deposit_sent_view(SseDeserializer deserializer);
 
-  @protected
-  List<InviteAttemptView> sse_decode_list_invite_attempt_view(
-    SseDeserializer deserializer,
-  );
+@protected List<BtcTxPartView> sse_decode_list_btc_tx_part_view(SseDeserializer deserializer);
 
-  @protected
-  List<KeyValueView> sse_decode_list_key_value_view(
-    SseDeserializer deserializer,
-  );
+@protected List<BtcTxView> sse_decode_list_btc_tx_view(SseDeserializer deserializer);
 
-  @protected
-  List<KindFlowView> sse_decode_list_kind_flow_view(
-    SseDeserializer deserializer,
-  );
+@protected List<BtcUtxoView> sse_decode_list_btc_utxo_view(SseDeserializer deserializer);
 
-  @protected
-  List<KnownNodeView> sse_decode_list_known_node_view(
-    SseDeserializer deserializer,
-  );
+@protected List<DeclaredVariableView> sse_decode_list_declared_variable_view(SseDeserializer deserializer);
 
-  @protected
-  List<LibraryPackageView> sse_decode_list_library_package_view(
-    SseDeserializer deserializer,
-  );
+@protected List<DepositSentView> sse_decode_list_deposit_sent_view(SseDeserializer deserializer);
 
-  @protected
-  List<LiveBalanceView> sse_decode_list_live_balance_view(
-    SseDeserializer deserializer,
-  );
+@protected List<DescendantFindingView> sse_decode_list_descendant_finding_view(SseDeserializer deserializer);
 
-  @protected
-  List<NamedValueView> sse_decode_list_named_value_view(
-    SseDeserializer deserializer,
-  );
+@protected List<DescendantView> sse_decode_list_descendant_view(SseDeserializer deserializer);
 
-  @protected
-  List<NetworkView> sse_decode_list_network_view(SseDeserializer deserializer);
+@protected List<EnvChoice> sse_decode_list_env_choice(SseDeserializer deserializer);
 
-  @protected
-  List<NodeAddress> sse_decode_list_node_address(SseDeserializer deserializer);
+@protected List<EnvNameView> sse_decode_list_env_name_view(SseDeserializer deserializer);
 
-  @protected
-  List<NodeComputeView> sse_decode_list_node_compute_view(
-    SseDeserializer deserializer,
-  );
+@protected List<InstanceListView> sse_decode_list_instance_list_view(SseDeserializer deserializer);
 
-  @protected
-  List<NodeHealthView> sse_decode_list_node_health_view(
-    SseDeserializer deserializer,
-  );
+@protected List<InstanceSpendingView> sse_decode_list_instance_spending_view(SseDeserializer deserializer);
 
-  @protected
-  List<NodeResourcesView> sse_decode_list_node_resources_view(
-    SseDeserializer deserializer,
-  );
+@protected List<InviteAddrView> sse_decode_list_invite_addr_view(SseDeserializer deserializer);
 
-  @protected
-  List<NodeSpendingView> sse_decode_list_node_spending_view(
-    SseDeserializer deserializer,
-  );
+@protected List<InviteAttemptView> sse_decode_list_invite_attempt_view(SseDeserializer deserializer);
 
-  @protected
-  List<NodeUriView> sse_decode_list_node_uri_view(SseDeserializer deserializer);
+@protected List<KeyValueView> sse_decode_list_key_value_view(SseDeserializer deserializer);
 
-  @protected
-  List<ObjectiveServiceView> sse_decode_list_objective_service_view(
-    SseDeserializer deserializer,
-  );
+@protected List<KindFlowView> sse_decode_list_kind_flow_view(SseDeserializer deserializer);
 
-  @protected
-  List<ObjectiveView> sse_decode_list_objective_view(
-    SseDeserializer deserializer,
-  );
+@protected List<KnownNodeView> sse_decode_list_known_node_view(SseDeserializer deserializer);
 
-  @protected
-  List<PaymentContractView> sse_decode_list_payment_contract_view(
-    SseDeserializer deserializer,
-  );
+@protected List<LayerView> sse_decode_list_layer_view(SseDeserializer deserializer);
 
-  @protected
-  Uint16List sse_decode_list_prim_u_16_strict(SseDeserializer deserializer);
+@protected List<LibraryPackageView> sse_decode_list_library_package_view(SseDeserializer deserializer);
 
-  @protected
-  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
+@protected List<LiveBalanceView> sse_decode_list_live_balance_view(SseDeserializer deserializer);
 
-  @protected
-  Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+@protected List<NamedValueView> sse_decode_list_named_value_view(SseDeserializer deserializer);
 
-  @protected
-  List<ProtocolView> sse_decode_list_protocol_view(
-    SseDeserializer deserializer,
-  );
+@protected List<NetworkView> sse_decode_list_network_view(SseDeserializer deserializer);
 
-  @protected
-  List<QuoteFailureView> sse_decode_list_quote_failure_view(
-    SseDeserializer deserializer,
-  );
+@protected List<NodeAddress> sse_decode_list_node_address(SseDeserializer deserializer);
 
-  @protected
-  List<QuoteView> sse_decode_list_quote_view(SseDeserializer deserializer);
+@protected List<NodeComputeView> sse_decode_list_node_compute_view(SseDeserializer deserializer);
 
-  @protected
-  List<ReceiptFaultView> sse_decode_list_receipt_fault_view(
-    SseDeserializer deserializer,
-  );
+@protected List<NodeHealthView> sse_decode_list_node_health_view(SseDeserializer deserializer);
 
-  @protected
-  List<RunningInstanceView> sse_decode_list_running_instance_view(
-    SseDeserializer deserializer,
-  );
+@protected List<NodeResourcesView> sse_decode_list_node_resources_view(SseDeserializer deserializer);
 
-  @protected
-  List<SupportMessageView> sse_decode_list_support_message_view(
-    SseDeserializer deserializer,
-  );
+@protected List<NodeSpendingView> sse_decode_list_node_spending_view(SseDeserializer deserializer);
 
-  @protected
-  List<WorkloadView> sse_decode_list_workload_view(
-    SseDeserializer deserializer,
-  );
+@protected List<NodeUriView> sse_decode_list_node_uri_view(SseDeserializer deserializer);
 
-  @protected
-  LiveBalanceView sse_decode_live_balance_view(SseDeserializer deserializer);
+@protected List<ObjectiveServiceView> sse_decode_list_objective_service_view(SseDeserializer deserializer);
 
-  @protected
-  NamedValueView sse_decode_named_value_view(SseDeserializer deserializer);
+@protected List<ObjectiveView> sse_decode_list_objective_view(SseDeserializer deserializer);
 
-  @protected
-  NanoErgTotalView sse_decode_nano_erg_total_view(SseDeserializer deserializer);
+@protected List<PaymentContractView> sse_decode_list_payment_contract_view(SseDeserializer deserializer);
 
-  @protected
-  NetworkChoice sse_decode_network_choice(SseDeserializer deserializer);
+@protected Uint16List sse_decode_list_prim_u_16_strict(SseDeserializer deserializer);
 
-  @protected
-  NetworkProxyKind sse_decode_network_proxy_kind(SseDeserializer deserializer);
+@protected List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
-  @protected
-  NetworkProxyView sse_decode_network_proxy_view(SseDeserializer deserializer);
+@protected Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
-  @protected
-  NetworkState sse_decode_network_state(SseDeserializer deserializer);
+@protected List<ProtocolView> sse_decode_list_protocol_view(SseDeserializer deserializer);
 
-  @protected
-  NetworkStatusView sse_decode_network_status_view(
-    SseDeserializer deserializer,
-  );
+@protected List<QuoteFailureView> sse_decode_list_quote_failure_view(SseDeserializer deserializer);
 
-  @protected
-  NetworkView sse_decode_network_view(SseDeserializer deserializer);
+@protected List<QuoteView> sse_decode_list_quote_view(SseDeserializer deserializer);
 
-  @protected
-  NewClientView sse_decode_new_client_view(SseDeserializer deserializer);
+@protected List<RateView> sse_decode_list_rate_view(SseDeserializer deserializer);
 
-  @protected
-  NodeAddress sse_decode_node_address(SseDeserializer deserializer);
+@protected List<ReceiptFaultView> sse_decode_list_receipt_fault_view(SseDeserializer deserializer);
 
-  @protected
-  NodeAvailability sse_decode_node_availability(SseDeserializer deserializer);
+@protected List<RunningInstanceView> sse_decode_list_running_instance_view(SseDeserializer deserializer);
 
-  @protected
-  NodeComputeView sse_decode_node_compute_view(SseDeserializer deserializer);
+@protected List<SupportMessageView> sse_decode_list_support_message_view(SseDeserializer deserializer);
 
-  @protected
-  NodeHealthView sse_decode_node_health_view(SseDeserializer deserializer);
+@protected List<WorkloadView> sse_decode_list_workload_view(SseDeserializer deserializer);
 
-  @protected
-  NodeResourcesView sse_decode_node_resources_view(
-    SseDeserializer deserializer,
-  );
+@protected LiveBalanceView sse_decode_live_balance_view(SseDeserializer deserializer);
 
-  @protected
-  NodeSpendingView sse_decode_node_spending_view(SseDeserializer deserializer);
+@protected NamedValueView sse_decode_named_value_view(SseDeserializer deserializer);
 
-  @protected
-  NodeUriView sse_decode_node_uri_view(SseDeserializer deserializer);
+@protected NanoErgTotalView sse_decode_nano_erg_total_view(SseDeserializer deserializer);
 
-  @protected
-  ObjectiveServiceView sse_decode_objective_service_view(
-    SseDeserializer deserializer,
-  );
+@protected NetworkChoice sse_decode_network_choice(SseDeserializer deserializer);
 
-  @protected
-  ObjectiveView sse_decode_objective_view(SseDeserializer deserializer);
+@protected NetworkProxyKind sse_decode_network_proxy_kind(SseDeserializer deserializer);
 
-  @protected
-  OnCloseView sse_decode_on_close_view(SseDeserializer deserializer);
+@protected NetworkProxyView sse_decode_network_proxy_view(SseDeserializer deserializer);
 
-  @protected
-  String? sse_decode_opt_String(SseDeserializer deserializer);
+@protected NetworkState sse_decode_network_state(SseDeserializer deserializer);
 
-  @protected
-  AccountSpendingView? sse_decode_opt_box_autoadd_account_spending_view(
-    SseDeserializer deserializer,
-  );
+@protected NetworkStatusView sse_decode_network_status_view(SseDeserializer deserializer);
 
-  @protected
-  AwakeResourcesView? sse_decode_opt_box_autoadd_awake_resources_view(
-    SseDeserializer deserializer,
-  );
+@protected NetworkView sse_decode_network_view(SseDeserializer deserializer);
 
-  @protected
-  BtcPaymentRequest? sse_decode_opt_box_autoadd_btc_payment_request(
-    SseDeserializer deserializer,
-  );
+@protected NewClientView sse_decode_new_client_view(SseDeserializer deserializer);
 
-  @protected
-  CelautErrorKind? sse_decode_opt_box_autoadd_celaut_error_kind(
-    SseDeserializer deserializer,
-  );
+@protected NodeAddress sse_decode_node_address(SseDeserializer deserializer);
 
-  @protected
-  DescendantRefusalKind? sse_decode_opt_box_autoadd_descendant_refusal_kind(
-    SseDeserializer deserializer,
-  );
+@protected NodeAvailability sse_decode_node_availability(SseDeserializer deserializer);
 
-  @protected
-  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+@protected NodeComputeView sse_decode_node_compute_view(SseDeserializer deserializer);
 
-  @protected
-  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+@protected NodeHealthView sse_decode_node_health_view(SseDeserializer deserializer);
 
-  @protected
-  InviteAttemptKind? sse_decode_opt_box_autoadd_invite_attempt_kind(
-    SseDeserializer deserializer,
-  );
+@protected NodeResourcesView sse_decode_node_resources_view(SseDeserializer deserializer);
 
-  @protected
-  KnownNodeView? sse_decode_opt_box_autoadd_known_node_view(
-    SseDeserializer deserializer,
-  );
+@protected NodeSpendingView sse_decode_node_spending_view(SseDeserializer deserializer);
 
-  @protected
-  NodeAddress? sse_decode_opt_box_autoadd_node_address(
-    SseDeserializer deserializer,
-  );
+@protected NodeUriView sse_decode_node_uri_view(SseDeserializer deserializer);
 
-  @protected
-  PendingLinkView? sse_decode_opt_box_autoadd_pending_link_view(
-    SseDeserializer deserializer,
-  );
+@protected ObjectiveServiceView sse_decode_objective_service_view(SseDeserializer deserializer);
 
-  @protected
-  ResourceRefusalView? sse_decode_opt_box_autoadd_resource_refusal_view(
-    SseDeserializer deserializer,
-  );
+@protected ObjectiveView sse_decode_objective_view(SseDeserializer deserializer);
 
-  @protected
-  SysresourcesView? sse_decode_opt_box_autoadd_sysresources_view(
-    SseDeserializer deserializer,
-  );
+@protected OnCloseView sse_decode_on_close_view(SseDeserializer deserializer);
 
-  @protected
-  int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
+@protected String? sse_decode_opt_String(SseDeserializer deserializer);
 
-  @protected
-  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+@protected AccountSpendingView? sse_decode_opt_box_autoadd_account_spending_view(SseDeserializer deserializer);
 
-  @protected
-  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+@protected AwakeResourcesView? sse_decode_opt_box_autoadd_awake_resources_view(SseDeserializer deserializer);
 
-  @protected
-  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
+@protected BtcPaymentRequest? sse_decode_opt_box_autoadd_btc_payment_request(SseDeserializer deserializer);
 
-  @protected
-  List<LiveBalanceView>? sse_decode_opt_list_live_balance_view(
-    SseDeserializer deserializer,
-  );
+@protected CelautErrorKind? sse_decode_opt_box_autoadd_celaut_error_kind(SseDeserializer deserializer);
 
-  @protected
-  PackageView sse_decode_package_view(SseDeserializer deserializer);
+@protected DescendantRefusalKind? sse_decode_opt_box_autoadd_descendant_refusal_kind(SseDeserializer deserializer);
 
-  @protected
-  PackagesStorageView sse_decode_packages_storage_view(
-    SseDeserializer deserializer,
-  );
+@protected double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
-  @protected
-  PaymentContractView sse_decode_payment_contract_view(
-    SseDeserializer deserializer,
-  );
+@protected PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
-  @protected
-  PeerInfoView sse_decode_peer_info_view(SseDeserializer deserializer);
+@protected InviteAttemptKind? sse_decode_opt_box_autoadd_invite_attempt_kind(SseDeserializer deserializer);
 
-  @protected
-  PendingLinkView sse_decode_pending_link_view(SseDeserializer deserializer);
+@protected KnownNodeView? sse_decode_opt_box_autoadd_known_node_view(SseDeserializer deserializer);
 
-  @protected
-  ProtocolView sse_decode_protocol_view(SseDeserializer deserializer);
+@protected NodeAddress? sse_decode_opt_box_autoadd_node_address(SseDeserializer deserializer);
 
-  @protected
-  QuoteFailureView sse_decode_quote_failure_view(SseDeserializer deserializer);
+@protected PendingLinkView? sse_decode_opt_box_autoadd_pending_link_view(SseDeserializer deserializer);
 
-  @protected
-  QuoteView sse_decode_quote_view(SseDeserializer deserializer);
+@protected ProtocolView? sse_decode_opt_box_autoadd_protocol_view(SseDeserializer deserializer);
 
-  @protected
-  QuotesView sse_decode_quotes_view(SseDeserializer deserializer);
+@protected ResourceRefusalView? sse_decode_opt_box_autoadd_resource_refusal_view(SseDeserializer deserializer);
 
-  @protected
-  ReadQuoteView sse_decode_read_quote_view(SseDeserializer deserializer);
+@protected SysresourcesView? sse_decode_opt_box_autoadd_sysresources_view(SseDeserializer deserializer);
 
-  @protected
-  ReceiptFaultKind sse_decode_receipt_fault_kind(SseDeserializer deserializer);
+@protected int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
 
-  @protected
-  ReceiptFaultView sse_decode_receipt_fault_view(SseDeserializer deserializer);
+@protected int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
-  @protected
-  ReceiptsView sse_decode_receipts_view(SseDeserializer deserializer);
+@protected BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
-  @protected
-  ResourceRefusalView sse_decode_resource_refusal_view(
-    SseDeserializer deserializer,
-  );
+@protected List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
 
-  @protected
-  ResourcesSourceView sse_decode_resources_source_view(
-    SseDeserializer deserializer,
-  );
+@protected List<LiveBalanceView>? sse_decode_opt_list_live_balance_view(SseDeserializer deserializer);
 
-  @protected
-  RunningInstanceView sse_decode_running_instance_view(
-    SseDeserializer deserializer,
-  );
+@protected PackageView sse_decode_package_view(SseDeserializer deserializer);
 
-  @protected
-  ServiceInfoView sse_decode_service_info_view(SseDeserializer deserializer);
+@protected PackagesStorageView sse_decode_packages_storage_view(SseDeserializer deserializer);
 
-  @protected
-  SpendingPeriod sse_decode_spending_period(SseDeserializer deserializer);
+@protected PaymentContractView sse_decode_payment_contract_view(SseDeserializer deserializer);
 
-  @protected
-  SpendingQuoteView sse_decode_spending_quote_view(
-    SseDeserializer deserializer,
-  );
+@protected PeerInfoView sse_decode_peer_info_view(SseDeserializer deserializer);
 
-  @protected
-  StartReceiptState sse_decode_start_receipt_state(
-    SseDeserializer deserializer,
-  );
+@protected PendingLinkView sse_decode_pending_link_view(SseDeserializer deserializer);
 
-  @protected
-  StopView sse_decode_stop_view(SseDeserializer deserializer);
+@protected ProtocolView sse_decode_protocol_view(SseDeserializer deserializer);
 
-  @protected
-  SupportMessageView sse_decode_support_message_view(
-    SseDeserializer deserializer,
-  );
+@protected QuoteFailureView sse_decode_quote_failure_view(SseDeserializer deserializer);
 
-  @protected
-  SupportSendView sse_decode_support_send_view(SseDeserializer deserializer);
+@protected QuoteView sse_decode_quote_view(SseDeserializer deserializer);
 
-  @protected
-  SupportThreadView sse_decode_support_thread_view(
-    SseDeserializer deserializer,
-  );
+@protected QuotesView sse_decode_quotes_view(SseDeserializer deserializer);
 
-  @protected
-  SysresourcesView sse_decode_sysresources_view(SseDeserializer deserializer);
+@protected RateView sse_decode_rate_view(SseDeserializer deserializer);
 
-  @protected
-  TopUpView sse_decode_top_up_view(SseDeserializer deserializer);
+@protected ReadQuoteView sse_decode_read_quote_view(SseDeserializer deserializer);
 
-  @protected
-  TransferStage sse_decode_transfer_stage(SseDeserializer deserializer);
+@protected ReceiptFaultKind sse_decode_receipt_fault_kind(SseDeserializer deserializer);
 
-  @protected
-  TransferView sse_decode_transfer_view(SseDeserializer deserializer);
+@protected ReceiptFaultView sse_decode_receipt_fault_view(SseDeserializer deserializer);
 
-  @protected
-  TunnelQuoteView sse_decode_tunnel_quote_view(SseDeserializer deserializer);
+@protected ReceiptsView sse_decode_receipts_view(SseDeserializer deserializer);
 
-  @protected
-  int sse_decode_u_16(SseDeserializer deserializer);
+@protected ResourceRefusalView sse_decode_resource_refusal_view(SseDeserializer deserializer);
 
-  @protected
-  int sse_decode_u_32(SseDeserializer deserializer);
+@protected ResourcesSourceView sse_decode_resources_source_view(SseDeserializer deserializer);
 
-  @protected
-  BigInt sse_decode_u_64(SseDeserializer deserializer);
+@protected RunningInstanceView sse_decode_running_instance_view(SseDeserializer deserializer);
 
-  @protected
-  int sse_decode_u_8(SseDeserializer deserializer);
+@protected ServiceInfoView sse_decode_service_info_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_decode_unit(SseDeserializer deserializer);
+@protected SpendingPeriod sse_decode_spending_period(SseDeserializer deserializer);
 
-  @protected
-  WorkloadView sse_decode_workload_view(SseDeserializer deserializer);
+@protected SpendingQuoteView sse_decode_spending_quote_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_String(String self, SseSerializer serializer);
+@protected StartReceiptState sse_decode_start_receipt_state(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_account_spending_view(
-    AccountSpendingView self,
-    SseSerializer serializer,
-  );
+@protected StopView sse_decode_stop_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_api_slot_view(ApiSlotView self, SseSerializer serializer);
+@protected SupportMessageView sse_decode_support_message_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_awake_resources_view(
-    AwakeResourcesView self,
-    SseSerializer serializer,
-  );
+@protected SupportSendView sse_decode_support_send_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_balancer_weights_view(
-    BalancerWeightsView self,
-    SseSerializer serializer,
-  );
+@protected SupportThreadView sse_decode_support_thread_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer);
+@protected SysresourcesView sse_decode_sysresources_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_account_spending_view(
-    AccountSpendingView self,
-    SseSerializer serializer,
-  );
+@protected TopUpView sse_decode_top_up_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_awake_resources_view(
-    AwakeResourcesView self,
-    SseSerializer serializer,
-  );
+@protected TransferStage sse_decode_transfer_stage(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_btc_descriptors(
-    BtcDescriptors self,
-    SseSerializer serializer,
-  );
+@protected TransferView sse_decode_transfer_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_btc_payment_request(
-    BtcPaymentRequest self,
-    SseSerializer serializer,
-  );
+@protected TunnelQuoteView sse_decode_tunnel_quote_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_catalog_type_ids(
-    CatalogTypeIds self,
-    SseSerializer serializer,
-  );
+@protected int sse_decode_u_16(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_celaut_error_kind(
-    CelautErrorKind self,
-    SseSerializer serializer,
-  );
+@protected int sse_decode_u_32(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_descendant_refusal_kind(
-    DescendantRefusalKind self,
-    SseSerializer serializer,
-  );
+@protected BigInt sse_decode_u_64(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+@protected int sse_decode_u_8(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_i_64(
-    PlatformInt64 self,
-    SseSerializer serializer,
-  );
+@protected void sse_decode_unit(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_invite_attempt_kind(
-    InviteAttemptKind self,
-    SseSerializer serializer,
-  );
+@protected WorkloadView sse_decode_workload_view(SseDeserializer deserializer);
 
-  @protected
-  void sse_encode_box_autoadd_known_node_view(
-    KnownNodeView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_String(String self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_box_autoadd_node_address(
-    NodeAddress self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_account_spending_view(AccountSpendingView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_box_autoadd_pending_link_view(
-    PendingLinkView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_api_slot_view(ApiSlotView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_box_autoadd_resource_refusal_view(
-    ResourceRefusalView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_awake_resources_view(AwakeResourcesView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_box_autoadd_sysresources_view(
-    SysresourcesView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_balancer_weights_view(BalancerWeightsView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);
+@protected void sse_encode_bool(bool self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+@protected void sse_encode_box_autoadd_account_spending_view(AccountSpendingView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+@protected void sse_encode_box_autoadd_awake_resources_view(AwakeResourcesView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_address_view(
-    BtcAddressView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_btc_descriptors(BtcDescriptors self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_deposit_done_view(
-    BtcDepositDoneView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_btc_payment_request(BtcPaymentRequest self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_deposit_node_view(
-    BtcDepositNodeView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_catalog_type_ids(CatalogTypeIds self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_deposit_prepared_view(
-    BtcDepositPreparedView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_celaut_error_kind(CelautErrorKind self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_deposit_sent_view(
-    BtcDepositSentView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_descendant_refusal_kind(DescendantRefusalKind self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_deposit_status_view(
-    BtcDepositStatusView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_descriptors(
-    BtcDescriptors self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_error(BtcError self, SseSerializer serializer);
+@protected void sse_encode_box_autoadd_invite_attempt_kind(InviteAttemptKind self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_error_kind(BtcErrorKind self, SseSerializer serializer);
+@protected void sse_encode_box_autoadd_known_node_view(KnownNodeView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_fee_rates(BtcFeeRates self, SseSerializer serializer);
+@protected void sse_encode_box_autoadd_node_address(NodeAddress self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_payment_request(
-    BtcPaymentRequest self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_pending_link_view(PendingLinkView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_prepared_view(
-    BtcPreparedView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_protocol_view(ProtocolView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_tx_detail_view(
-    BtcTxDetailView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_resource_refusal_view(ResourceRefusalView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_tx_part_view(
-    BtcTxPartView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_box_autoadd_sysresources_view(SysresourcesView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_tx_view(BtcTxView self, SseSerializer serializer);
+@protected void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_utxo_view(BtcUtxoView self, SseSerializer serializer);
+@protected void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_wallet_view(BtcWalletView self, SseSerializer serializer);
+@protected void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_btc_watch_view(BtcWatchView self, SseSerializer serializer);
+@protected void sse_encode_btc_address_view(BtcAddressView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_bytes_total_view(
-    BytesTotalView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_deposit_done_view(BtcDepositDoneView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_catalog_type_ids(
-    CatalogTypeIds self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_deposit_node_view(BtcDepositNodeView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_celaut_database_view(
-    CelautDatabaseView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_deposit_prepared_view(BtcDepositPreparedView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_celaut_error(CelautError self, SseSerializer serializer);
+@protected void sse_encode_btc_deposit_sent_view(BtcDepositSentView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_celaut_error_kind(
-    CelautErrorKind self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_deposit_status_view(BtcDepositStatusView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_chat_support_view(
-    ChatSupportView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_descriptors(BtcDescriptors self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_check_report_view(
-    CheckReportView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_error(BtcError self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_compute_overview_view(
-    ComputeOverviewView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_error_kind(BtcErrorKind self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_cores_total_view(
-    CoresTotalView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_fee_rates(BtcFeeRates self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_declared_variable_view(
-    DeclaredVariableView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_payment_request(BtcPaymentRequest self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_deposit_done_view(
-    DepositDoneView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_prepared_view(BtcPreparedView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_deposit_node_view(
-    DepositNodeView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_tx_detail_view(BtcTxDetailView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_deposit_prepared_view(
-    DepositPreparedView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_tx_part_view(BtcTxPartView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_deposit_sent_view(
-    DepositSentView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_tx_view(BtcTxView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_descendant_finding_kind(
-    DescendantFindingKind self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_utxo_view(BtcUtxoView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_descendant_finding_view(
-    DescendantFindingView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_wallet_view(BtcWalletView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_descendant_refusal_kind(
-    DescendantRefusalKind self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_btc_watch_view(BtcWatchView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_descendant_slots_view(
-    DescendantSlotsView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_bytes_total_view(BytesTotalView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_descendant_state_view(
-    DescendantStateView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_catalog_type_ids(CatalogTypeIds self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_descendant_view(
-    DescendantView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_celaut_database_view(CelautDatabaseView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_descendants_view(
-    DescendantsView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_celaut_error(CelautError self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_env_choice(EnvChoice self, SseSerializer serializer);
+@protected void sse_encode_celaut_error_kind(CelautErrorKind self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_env_name_view(EnvNameView self, SseSerializer serializer);
+@protected void sse_encode_chat_support_view(ChatSupportView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_f_32(double self, SseSerializer serializer);
+@protected void sse_encode_check_report_view(CheckReportView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_f_64(double self, SseSerializer serializer);
+@protected void sse_encode_compute_overview_view(ComputeOverviewView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_hibernation_view(
-    HibernationView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_cores_total_view(CoresTotalView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
+@protected void sse_encode_declared_variable_view(DeclaredVariableView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+@protected void sse_encode_deposit_done_view(DepositDoneView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_instance_list_view(
-    InstanceListView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_deposit_node_view(DepositNodeView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_instance_plan_view(
-    InstancePlanView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_deposit_prepared_view(DepositPreparedView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_instance_spending_view(
-    InstanceSpendingView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_deposit_sent_view(DepositSentView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_instance_state_view(
-    InstanceStateView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_descendant_finding_kind(DescendantFindingKind self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_instance_status_view(
-    InstanceStatusView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_descendant_finding_view(DescendantFindingView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_instance_view(InstanceView self, SseSerializer serializer);
+@protected void sse_encode_descendant_refusal_kind(DescendantRefusalKind self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_invite_addr_view(
-    InviteAddrView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_descendant_slots_view(DescendantSlotsView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_invite_attempt_kind(
-    InviteAttemptKind self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_descendant_state_view(DescendantStateView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_invite_attempt_view(
-    InviteAttemptView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_descendant_view(DescendantView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_invite_connect_view(
-    InviteConnectView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_descendants_view(DescendantsView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_invite_read_view(
-    InviteReadView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_env_choice(EnvChoice self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_key_value_view(KeyValueView self, SseSerializer serializer);
+@protected void sse_encode_env_name_view(EnvNameView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_kind_flow_view(KindFlowView self, SseSerializer serializer);
+@protected void sse_encode_f_32(double self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_known_node_view(KnownNodeView self, SseSerializer serializer);
+@protected void sse_encode_f_64(double self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_library_package_view(
-    LibraryPackageView self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_hibernation_view(HibernationView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_link_view(LinkView self, SseSerializer serializer);
+@protected void sse_encode_i_32(int self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+@protected void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_api_slot_view(
-    List<ApiSlotView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_instance_list_view(InstanceListView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_btc_address_view(
-    List<BtcAddressView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_instance_plan_view(InstancePlanView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_btc_deposit_sent_view(
-    List<BtcDepositSentView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_instance_spending_view(InstanceSpendingView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_btc_tx_part_view(
-    List<BtcTxPartView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_instance_state_view(InstanceStateView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_btc_tx_view(
-    List<BtcTxView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_instance_status_view(InstanceStatusView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_btc_utxo_view(
-    List<BtcUtxoView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_instance_view(InstanceView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_declared_variable_view(
-    List<DeclaredVariableView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_invite_addr_view(InviteAddrView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_deposit_sent_view(
-    List<DepositSentView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_invite_attempt_kind(InviteAttemptKind self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_descendant_finding_view(
-    List<DescendantFindingView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_invite_attempt_view(InviteAttemptView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_descendant_view(
-    List<DescendantView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_invite_connect_view(InviteConnectView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_env_choice(
-    List<EnvChoice> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_invite_read_view(InviteReadView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_env_name_view(
-    List<EnvNameView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_key_value_view(KeyValueView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_instance_list_view(
-    List<InstanceListView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_kind_flow_view(KindFlowView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_instance_spending_view(
-    List<InstanceSpendingView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_known_node_view(KnownNodeView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_invite_addr_view(
-    List<InviteAddrView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_layer_view(LayerView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_invite_attempt_view(
-    List<InviteAttemptView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_library_package_view(LibraryPackageView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_key_value_view(
-    List<KeyValueView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_link_view(LinkView self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_kind_flow_view(
-    List<KindFlowView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_known_node_view(
-    List<KnownNodeView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_list_api_slot_view(List<ApiSlotView> self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_library_package_view(
-    List<LibraryPackageView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_list_btc_address_view(List<BtcAddressView> self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_live_balance_view(
-    List<LiveBalanceView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_list_btc_deposit_sent_view(List<BtcDepositSentView> self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_named_value_view(
-    List<NamedValueView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_list_btc_tx_part_view(List<BtcTxPartView> self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_network_view(
-    List<NetworkView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_list_btc_tx_view(List<BtcTxView> self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_node_address(
-    List<NodeAddress> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_list_btc_utxo_view(List<BtcUtxoView> self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_node_compute_view(
-    List<NodeComputeView> self,
-    SseSerializer serializer,
-  );
+@protected void sse_encode_list_declared_variable_view(List<DeclaredVariableView> self, SseSerializer serializer);
 
-  @protected
-  void sse_encode_list_node_health_view(
-    List<NodeHealthView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_node_resources_view(
-    List<NodeResourcesView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_node_spending_view(
-    List<NodeSpendingView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_node_uri_view(
-    List<NodeUriView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_objective_service_view(
-    List<ObjectiveServiceView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_objective_view(
-    List<ObjectiveView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_payment_contract_view(
-    List<PaymentContractView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_prim_u_16_strict(
-    Uint16List self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_list_prim_u_8_strict(
-    Uint8List self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_protocol_view(
-    List<ProtocolView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_quote_failure_view(
-    List<QuoteFailureView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_quote_view(
-    List<QuoteView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_receipt_fault_view(
-    List<ReceiptFaultView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_running_instance_view(
-    List<RunningInstanceView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_support_message_view(
-    List<SupportMessageView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_list_workload_view(
-    List<WorkloadView> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_live_balance_view(
-    LiveBalanceView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_named_value_view(
-    NamedValueView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_nano_erg_total_view(
-    NanoErgTotalView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_network_choice(NetworkChoice self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_network_proxy_kind(
-    NetworkProxyKind self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_network_proxy_view(
-    NetworkProxyView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_network_state(NetworkState self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_network_status_view(
-    NetworkStatusView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_network_view(NetworkView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_new_client_view(NewClientView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_node_address(NodeAddress self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_node_availability(
-    NodeAvailability self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_node_compute_view(
-    NodeComputeView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_node_health_view(
-    NodeHealthView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_node_resources_view(
-    NodeResourcesView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_node_spending_view(
-    NodeSpendingView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_node_uri_view(NodeUriView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_objective_service_view(
-    ObjectiveServiceView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_objective_view(ObjectiveView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_on_close_view(OnCloseView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_String(String? self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_box_autoadd_account_spending_view(
-    AccountSpendingView? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_awake_resources_view(
-    AwakeResourcesView? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_btc_payment_request(
-    BtcPaymentRequest? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_celaut_error_kind(
-    CelautErrorKind? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_descendant_refusal_kind(
-    DescendantRefusalKind? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_box_autoadd_i_64(
-    PlatformInt64? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_invite_attempt_kind(
-    InviteAttemptKind? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_known_node_view(
-    KnownNodeView? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_node_address(
-    NodeAddress? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_pending_link_view(
-    PendingLinkView? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_resource_refusal_view(
-    ResourceRefusalView? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_sysresources_view(
-    SysresourcesView? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_list_live_balance_view(
-    List<LiveBalanceView>? self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_package_view(PackageView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_packages_storage_view(
-    PackagesStorageView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_payment_contract_view(
-    PaymentContractView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_peer_info_view(PeerInfoView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_pending_link_view(
-    PendingLinkView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_protocol_view(ProtocolView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_quote_failure_view(
-    QuoteFailureView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_quote_view(QuoteView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_quotes_view(QuotesView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_read_quote_view(ReadQuoteView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_receipt_fault_kind(
-    ReceiptFaultKind self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_receipt_fault_view(
-    ReceiptFaultView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_receipts_view(ReceiptsView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_resource_refusal_view(
-    ResourceRefusalView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_resources_source_view(
-    ResourcesSourceView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_running_instance_view(
-    RunningInstanceView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_service_info_view(
-    ServiceInfoView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_spending_period(
-    SpendingPeriod self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_spending_quote_view(
-    SpendingQuoteView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_start_receipt_state(
-    StartReceiptState self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_stop_view(StopView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_support_message_view(
-    SupportMessageView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_support_send_view(
-    SupportSendView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_support_thread_view(
-    SupportThreadView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_sysresources_view(
-    SysresourcesView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_top_up_view(TopUpView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_transfer_stage(TransferStage self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_transfer_view(TransferView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_tunnel_quote_view(
-    TunnelQuoteView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_u_16(int self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_u_32(int self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_u_64(BigInt self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_u_8(int self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_unit(void self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_workload_view(WorkloadView self, SseSerializer serializer);
-}
+@protected void sse_encode_list_deposit_sent_view(List<DepositSentView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_descendant_finding_view(List<DescendantFindingView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_descendant_view(List<DescendantView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_env_choice(List<EnvChoice> self, SseSerializer serializer);
+
+@protected void sse_encode_list_env_name_view(List<EnvNameView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_instance_list_view(List<InstanceListView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_instance_spending_view(List<InstanceSpendingView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_invite_addr_view(List<InviteAddrView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_invite_attempt_view(List<InviteAttemptView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_key_value_view(List<KeyValueView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_kind_flow_view(List<KindFlowView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_known_node_view(List<KnownNodeView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_layer_view(List<LayerView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_library_package_view(List<LibraryPackageView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_live_balance_view(List<LiveBalanceView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_named_value_view(List<NamedValueView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_network_view(List<NetworkView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_node_address(List<NodeAddress> self, SseSerializer serializer);
+
+@protected void sse_encode_list_node_compute_view(List<NodeComputeView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_node_health_view(List<NodeHealthView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_node_resources_view(List<NodeResourcesView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_node_spending_view(List<NodeSpendingView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_node_uri_view(List<NodeUriView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_objective_service_view(List<ObjectiveServiceView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_objective_view(List<ObjectiveView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_payment_contract_view(List<PaymentContractView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_prim_u_16_strict(Uint16List self, SseSerializer serializer);
+
+@protected void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
+
+@protected void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
+
+@protected void sse_encode_list_protocol_view(List<ProtocolView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_quote_failure_view(List<QuoteFailureView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_quote_view(List<QuoteView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_rate_view(List<RateView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_receipt_fault_view(List<ReceiptFaultView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_running_instance_view(List<RunningInstanceView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_support_message_view(List<SupportMessageView> self, SseSerializer serializer);
+
+@protected void sse_encode_list_workload_view(List<WorkloadView> self, SseSerializer serializer);
+
+@protected void sse_encode_live_balance_view(LiveBalanceView self, SseSerializer serializer);
+
+@protected void sse_encode_named_value_view(NamedValueView self, SseSerializer serializer);
+
+@protected void sse_encode_nano_erg_total_view(NanoErgTotalView self, SseSerializer serializer);
+
+@protected void sse_encode_network_choice(NetworkChoice self, SseSerializer serializer);
+
+@protected void sse_encode_network_proxy_kind(NetworkProxyKind self, SseSerializer serializer);
+
+@protected void sse_encode_network_proxy_view(NetworkProxyView self, SseSerializer serializer);
+
+@protected void sse_encode_network_state(NetworkState self, SseSerializer serializer);
+
+@protected void sse_encode_network_status_view(NetworkStatusView self, SseSerializer serializer);
+
+@protected void sse_encode_network_view(NetworkView self, SseSerializer serializer);
+
+@protected void sse_encode_new_client_view(NewClientView self, SseSerializer serializer);
+
+@protected void sse_encode_node_address(NodeAddress self, SseSerializer serializer);
+
+@protected void sse_encode_node_availability(NodeAvailability self, SseSerializer serializer);
+
+@protected void sse_encode_node_compute_view(NodeComputeView self, SseSerializer serializer);
+
+@protected void sse_encode_node_health_view(NodeHealthView self, SseSerializer serializer);
+
+@protected void sse_encode_node_resources_view(NodeResourcesView self, SseSerializer serializer);
+
+@protected void sse_encode_node_spending_view(NodeSpendingView self, SseSerializer serializer);
+
+@protected void sse_encode_node_uri_view(NodeUriView self, SseSerializer serializer);
+
+@protected void sse_encode_objective_service_view(ObjectiveServiceView self, SseSerializer serializer);
+
+@protected void sse_encode_objective_view(ObjectiveView self, SseSerializer serializer);
+
+@protected void sse_encode_on_close_view(OnCloseView self, SseSerializer serializer);
+
+@protected void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_account_spending_view(AccountSpendingView? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_awake_resources_view(AwakeResourcesView? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_btc_payment_request(BtcPaymentRequest? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_celaut_error_kind(CelautErrorKind? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_descendant_refusal_kind(DescendantRefusalKind? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_invite_attempt_kind(InviteAttemptKind? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_known_node_view(KnownNodeView? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_node_address(NodeAddress? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_pending_link_view(PendingLinkView? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_protocol_view(ProtocolView? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_resource_refusal_view(ResourceRefusalView? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_sysresources_view(SysresourcesView? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
+
+@protected void sse_encode_opt_list_live_balance_view(List<LiveBalanceView>? self, SseSerializer serializer);
+
+@protected void sse_encode_package_view(PackageView self, SseSerializer serializer);
+
+@protected void sse_encode_packages_storage_view(PackagesStorageView self, SseSerializer serializer);
+
+@protected void sse_encode_payment_contract_view(PaymentContractView self, SseSerializer serializer);
+
+@protected void sse_encode_peer_info_view(PeerInfoView self, SseSerializer serializer);
+
+@protected void sse_encode_pending_link_view(PendingLinkView self, SseSerializer serializer);
+
+@protected void sse_encode_protocol_view(ProtocolView self, SseSerializer serializer);
+
+@protected void sse_encode_quote_failure_view(QuoteFailureView self, SseSerializer serializer);
+
+@protected void sse_encode_quote_view(QuoteView self, SseSerializer serializer);
+
+@protected void sse_encode_quotes_view(QuotesView self, SseSerializer serializer);
+
+@protected void sse_encode_rate_view(RateView self, SseSerializer serializer);
+
+@protected void sse_encode_read_quote_view(ReadQuoteView self, SseSerializer serializer);
+
+@protected void sse_encode_receipt_fault_kind(ReceiptFaultKind self, SseSerializer serializer);
+
+@protected void sse_encode_receipt_fault_view(ReceiptFaultView self, SseSerializer serializer);
+
+@protected void sse_encode_receipts_view(ReceiptsView self, SseSerializer serializer);
+
+@protected void sse_encode_resource_refusal_view(ResourceRefusalView self, SseSerializer serializer);
+
+@protected void sse_encode_resources_source_view(ResourcesSourceView self, SseSerializer serializer);
+
+@protected void sse_encode_running_instance_view(RunningInstanceView self, SseSerializer serializer);
+
+@protected void sse_encode_service_info_view(ServiceInfoView self, SseSerializer serializer);
+
+@protected void sse_encode_spending_period(SpendingPeriod self, SseSerializer serializer);
+
+@protected void sse_encode_spending_quote_view(SpendingQuoteView self, SseSerializer serializer);
+
+@protected void sse_encode_start_receipt_state(StartReceiptState self, SseSerializer serializer);
+
+@protected void sse_encode_stop_view(StopView self, SseSerializer serializer);
+
+@protected void sse_encode_support_message_view(SupportMessageView self, SseSerializer serializer);
+
+@protected void sse_encode_support_send_view(SupportSendView self, SseSerializer serializer);
+
+@protected void sse_encode_support_thread_view(SupportThreadView self, SseSerializer serializer);
+
+@protected void sse_encode_sysresources_view(SysresourcesView self, SseSerializer serializer);
+
+@protected void sse_encode_top_up_view(TopUpView self, SseSerializer serializer);
+
+@protected void sse_encode_transfer_stage(TransferStage self, SseSerializer serializer);
+
+@protected void sse_encode_transfer_view(TransferView self, SseSerializer serializer);
+
+@protected void sse_encode_tunnel_quote_view(TunnelQuoteView self, SseSerializer serializer);
+
+@protected void sse_encode_u_16(int self, SseSerializer serializer);
+
+@protected void sse_encode_u_32(int self, SseSerializer serializer);
+
+@protected void sse_encode_u_64(BigInt self, SseSerializer serializer);
+
+@protected void sse_encode_u_8(int self, SseSerializer serializer);
+
+@protected void sse_encode_unit(void self, SseSerializer serializer);
+
+@protected void sse_encode_workload_view(WorkloadView self, SseSerializer serializer);
+                }
+                
+
 
 // Section: wire_class
 
 class RustLibWire implements BaseWire {
-  RustLibWire.fromExternalLibrary(ExternalLibrary lib);
-}
+            RustLibWire.fromExternalLibrary(ExternalLibrary lib);
 
-@JS('wasm_bindgen')
-external RustLibWasmModule get wasmModule;
+            
+        }
+        @JS('wasm_bindgen') external RustLibWasmModule get wasmModule;
 
-@JS()
-@anonymous
-extension type RustLibWasmModule._(JSObject _) implements JSObject {}
+        @JS() @anonymous extension type RustLibWasmModule._(JSObject _) implements JSObject {
+            
+        }
+        

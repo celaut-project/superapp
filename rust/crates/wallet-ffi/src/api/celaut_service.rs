@@ -24,7 +24,8 @@ use celaut_client::receipts::{check_start, InstanceReceipts, StoredReceipt};
 use celaut_client::session::parse_service_id;
 use celaut_client::ResourceRefusal;
 use celaut_client::{new_client_id, quotes_weighted, ClientError, LocalPort, NodeSession};
-use celaut_proto::celaut::{Amount, Configuration, EstimatedCost, OnClose};
+use celaut_proto::celaut::{Amount, Configuration, EstimatedCost};
+use celaut_balancer::closing::OnClose;
 use celaut_wire::{ConnectOptions, Connection, TunnelOpener, WireError};
 use once_cell::sync::Lazy;
 
@@ -428,18 +429,18 @@ pub(crate) fn close_unused(key: &str, was_open: bool, used: &str) {
 }
 
 /// The unix time, in seconds, at which the schedule that the node of `address` announced
-/// (`Peer.activity_window`, nodo#344) opens next, if it says that the node is closed now.
+/// (`Peer.conditions`, nodo#344) opens next, if it says that the node is closed now.
 /// The node is asked for its current `Peer` first: the one of the connection can be older
 /// than a change of the schedule. If that fails, the window of the connection is used.
 /// `None` with no connection, no schedule, or an open node.
 pub(crate) async fn opens_at_of(address: &NodeAddress) -> Option<i64> {
     let session = STATE.lock().ok()?.sessions.get(&key(address))?.clone();
-    let fresh = tokio::time::timeout(BALANCE_TIMEOUT, session.fresh_activity_window()).await;
+    let fresh = tokio::time::timeout(BALANCE_TIMEOUT, session.fresh_conditions()).await;
     let window = match fresh {
         Ok(Ok(window)) => window,
-        _ => session.info().peer.activity_window.clone(),
+        _ => session.info().peer.conditions.clone(),
     };
-    celaut_balancer::next_open(window.as_ref(), now_seconds())
+    celaut_balancer::next_open(&window, now_seconds())
 }
 
 /// When the node of `node` opens again, by the activity window that it announces
@@ -552,11 +553,11 @@ pub(crate) fn quote_view(address: NodeAddress, peer_id: String, q: &EstimatedCos
         cost_mu: n(&q.cost),
         init_maintenance_mu: n(&q.init_maintenance_cost),
         max_maintenance_mu: n(&q.max_maintenance_cost),
-        maintenance_seconds_loop: q.maintenance_seconds_loop,
-        price_bounded: q.price_bounded,
-        price_volatility: q.price_volatility,
-        volatility_period_seconds: q.volatility_period_seconds,
-        closes_at: q.closes_at.max(0),
+        maintenance_seconds_loop: i32::try_from(q.maintenance_seconds_loop).unwrap_or(i32::MAX),
+        price_bounded: celaut_balancer::funding::PriceBound::of_quote(q).is_some(),
+        price_volatility: celaut_balancer::funding::PriceBound::of_quote(q).map_or(0.0, |b| b.volatility as f32),
+        volatility_period_seconds: celaut_balancer::funding::PriceBound::of_quote(q).map_or(0, |b| i32::try_from(b.period_seconds).unwrap_or(i32::MAX)),
+        closes_at: celaut_balancer::terms::closing_of(q, now_seconds()).1.max(0),
         on_close: OnCloseView::of(q),
         compared_nano_erg: None,
         client_balance_mu: String::new(),
@@ -791,6 +792,7 @@ pub async fn celaut_start_service(
             &started.token,
             &id,
             &sent_envs,
+            &started.envs_salt,
             sent_mu.as_deref(),
         );
         StoredReceipt::new(r, faults)

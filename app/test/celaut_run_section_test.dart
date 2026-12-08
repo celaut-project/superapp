@@ -38,7 +38,6 @@ ServiceInfoView _info({
   architecture: const ['linux/amd64'],
   filesystemBytes: BigInt.from(1024),
   entryPath: const [],
-  configPath: const [],
   nodeProtocols: const [],
   environment: env,
   slots: const [],
@@ -1936,7 +1935,7 @@ void main() {
     });
 
     const egress = [
-      NetworkView(tags: ['api.example.com'], prose: '', formal: '', protocolStack: []),
+      NetworkView(tags: ['api.example.com'], prose: '', formal: '', protocol: []),
     ];
 
     testWidgets('a sensitive value for a service with egress: red review, Deny cancels the launch', (tester) async {

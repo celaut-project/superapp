@@ -476,7 +476,8 @@ pub fn celaut_descendant_receipts(
     let s = summarize_descendant(
         &receipts.unwrap_or_default(),
         &record.peer_id,
-        &record.instance_ref,
+        &celaut_wire::hash::parse_id(&record.instance_ref)
+            .ok_or_else(|| invalid("Invalid instance reference."))?,
     );
     Ok(ReceiptsView {
         start: StartReceiptState::None,

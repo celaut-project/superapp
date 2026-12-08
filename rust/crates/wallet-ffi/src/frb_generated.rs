@@ -6238,18 +6238,16 @@ impl SseDecode for crate::api::celaut_spending::AccountSpendingView {
 impl SseDecode for crate::api::celaut_service_info::ApiSlotView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_port = <i32>::sse_decode(deserializer);
-        let mut var_transport = <Vec<String>>::sse_decode(deserializer);
-        let mut var_protocolStack =
-            <Vec<crate::api::celaut_service_info::ProtocolView>>::sse_decode(deserializer);
-        let mut var_muPerCall =
-            <Vec<crate::api::celaut_service_info::NamedValueView>>::sse_decode(deserializer);
+        let mut var_port = <u32>::sse_decode(deserializer);
+        let mut var_protocol =
+            <Vec<crate::api::celaut_service_info::LayerView>>::sse_decode(deserializer);
+        let mut var_rates =
+            <Vec<crate::api::celaut_service_info::RateView>>::sse_decode(deserializer);
         let mut var_chat = <bool>::sse_decode(deserializer);
         return crate::api::celaut_service_info::ApiSlotView {
             port: var_port,
-            transport: var_transport,
-            protocol_stack: var_protocolStack,
-            mu_per_call: var_muPerCall,
+            protocol: var_protocol,
+            rates: var_rates,
             chat: var_chat,
         };
     }
@@ -7406,6 +7404,20 @@ impl SseDecode for crate::api::celaut_home::KnownNodeView {
     }
 }
 
+impl SseDecode for crate::api::celaut_service_info::LayerView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_protocol =
+            <Option<crate::api::celaut_service_info::ProtocolView>>::sse_decode(deserializer);
+        let mut var_above =
+            <Vec<crate::api::celaut_service_info::LayerView>>::sse_decode(deserializer);
+        return crate::api::celaut_service_info::LayerView {
+            protocol: var_protocol,
+            above: var_above,
+        };
+    }
+}
+
 impl SseDecode for crate::api::celaut_package::LibraryPackageView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7712,6 +7724,20 @@ impl SseDecode for Vec<crate::api::celaut_home::KnownNodeView> {
     }
 }
 
+impl SseDecode for Vec<crate::api::celaut_service_info::LayerView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::celaut_service_info::LayerView>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::celaut_package::LibraryPackageView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7952,6 +7978,20 @@ impl SseDecode for Vec<crate::api::celaut_service::QuoteView> {
     }
 }
 
+impl SseDecode for Vec<crate::api::celaut_service_info::RateView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::celaut_service_info::RateView>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::celaut_receipts::ReceiptFaultView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8128,13 +8168,13 @@ impl SseDecode for crate::api::celaut_service_info::NetworkView {
         let mut var_tags = <Vec<String>>::sse_decode(deserializer);
         let mut var_prose = <String>::sse_decode(deserializer);
         let mut var_formal = <String>::sse_decode(deserializer);
-        let mut var_protocolStack =
-            <Vec<crate::api::celaut_service_info::ProtocolView>>::sse_decode(deserializer);
+        let mut var_protocol =
+            <Vec<crate::api::celaut_service_info::LayerView>>::sse_decode(deserializer);
         return crate::api::celaut_service_info::NetworkView {
             tags: var_tags,
             prose: var_prose,
             formal: var_formal,
-            protocol_stack: var_protocolStack,
+            protocol: var_protocol,
         };
     }
 }
@@ -8510,6 +8550,19 @@ impl SseDecode for Option<crate::api::celaut_package::PendingLinkView> {
     }
 }
 
+impl SseDecode for Option<crate::api::celaut_service_info::ProtocolView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::celaut_service_info::ProtocolView>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::celaut_service::ResourceRefusalView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8752,6 +8805,24 @@ impl SseDecode for crate::api::celaut_service::QuotesView {
     }
 }
 
+impl SseDecode for crate::api::celaut_service_info::RateView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_descriptor =
+            <Option<crate::api::celaut_service_info::ProtocolView>>::sse_decode(deserializer);
+        let mut var_target =
+            <Vec<crate::api::celaut_service_info::ProtocolView>>::sse_decode(deserializer);
+        let mut var_scope = <String>::sse_decode(deserializer);
+        let mut var_value = <String>::sse_decode(deserializer);
+        return crate::api::celaut_service_info::RateView {
+            descriptor: var_descriptor,
+            target: var_target,
+            scope: var_scope,
+            value: var_value,
+        };
+    }
+}
+
 impl SseDecode for crate::api::celaut_descendants::ReadQuoteView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8891,9 +8962,8 @@ impl SseDecode for crate::api::celaut_service_info::ServiceInfoView {
             <Option<crate::api::celaut_service_info::SysresourcesView>>::sse_decode(deserializer);
         let mut var_resourcesAtMost =
             <Option<crate::api::celaut_service_info::SysresourcesView>>::sse_decode(deserializer);
-        let mut var_configPath = <Vec<String>>::sse_decode(deserializer);
         let mut var_nodeProtocols =
-            <Vec<crate::api::celaut_service_info::ProtocolView>>::sse_decode(deserializer);
+            <Vec<crate::api::celaut_service_info::LayerView>>::sse_decode(deserializer);
         let mut var_environment =
             <Vec<crate::api::celaut_env::DeclaredVariableView>>::sse_decode(deserializer);
         let mut var_slots =
@@ -8916,7 +8986,6 @@ impl SseDecode for crate::api::celaut_service_info::ServiceInfoView {
             entry_path: var_entryPath,
             resources_at_init: var_resourcesAtInit,
             resources_at_most: var_resourcesAtMost,
-            config_path: var_configPath,
             node_protocols: var_nodeProtocols,
             environment: var_environment,
             slots: var_slots,
@@ -9798,9 +9867,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::celaut_service_info::ApiSlotV
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.port.into_into_dart().into_dart(),
-            self.transport.into_into_dart().into_dart(),
-            self.protocol_stack.into_into_dart().into_dart(),
-            self.mu_per_call.into_into_dart().into_dart(),
+            self.protocol.into_into_dart().into_dart(),
+            self.rates.into_into_dart().into_dart(),
             self.chat.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -11232,6 +11300,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::celaut_home::KnownNodeView>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::celaut_service_info::LayerView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.protocol.into_into_dart().into_dart(),
+            self.above.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::celaut_service_info::LayerView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::celaut_service_info::LayerView>
+    for crate::api::celaut_service_info::LayerView
+{
+    fn into_into_dart(self) -> crate::api::celaut_service_info::LayerView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::celaut_package::LibraryPackageView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -11468,7 +11557,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::celaut_service_info::NetworkV
             self.tags.into_into_dart().into_dart(),
             self.prose.into_into_dart().into_dart(),
             self.formal.into_into_dart().into_dart(),
-            self.protocol_stack.into_into_dart().into_dart(),
+            self.protocol.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11973,6 +12062,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::celaut_service::QuotesView>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::celaut_service_info::RateView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.descriptor.into_into_dart().into_dart(),
+            self.target.into_into_dart().into_dart(),
+            self.scope.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::celaut_service_info::RateView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::celaut_service_info::RateView>
+    for crate::api::celaut_service_info::RateView
+{
+    fn into_into_dart(self) -> crate::api::celaut_service_info::RateView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::celaut_descendants::ReadQuoteView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -12156,7 +12268,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::celaut_service_info::ServiceI
             self.entry_path.into_into_dart().into_dart(),
             self.resources_at_init.into_into_dart().into_dart(),
             self.resources_at_most.into_into_dart().into_dart(),
-            self.config_path.into_into_dart().into_dart(),
             self.node_protocols.into_into_dart().into_dart(),
             self.environment.into_into_dart().into_dart(),
             self.slots.into_into_dart().into_dart(),
@@ -12507,16 +12618,9 @@ impl SseEncode for crate::api::celaut_spending::AccountSpendingView {
 impl SseEncode for crate::api::celaut_service_info::ApiSlotView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.port, serializer);
-        <Vec<String>>::sse_encode(self.transport, serializer);
-        <Vec<crate::api::celaut_service_info::ProtocolView>>::sse_encode(
-            self.protocol_stack,
-            serializer,
-        );
-        <Vec<crate::api::celaut_service_info::NamedValueView>>::sse_encode(
-            self.mu_per_call,
-            serializer,
-        );
+        <u32>::sse_encode(self.port, serializer);
+        <Vec<crate::api::celaut_service_info::LayerView>>::sse_encode(self.protocol, serializer);
+        <Vec<crate::api::celaut_service_info::RateView>>::sse_encode(self.rates, serializer);
         <bool>::sse_encode(self.chat, serializer);
     }
 }
@@ -13325,6 +13429,17 @@ impl SseEncode for crate::api::celaut_home::KnownNodeView {
     }
 }
 
+impl SseEncode for crate::api::celaut_service_info::LayerView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::celaut_service_info::ProtocolView>>::sse_encode(
+            self.protocol,
+            serializer,
+        );
+        <Vec<crate::api::celaut_service_info::LayerView>>::sse_encode(self.above, serializer);
+    }
+}
+
 impl SseEncode for crate::api::celaut_package::LibraryPackageView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -13549,6 +13664,16 @@ impl SseEncode for Vec<crate::api::celaut_home::KnownNodeView> {
     }
 }
 
+impl SseEncode for Vec<crate::api::celaut_service_info::LayerView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::celaut_service_info::LayerView>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::celaut_package::LibraryPackageView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -13729,6 +13854,16 @@ impl SseEncode for Vec<crate::api::celaut_service::QuoteView> {
     }
 }
 
+impl SseEncode for Vec<crate::api::celaut_service_info::RateView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::celaut_service_info::RateView>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::celaut_receipts::ReceiptFaultView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -13875,10 +14010,7 @@ impl SseEncode for crate::api::celaut_service_info::NetworkView {
         <Vec<String>>::sse_encode(self.tags, serializer);
         <String>::sse_encode(self.prose, serializer);
         <String>::sse_encode(self.formal, serializer);
-        <Vec<crate::api::celaut_service_info::ProtocolView>>::sse_encode(
-            self.protocol_stack,
-            serializer,
-        );
+        <Vec<crate::api::celaut_service_info::LayerView>>::sse_encode(self.protocol, serializer);
     }
 }
 
@@ -14153,6 +14285,16 @@ impl SseEncode for Option<crate::api::celaut_package::PendingLinkView> {
     }
 }
 
+impl SseEncode for Option<crate::api::celaut_service_info::ProtocolView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::celaut_service_info::ProtocolView>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::celaut_service::ResourceRefusalView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -14322,6 +14464,19 @@ impl SseEncode for crate::api::celaut_service::QuotesView {
     }
 }
 
+impl SseEncode for crate::api::celaut_service_info::RateView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::celaut_service_info::ProtocolView>>::sse_encode(
+            self.descriptor,
+            serializer,
+        );
+        <Vec<crate::api::celaut_service_info::ProtocolView>>::sse_encode(self.target, serializer);
+        <String>::sse_encode(self.scope, serializer);
+        <String>::sse_encode(self.value, serializer);
+    }
+}
+
 impl SseEncode for crate::api::celaut_descendants::ReadQuoteView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -14444,8 +14599,7 @@ impl SseEncode for crate::api::celaut_service_info::ServiceInfoView {
             self.resources_at_most,
             serializer,
         );
-        <Vec<String>>::sse_encode(self.config_path, serializer);
-        <Vec<crate::api::celaut_service_info::ProtocolView>>::sse_encode(
+        <Vec<crate::api::celaut_service_info::LayerView>>::sse_encode(
             self.node_protocols,
             serializer,
         );

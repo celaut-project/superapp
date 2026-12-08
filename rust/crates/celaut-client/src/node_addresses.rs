@@ -42,7 +42,7 @@ pub fn is_onion_v3_host(host: &str) -> bool {
 
 /// nodo `uri_facts.expiry_of`: the expiry of `uri` in seconds since 1970 (the first fact
 /// `address-expiry`), or 0 if it gives none or a value that is not a decimal below 2^64.
-fn expiry_of(uri: &Uri) -> u64 {
+pub fn expiry_of(uri: &Uri) -> u64 {
     let Some(fact) = uri.facts.iter().find(|f| {
         f.descriptor
             .as_ref()
