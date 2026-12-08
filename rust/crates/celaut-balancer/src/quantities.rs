@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use celaut_proto::celaut::service::container::Resources;
-use celaut_proto::celaut::{ArchitectureResources, Quantity};
+use celaut_proto::celaut::{ArchitectureResources, Descriptor, Quantity};
 
 use crate::descriptors::{BENCHMARKS, CPU, DEVICE_MEMORY, DISK, MEMORY};
 
@@ -144,6 +144,45 @@ pub fn read_benchmarks(
     Ok(())
 }
 
+/// `quantities.cpu_millis`: the CPU of `sys` in thousandths of one core, or `None` with no
+/// quota. nodo rounds up `cpu_quota * 1000 / period` in floating point; this is the exact
+/// integer of that (the same below 2^53).
+pub fn cpu_millis(sys: &Sysresources) -> Option<u64> {
+    let quota = sys.cpu_quota.filter(|q| *q != 0)?;
+    let period = sys.cpu_period.filter(|p| *p != 0).unwrap_or(CPU_PERIOD_US);
+    let millis = (u128::from(quota) * 1000).div_ceil(u128::from(period));
+    Some(u64::try_from(millis).unwrap_or(u64::MAX))
+}
+
+/// `quantities.resource`: a quantity of the resource of `formal`.
+/// TODO(phase3): nodo writes the whole descriptor of the file (tags, prose, formal); a
+/// reader compares the formal only (`quantities._check_formal`).
+fn resource(formal: &str, value: u64) -> Quantity {
+    Quantity {
+        descriptor: Some(Descriptor {
+            formal: formal.as_bytes().to_vec(),
+            ..Default::default()
+        }),
+        value: Some(value),
+    }
+}
+
+/// `quantities.resource_quantities`: the CPU, the memory and the disk of `sys` as
+/// quantities, the fields that are set and not 0 only.
+pub fn resource_quantities(sys: &Sysresources) -> Vec<Quantity> {
+    let mut out = Vec::new();
+    if let Some(millis) = cpu_millis(sys) {
+        out.push(resource(CPU, millis));
+    }
+    if let Some(mem) = sys.mem_limit.filter(|m| *m != 0) {
+        out.push(resource(MEMORY, mem));
+    }
+    if let Some(disk) = sys.disk_space.filter(|d| *d != 0) {
+        out.push(resource(DISK, disk));
+    }
+    out
+}
+
 /// `quantities.announcement_of`: what a node announced for one architecture.
 pub fn announcement_of(entry: &ArchitectureResources) -> Result<Sysresources, QuantityError> {
     let mut out = Sysresources::default();
@@ -169,4 +208,31 @@ pub fn of_container(resources: &Resources) -> Result<(Sysresources, Sysresources
     let mut at_most = Sysresources::default();
     read_resources(&resources.at_most, "resources.at_most", &mut at_most)?;
     Ok((at_init, at_most))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_resources_read_back_as_they_were_written() {
+        // nodo `resource_quantities` then `read_resources`: the CPU in millicores rounds up.
+        let sys = Sysresources {
+            cpu_quota: Some(150_001),
+            cpu_period: Some(100_000),
+            mem_limit: Some(1 << 30),
+            disk_space: Some(0),
+            ..Default::default()
+        };
+        let quantities = resource_quantities(&sys);
+        assert_eq!(quantities.len(), 2);
+        assert_eq!(quantities[0].value, Some(1501));
+        let mut out = Sysresources::default();
+        read_resources(&quantities, "test", &mut out).unwrap();
+        assert_eq!(out.cpu_quota, Some(150_100));
+        assert_eq!(out.cpu_period, Some(CPU_PERIOD_US));
+        assert_eq!(out.mem_limit, Some(1 << 30));
+        assert_eq!(out.disk_space, None);
+        assert_eq!(cpu_millis(&Sysresources::default()), None);
+    }
 }
