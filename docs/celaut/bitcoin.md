@@ -71,8 +71,11 @@ nodo takes BTC on-chain (issue nodo#340):
 
 - The node advertises a `ContractRate` with `ledger.tags[0] = "bitcoin"`, `token_id =
   BTC`, `protocol.tags` with `bitcoin-p2wpkh`, and `script` = the P2WPKH scriptPubKey of one fixed
-  receiving address. `mu_per_unit` is MU per satoshi (`MU_PER_SATOSHI`). The ledger
-  declaration has `chain=bitcoin` and `network=mainnet|testnet|signet|regtest`.
+  receiving address. `mu_per_unit` is MU per satoshi (`MU_PER_SATOSHI`). Since nodo
+  c2a61f6f the ledger is the formal of `contract/descriptors/ledgers/bitcoin-<network>.descriptor`
+  and the protocol the formal of `contracts/payment/bitcoin-p2wpkh.descriptor`: the app takes
+  the network from the tag when both are those bytes (`celaut-client/src/payment_descriptors.rs`),
+  and reads `chain=bitcoin` and `network=mainnet|testnet|signet|regtest` only for older nodes.
 - To pay: one transaction with an output of the amount or more to `script`, and an
   `OP_RETURN` output whose data is the UTF-8 deposit token (80 bytes or less).
 - Then `Payable` once. The node accepts it only if a transaction with the token has
@@ -101,9 +104,11 @@ A deposit that was sent stays in the list "Deposits that wait" after a restart. 
 works with the wallet locked: it reads only the server. "Forget" removes only a deposit
 whose transaction the server does not know (the broadcast failed).
 
-**How many confirmations.** nodo does not advertise `MIN_CONFIRMATIONS`. The app reads
-`payment.min_confirmations=<n>` from the declaration (the protocol, then the ledger) when a node gives it (see 7), and
-waits for 6 when it does not. 6 is more than nodo's default 1 and is about one hour, well
+**How many confirmations.** nodo (#626, c2a61f6f) advertises `MIN_CONFIRMATIONS` as the
+`min_confirmations` xattr of the contract (`contract_xattrs.py`). The app reads it as nodo's
+`ledger_descriptors.declared_min_confirmations` does (last entry, base 10, from 1 to 36, ASCII
+only); a contract with another value is skipped, as nodo does. A `payment.min_confirmations=`
+line of a formal is not read. The app waits for 6 when the node gives no value. 6 is more than nodo's default 1 and is about one hour, well
 inside the 6-hour life of the token. The app never waits for more than 36 (about 6 hours).
 
 ## 7. Proposal for nodo

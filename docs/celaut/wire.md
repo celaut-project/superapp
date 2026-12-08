@@ -235,7 +235,10 @@ Notes:
    (tags, prose, formal), not in an xattr: the tag is `ergo-p2pk`. `mu_per_unit` is MU
    per nanoERG, an integer (default 1, `ledgers.ergo.payments.MU_PER_NANOERG`).
    - `contract.ledger.formal` is the ledger declaration: `key=value` lines sorted by key
-     (`component_formal`, `nodo:src/utils/ledger_descriptors.py`). Pay only if it has
+     (`component_formal`, `nodo:src/utils/ledger_descriptors.py`). Since nodo c2a61f6f it is
+     the formal of `ledgers/ergo-mainnet.descriptor` and the protocol the formal of
+     `contracts/payment/ergo-p2pk.descriptor`; the client pays when both are those bytes
+     (`manager._accept_contract`). For an older node it pays only if the ledger has
      `chain=ergo` and `network=mainnet` (a node on another chain declares
      `network=genesis <id>`), and if `payment.deposit_token` starts with `R4`. nodo puts the `payment.*` lines in
      the formal of `contract.protocol`. The client reads them there first, then in the ledger.
