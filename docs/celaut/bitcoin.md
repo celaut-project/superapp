@@ -69,11 +69,11 @@ app shows it while a Bitcoin page is open (`bitcoinThemeActive`, which wins over
 
 nodo takes BTC on-chain (issue nodo#340):
 
-- The node advertises a `ContractRate` with `ledger.tags[0] = "bitcoin"`, `token_id =
+- The node advertises a `ContractRate` with `ledger.tags[0] = "bitcoin-<network>"` (older nodes: `"bitcoin"`), `token_id =
   BTC`, `protocol.tags` with `bitcoin-p2wpkh`, and `script` = the P2WPKH scriptPubKey of one fixed
   receiving address. `mu_per_unit` is MU per satoshi (`MU_PER_SATOSHI`). Since nodo
   c2a61f6f the ledger is the formal of `contract/descriptors/ledgers/bitcoin-<network>.descriptor`
-  and the protocol the formal of `contracts/payment/bitcoin-p2wpkh.descriptor`: the app takes
+  and the protocol the formal of `contract/descriptors/contracts/payment/bitcoin-p2wpkh.descriptor`: the app takes
   the network from the tag when both are those bytes (`celaut-client/src/payment_descriptors.rs`),
   and reads `chain=bitcoin` and `network=mainnet|testnet|signet|regtest` only for older nodes.
 - To pay: one transaction with an output of the amount or more to `script`, and an
@@ -111,7 +111,9 @@ only); a contract with another value is skipped, as nodo does. A `payment.min_co
 line of a formal is not read. The app waits for 6 when the node gives no value. 6 is more than nodo's default 1 and is about one hour, well
 inside the 6-hour life of the token. The app never waits for more than 36 (about 6 hours).
 
-## 7. Proposal for nodo
+## 7. Proposal for nodo (done in nodo c2a61f6f)
+
+Since nodo c2a61f6f the node states the depth in the `min_confirmations` xattr of the contract (section 6). The text below is the original proposal.
 
 Issue: see the PR body (nodo issue "Bitcoin payments: announce the confirmations").
 
