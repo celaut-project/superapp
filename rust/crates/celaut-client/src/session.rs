@@ -539,26 +539,43 @@ impl<T: Transport> NodeSession<T> {
         Ok(amount(Some(&metrics))?)
     }
 
-    /// `Chat`: send `body` to the operator of the node (the support chat). `None` if the
-    /// node has no such RPC. A message that the node did not store gives a `ChatAck` with
-    /// `stored` false and a reason.
-    ///
-    /// TODO(phase3): nodo c2a61f6f has no `Chat` in the Gateway: the chat is the gRPC service
-    /// `celaut.chat.Chat` (`celaut_wire::chat::send`), which needs a gRPC channel to the node
-    /// that the session does not have yet. Until then every node answers as one with no chat.
-    pub async fn support_send(&self, _body: &str) -> Result<Option<ChatAck>, ClientError> {
-        Ok(None)
+    /// Send via celaut.chat.Chat; only UNIMPLEMENTED means unsupported.
+    pub async fn support_send(&self, body: &str) -> Result<Option<ChatAck>, ClientError> {
+        match self.transport.chat_send(&self.client_id, body).await {
+            Ok(ack) => {
+                if let Some(entry) = &ack.entry {
+                    self.open_support_entry(entry.clone())?;
+                } else if ack.stored {
+                    return Err(ClientError::Protocol("stored chat acknowledgement has no signed entry".into()));
+                }
+                Ok(Some(ack))
+            }
+            Err(WireError::Call(reason)) if reason.starts_with("Unimplemented:") => Ok(None),
+            Err(error) => Err(error.into()),
+        }
     }
 
-    /// `GetChatThread`: the messages of the support chat with a sequence more than
-    /// `after_sequence`. `None` if the node has no such RPC.
-    pub async fn support_thread(
-        &self,
-        after_sequence: u64,
-    ) -> Result<Option<ChatThread>, ClientError> {
-        // TODO(phase3): `celaut_wire::chat::get_thread` on a gRPC channel (see `support_send`).
-        let _ = after_sequence;
-        Ok(None)
+    /// Full nodo chat_signature.open_entry check, including this session's client.
+    pub fn open_support_entry(&self, signed: celaut_proto::celaut::Signed)
+        -> Result<celaut_wire::chat::SignedEntry, ClientError> {
+        let client_ref = celaut_wire::hash::blake2b_256_hex(
+            format!("celaut-chat-client:{}", self.client_id).as_bytes());
+        celaut_wire::chat::open_entry(signed, &client_ref, self.peer_id())
+            .map_err(|e| ClientError::Protocol(e.to_string()))
+    }
+
+    /// GetThread via celaut.chat.Chat; no unverified entries reach the UI.
+    pub async fn support_thread(&self, after_sequence: u64) -> Result<Option<ChatThread>, ClientError> {
+        match self.transport.chat_thread(&self.client_id, after_sequence).await {
+            Ok(thread) => {
+                for entry in &thread.entries {
+                    self.open_support_entry(entry.clone())?;
+                }
+                Ok(Some(thread))
+            }
+            Err(WireError::Call(reason)) if reason.starts_with("Unimplemented:") => Ok(None),
+            Err(error) => Err(error.into()),
+        }
     }
 
     /// `GetMetrics` for an instance: its balance in MU of the node.
@@ -1025,5 +1042,59 @@ mod missing_rpc_tests {
     fn other_errors_pass_unchanged() {
         let err = missing_client_metrics(WireError::Timeout);
         assert!(matches!(err, ClientError::Wire(WireError::Timeout)));
+    }
+}
+
+
+#[cfg(test)]
+mod support_chat_tests {
+    use super::*;
+    use prost::Message;
+    use celaut_proto::celaut::Signed;
+
+    struct ChatTransport { entry: Signed, fails: bool }
+    impl Transport for ChatTransport {
+        async fn call(&self, _: &str, _: Vec<bee_rpc::frame::Part>, _: &[i32])
+            -> Result<Vec<bee_rpc::frame::Part>, WireError> {
+            panic!("support chat must not use Gateway");
+        }
+        async fn chat_thread(&self, client: &str, after: u64) -> Result<ChatThread, WireError> {
+            assert_eq!(client, vectors()["client_id"].as_str().unwrap());
+            assert_eq!(after, 7);
+            if self.fails { return Err(WireError::Call("PermissionDenied: refused".into())); }
+            Ok(ChatThread { entries: vec![self.entry.clone()], latest: 8 })
+        }
+        async fn chat_send(&self, _: &str, body: &str) -> Result<ChatAck, WireError> {
+            assert_eq!(body, "hello");
+            Ok(ChatAck { stored: true, reason: String::new(), entry: Some(self.entry.clone()) })
+        }
+    }
+    fn vectors() -> serde_json::Value {
+        serde_json::from_str(include_str!("../../celaut-wire/tests/data/node_chat.json")).unwrap()
+    }
+    fn session(case: &serde_json::Value, fails: bool) -> NodeSession<ChatTransport> {
+        let v = vectors();
+        NodeSession {
+            transport: ChatTransport {
+                entry: Signed::decode(hex::decode(case["bytes"].as_str().unwrap()).unwrap().as_slice()).unwrap(),
+                fails,
+            },
+            client_id: v["client_id"].as_str().unwrap().into(),
+            info: NodeInfo { peer_id: v["peer_id"].as_str().unwrap().into(), peer: Default::default() },
+        }
+    }
+    #[tokio::test]
+    async fn get_thread_and_send_verify_every_entry_for_this_client() {
+        for case in vectors()["cases"].as_array().unwrap() {
+            let s = session(case, false);
+            let expected = case["opens"].as_bool().unwrap();
+            assert_eq!(s.support_thread(7).await.is_ok(), expected, "{}", case["name"]);
+            assert_eq!(s.support_send("hello").await.is_ok(), expected, "{}", case["name"]);
+        }
+    }
+    #[tokio::test]
+    async fn a_chat_permission_error_is_not_unsupported() {
+        let v = vectors();
+        assert!(session(&v["cases"][0], true).support_thread(7).await.is_err());
     }
 }

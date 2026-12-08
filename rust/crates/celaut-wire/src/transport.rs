@@ -114,6 +114,20 @@ pub struct RawAnswer {
 /// `accepted` lists the head indices that the answer may have. An answer with another
 /// index is an error (as in the Python reference).
 pub trait Transport: Send + Sync {
+    /// Optional plain-gRPC support chat (not a Gateway bee-rpc call).
+    fn chat_send(&self, client_id: &str, body: &str)
+        -> impl Future<Output = Result<celaut_proto::celaut::chat::ChatAck, WireError>> + Send {
+        let _ = (client_id, body);
+        async { Err(WireError::Call("Unimplemented: support chat".into())) }
+    }
+
+    /// Optional plain-gRPC GetThread.
+    fn chat_thread(&self, client_id: &str, after_sequence: u64)
+        -> impl Future<Output = Result<celaut_proto::celaut::chat::ChatThread, WireError>> + Send {
+        let _ = (client_id, after_sequence);
+        async { Err(WireError::Call("Unimplemented: support chat".into())) }
+    }
+
     /// One call.
     fn call(
         &self,

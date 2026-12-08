@@ -140,6 +140,18 @@ pub fn read_entry(signed: Signed, peer_id: &str) -> Result<SignedEntry, SignedEr
     })
 }
 
+/// nodo src/identity/chat_signature.py:open_entry: signature, exact schema, signer
+/// and client_ref must all match. The credential itself never enters the signed entry.
+pub fn open_entry(signed: Signed, client_ref: &str, peer_id: &str) -> Result<SignedEntry, SignedError> {
+    let read = signed::verify::<ChatEntry>(&signed, ENTRY_TYPE, Some(peer_id))?;
+    if read.message.client_ref.as_ref().map(hash::value_hex).unwrap_or_default() != client_ref {
+        return Err(SignedError::BadContent {
+            type_name: ENTRY_TYPE.into(), reason: "the entry is for another client".into(),
+        });
+    }
+    Ok(SignedEntry { entry: read.message, signed })
+}
+
 /// The entries of a thread, each checked with [`read_entry`], in the order that the node gave.
 pub fn thread_entries(thread: &ChatThread, peer_id: &str) -> Vec<Result<SignedEntry, SignedError>> {
     thread

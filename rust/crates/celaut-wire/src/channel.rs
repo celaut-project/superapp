@@ -318,6 +318,16 @@ fn wire_error(e: bee_rpc::Error) -> WireError {
 const INPUT_ERROR: &str = "the input of the relay failed: ";
 
 impl Transport for Connection {
+    async fn chat_send(&self, client_id: &str, body: &str)
+        -> Result<celaut_proto::celaut::chat::ChatAck, WireError> {
+        crate::chat::send(self.channel(), client_id, 0, body).await
+    }
+
+    async fn chat_thread(&self, client_id: &str, after_sequence: u64)
+        -> Result<celaut_proto::celaut::chat::ChatThread, WireError> {
+        crate::chat::get_thread(self.channel(), client_id, after_sequence).await
+    }
+
     async fn call_buffers(
         &self,
         method: &str,
