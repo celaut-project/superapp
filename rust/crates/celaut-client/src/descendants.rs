@@ -618,8 +618,7 @@ fn lost_father_gone(statement: &VerifiedStatement) -> bool {
             m.detail
                 .split('\n')
                 .filter_map(|line| line.split_once('='))
-                .filter(|(key, _)| *key == "lost")
-                .last()
+                .rfind(|(key, _)| *key == "lost")
         })
         .any(|(_, value)| value == "father_gone")
 }

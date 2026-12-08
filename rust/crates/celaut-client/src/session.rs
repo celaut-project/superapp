@@ -931,7 +931,6 @@ mod chat_slot_tests {
         let i = Instance {
             api: None,
             uri_slot: Vec::new(),
-            ..Default::default()
         };
         assert!(chat_slots(&i).is_empty());
     }

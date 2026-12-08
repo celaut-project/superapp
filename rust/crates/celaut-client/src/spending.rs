@@ -494,8 +494,7 @@ fn refunds_seq(detail: &str) -> Option<u64> {
     let (_, text) = detail
         .split('\n')
         .filter_map(|line| line.split_once('='))
-        .filter(|(key, _)| *key == "refunds_seq")
-        .last()?;
+        .rfind(|(key, _)| *key == "refunds_seq")?;
     let canonical = text == "0"
         || (!text.is_empty() && !text.starts_with('0') && text.bytes().all(|b| b.is_ascii_digit()));
     canonical.then(|| text.parse().ok()).flatten()
