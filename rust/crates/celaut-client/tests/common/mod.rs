@@ -7,10 +7,9 @@ use std::sync::Mutex;
 use bee_rpc::buffer::buffer::Head;
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
-use celaut_proto::celaut::Peer;
+use celaut_proto::celaut::{Peer, Signed};
 use celaut_wire::{Transport, WireError};
 use prost::Message;
-use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -53,15 +52,18 @@ impl PeerVector {
     }
 }
 
-/// Sign `peer` with the fixed identity of the vectors, as nodo does.
-pub fn resign(peer: &mut Peer, v: &Vectors) {
-    let seed = hex::decode(&v.identity_seed_hex).expect("seed");
-    let pair = Ed25519KeyPair::from_seed_unchecked(&seed).expect("key");
-    assert_eq!(hex::encode(pair.public_key().as_ref()), v.public_key);
-    peer.public_key = v.public_key.clone();
-    let digest = celaut_client::peer::content_digest(peer);
-    let payload = celaut_client::peer::signed_payload(&peer.public_key, peer.ts, &digest);
-    peer.signature = hex::encode(pair.sign(payload.as_bytes()).as_ref());
+/// The `Signed` Peer of `peer` by the fixed identity of the vectors, in the form of nodo
+/// c2a61f6f (`signed.wrap`, as `celaut_wire::signed::sign_with_seed` writes it).
+pub fn signed_peer(peer: &Peer, v: &Vectors) -> Signed {
+    let seed: [u8; 32] = hex::decode(&v.identity_seed_hex)
+        .expect("seed")
+        .try_into()
+        .expect("32 bytes");
+    let (signed, id) =
+        celaut_wire::signed::sign_with_seed(peer, celaut_wire::gateway::PEER_TYPE, vec![], &seed)
+            .expect("sign");
+    assert_eq!(id, v.public_key);
+    signed
 }
 
 /// The Buffers of one message as a sender makes them.

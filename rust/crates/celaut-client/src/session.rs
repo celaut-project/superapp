@@ -774,21 +774,33 @@ pub fn parse_service_id(text: &str) -> Option<[u8; 32]> {
 mod chat_slot_tests {
     use super::*;
     use celaut_proto::celaut::instance::UriSlot;
-    use celaut_proto::celaut::service::api::{Protocol, Slot};
+    use celaut_proto::celaut::service::api::Slot;
     use celaut_proto::celaut::service::Api;
 
-    fn protocol(tags: &[&str]) -> Protocol {
-        Protocol {
+    fn protocol(tags: &[&str]) -> Descriptor {
+        Descriptor {
             tags: tags.iter().map(|t| t.to_string()).collect(),
             ..Default::default()
         }
     }
 
-    fn slot(port: i32, transport: &str, stack: &[&[&str]]) -> Slot {
+    /// nodo `transport_stack.layers_of_stack`: one path of layers, bottom to top.
+    fn layers(stack: &[&[&str]]) -> Vec<Layer> {
+        stack.iter().rev().fold(Vec::new(), |above, tags| {
+            vec![Layer {
+                protocol: Some(protocol(tags)),
+                above,
+            }]
+        })
+    }
+
+    fn slot(port: u32, transport: &str, stack: &[&[&str]]) -> Slot {
+        let root = [transport];
+        let mut path: Vec<&[&str]> = vec![&root];
+        path.extend_from_slice(stack);
         Slot {
             port,
-            transport: Some(protocol(&[transport])),
-            protocol_stack: stack.iter().map(|tags| protocol(tags)).collect(),
+            protocol: layers(&path),
             ..Default::default()
         }
     }
@@ -885,7 +897,7 @@ mod chat_slot_tests {
         let i = instance(vec![slot(8080, "udp", &[&["http2"], &["grpc"], &["chat"]])]);
         assert!(chat_slots(&i).is_empty());
         let mut no_transport = slot(8080, "tcp", &[&["http2"], &["grpc"], &["chat"]]);
-        no_transport.transport = None;
+        no_transport.protocol = layers(&[&["http2"], &["grpc"], &["chat"]]);
         assert!(chat_slots(&instance(vec![no_transport])).is_empty());
     }
 
@@ -900,7 +912,7 @@ mod chat_slot_tests {
     fn a_port_that_is_not_a_u16_is_left_out() {
         let i = instance(vec![
             slot(0x1_0000, "tcp", &[&["http2"], &["grpc"], &["chat"]]),
-            slot(-1, "tcp", &[&["http2"], &["grpc"], &["chat"]]),
+            slot(u32::MAX, "tcp", &[&["http2"], &["grpc"], &["chat"]]),
         ]);
         assert!(chat_slots(&i).is_empty());
     }
@@ -919,6 +931,7 @@ mod chat_slot_tests {
         let i = Instance {
             api: None,
             uri_slot: Vec::new(),
+            ..Default::default()
         };
         assert!(chat_slots(&i).is_empty());
     }
@@ -929,6 +942,7 @@ mod chat_slot_tests {
             token: "t".into(),
             instance: instance(vec![slot(8080, "tcp", &[&["http2"], &["grpc"], &["chat"]])]),
             receipt: None,
+            envs_salt: Vec::new(),
         };
         assert_eq!(started.chat_slots(), vec![8080]);
         assert_eq!(started.slots(), vec![8080]);
@@ -944,6 +958,7 @@ mod chat_slot_tests {
                 slot(8081, "tcp", &[&["http2"], &["grpc"], &["cards"]]),
             ]),
             receipt: None,
+            envs_salt: Vec::new(),
         };
         assert_eq!(started.cards_slots(), vec![8081]);
         assert_eq!(started.chat_slots(), vec![8080]);

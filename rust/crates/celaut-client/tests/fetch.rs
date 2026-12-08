@@ -3,8 +3,10 @@
 
 mod common;
 
+use celaut_client::peer::content_digest;
 use celaut_client::{fetch_node_info, ClientError, MemoryPeerStore, PeerError, PeerStore, Seen};
-use celaut_proto::celaut::{Client, Peer, PoWRequired};
+use celaut_proto::celaut::signed::Body;
+use celaut_proto::celaut::{Client, Descriptor, Peer, PoWRequired, Signed, Uri};
 use celaut_wire::WireError;
 use common::{chunked_stream_of, stream_of, FixedStreams};
 use prost::Message;
@@ -19,15 +21,36 @@ fn client_reply(id: &str) -> Vec<bee_rpc::buffer::Buffer> {
     )
 }
 
-fn pow_reply(challenge: &str, difficulty: i32) -> Vec<bee_rpc::buffer::Buffer> {
+fn pow_reply(challenge: &str, difficulty: u32) -> Vec<bee_rpc::buffer::Buffer> {
     let required = PoWRequired {
-        tags: vec!["blake2b".into()],
-        prose: "Find a solution.".into(),
-        formal: b"Blake2b(challenge || solution).hexdigest().endswith(\"0\" * difficulty)".to_vec(),
+        descriptor: Some(Descriptor {
+            tags: vec!["blake2b".into()],
+            prose: "Find a solution.".into(),
+            formal: b"Blake2b(challenge || solution).hexdigest().endswith(\"0\" * difficulty)"
+                .to_vec(),
+        }),
         challenge: challenge.into(),
         difficulty,
     };
     stream_of(2, &required)
+}
+
+/// A Peer of the node of the vectors at `ts` (the form of nodo c2a61f6f).
+fn node_peer(ts: u64) -> Peer {
+    Peer {
+        ts,
+        uri: vec![Uri {
+            ip: "203.0.113.7".into(),
+            port: 8090,
+            ..Default::default()
+        }],
+        ..Default::default()
+    }
+}
+
+/// `node_peer(ts)` signed by the node of the vectors.
+fn signed(ts: u64) -> Signed {
+    common::signed_peer(&node_peer(ts), &common::vectors())
 }
 
 fn decode_client(parts: &[bee_rpc::frame::Part]) -> Client {
@@ -39,18 +62,18 @@ fn decode_client(parts: &[bee_rpc::frame::Part]) -> Client {
 #[tokio::test]
 async fn free_node_gives_a_verified_peer() {
     let vectors = common::vectors();
-    let v = &vectors.peers[0];
+    let peer = signed(1_800_000_000);
     let transport = FixedStreams::new(vec![
         client_reply("c0ffee00c0ffee00c0ffee00c0ffee00"),
-        // The Peer comes in three chunks.
-        chunked_stream_of(1, &v.peer(), 700),
+        // The Signed Peer comes in chunks.
+        chunked_stream_of(1, &peer, 70),
     ]);
     let store = MemoryPeerStore::new();
     let info = fetch_node_info(&transport, &vectors.public_key, &store)
         .await
         .unwrap();
     assert_eq!(info.peer_id, vectors.public_key);
-    assert_eq!(info.peer, v.peer());
+    assert_eq!(info.peer, node_peer(1_800_000_000));
 
     assert_eq!(transport.calls(), 2);
     let (method, parts) = transport.request(0);
@@ -75,8 +98,8 @@ async fn free_node_gives_a_verified_peer() {
     assert_eq!(
         seen,
         Seen {
-            ts: v.ts,
-            digest: v.digest.clone()
+            ts: 1_800_000_000,
+            digest: content_digest(&peer)
         }
     );
 }
@@ -86,15 +109,15 @@ async fn proof_of_work_is_solved_and_sent_back() {
     let vectors = common::vectors();
     let work = &vectors.pow[2]; // difficulty 3
     let transport = FixedStreams::new(vec![
-        pow_reply(&work.challenge, work.difficulty as i32),
+        pow_reply(&work.challenge, work.difficulty),
         client_reply("11111111111111111111111111111111"),
-        stream_of(1, &vectors.peers[1].peer()),
+        stream_of(1, &signed(7)),
     ]);
     let store = MemoryPeerStore::new();
     let info = fetch_node_info(&transport, &vectors.public_key, &store)
         .await
         .unwrap();
-    assert_eq!(info.peer, vectors.peers[1].peer());
+    assert_eq!(info.peer, node_peer(7));
 
     assert_eq!(transport.calls(), 3);
     let first = decode_client(&transport.request(0).1);
@@ -114,7 +137,7 @@ async fn proof_of_work_uses_the_difficulty_of_the_challenge() {
     let transport = FixedStreams::new(vec![
         pow_reply(&work.challenge, 1),
         client_reply("11111111111111111111111111111111"),
-        stream_of(1, &vectors.peers[0].peer()),
+        stream_of(1, &signed(7)),
     ]);
     fetch_node_info(&transport, &vectors.public_key, &MemoryPeerStore::new())
         .await
@@ -208,7 +231,7 @@ async fn bad_answers_are_errors() {
 }
 
 async fn fetch_peer(
-    peer: &Peer,
+    peer: &Signed,
     certificate: &str,
     store: &MemoryPeerStore,
 ) -> Result<(), ClientError> {
@@ -225,7 +248,7 @@ async fn fetch_peer(
 async fn peer_of_another_node_is_refused_and_not_stored() {
     let vectors = common::vectors();
     let store = MemoryPeerStore::new();
-    let err = fetch_peer(&vectors.peers[0].peer(), &vectors.other_public_key, &store)
+    let err = fetch_peer(&signed(7), &vectors.other_public_key, &store)
         .await
         .unwrap_err();
     assert!(
@@ -240,8 +263,11 @@ async fn peer_of_another_node_is_refused_and_not_stored() {
 async fn bad_signature_is_refused_and_not_stored() {
     let vectors = common::vectors();
     let store = MemoryPeerStore::new();
-    let mut peer = vectors.peers[0].peer();
-    peer.ts += 1; // The signature covers the ts.
+    // The signature covers the body: a body with another ts does not verify.
+    let mut peer = signed(7);
+    let mut body = Body::decode(peer.body.as_slice()).unwrap();
+    body.content = node_peer(8).encode_to_vec();
+    peer.body = body.encode_to_vec();
     let err = fetch_peer(&peer, &vectors.public_key, &store)
         .await
         .unwrap_err();
@@ -256,10 +282,7 @@ async fn bad_signature_is_refused_and_not_stored() {
 async fn ts_must_not_go_back() {
     let vectors = common::vectors();
     let store = MemoryPeerStore::new();
-    let mut peer = vectors.peers[0].peer();
-
-    peer.ts = 1000;
-    common::resign(&mut peer, &vectors);
+    let peer = signed(1000);
     fetch_peer(&peer, &vectors.public_key, &store)
         .await
         .unwrap();
@@ -268,9 +291,7 @@ async fn ts_must_not_go_back() {
         .await
         .unwrap();
     // A newer one.
-    let mut newer = peer.clone();
-    newer.ts = 1001;
-    common::resign(&mut newer, &vectors);
+    let newer = signed(1001);
     fetch_peer(&newer, &vectors.public_key, &store)
         .await
         .unwrap();
@@ -289,9 +310,13 @@ async fn ts_must_not_go_back() {
         "{err:?}"
     );
     // Same ts, other content: stale too.
-    let mut changed = newer.clone();
-    changed.rates.clear();
-    common::resign(&mut changed, &vectors);
+    let changed = common::signed_peer(
+        &Peer {
+            rates: vec![Default::default()],
+            ..node_peer(1001)
+        },
+        &vectors,
+    );
     let err = fetch_peer(&changed, &vectors.public_key, &store)
         .await
         .unwrap_err();

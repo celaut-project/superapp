@@ -203,11 +203,12 @@ pub fn credit_nano_erg<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use celaut_proto::celaut::Sysresources;
+    use celaut_balancer::quantities::resource_quantities;
 
+    /// An entry with these resources, as nodo `quantities.set_announcement` writes them.
     fn entry(quota: Option<u64>, mem: Option<u64>, disk: Option<u64>) -> ArchitectureResources {
         ArchitectureResources {
-            resources: Some(Sysresources {
+            resources: resource_quantities(&Sysresources {
                 cpu_quota: quota,
                 mem_limit: mem,
                 disk_space: disk,

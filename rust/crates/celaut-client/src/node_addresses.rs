@@ -120,24 +120,37 @@ pub fn order(addresses: &[String], via: Via) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use celaut_proto::celaut::peer::uri::Protocol;
-    use celaut_proto::celaut::peer::Uri;
+    use celaut_proto::celaut::{Descriptor, Layer, Policy};
 
     /// The onion of the key 0x01 × 32.
     fn onion() -> String {
         onion_text(&[1u8; 32])
     }
 
-    fn uri(ip: &str, port: i32, tag: &str) -> Uri {
+    fn uri(ip: &str, port: u32, tag: &str) -> Uri {
         Uri {
             ip: ip.into(),
             port,
-            transport: Some(Protocol {
-                tags: vec![tag.into()],
-                ..Default::default()
-            }),
+            protocol: vec![Layer {
+                protocol: Some(Descriptor {
+                    tags: vec![tag.into()],
+                    ..Default::default()
+                }),
+                above: Vec::new(),
+            }],
             ..Default::default()
         }
+    }
+
+    /// nodo `uri_facts.set_expiry`: the fact `address-expiry` with `value`.
+    fn expires(uri: &mut Uri, value: &str) {
+        uri.facts.push(Policy {
+            descriptor: Some(Descriptor {
+                formal: ADDRESS_EXPIRY.as_bytes().to_vec(),
+                ..Default::default()
+            }),
+            value: value.as_bytes().to_vec(),
+        });
     }
 
     fn peer(uris: Vec<Uri>) -> Peer {
@@ -201,7 +214,7 @@ mod tests {
             // Bad ports.
             uri(&onion(), 0, TAG_ONION),
             uri(&onion(), 70_000, TAG_ONION),
-            uri(&onion(), -1, TAG_ONION),
+            uri(&onion(), u32::MAX, TAG_ONION),
         ]);
         assert!(advertised_onions(&p, 1_000).is_empty());
     }
@@ -223,10 +236,11 @@ mod tests {
     #[test]
     fn an_expired_onion_is_left_out_and_zero_means_no_expiry() {
         let mut expired = uri(&onion(), 1, TAG_ONION);
-        expired.expiry_unix_timestamp = 1_000;
+        expires(&mut expired, "1000");
         let mut later = uri(&onion(), 2, TAG_ONION);
-        later.expiry_unix_timestamp = 1_001;
-        let never = uri(&onion(), 3, TAG_ONION);
+        expires(&mut later, "1001");
+        let mut never = uri(&onion(), 3, TAG_ONION);
+        expires(&mut never, "0");
         let p = peer(vec![expired, later, never]);
         assert_eq!(
             advertised_onions(&p, 1_000),

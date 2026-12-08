@@ -491,20 +491,22 @@ pub fn export_jsonl(receipts: &InstanceReceipts) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use celaut_proto::celaut::metadata::hash_tag::Hash;
-    use celaut_proto::celaut::Amount;
+    use celaut_proto::celaut::{Amount, Hash, StartReceipt};
     use celaut_wire::gateway::SHA3_256_TYPE;
-    use celaut_wire::receipt::{sign_with_seed, Chain, DIRECTION_IN, DIRECTION_OUT};
+    use celaut_wire::hash::Algorithm;
+    use celaut_wire::receipt::{sign_checkpoint, sign_start, Chain, DIRECTION_IN};
 
     const KEY: [u8; 32] = [7u8; 32];
     const TOKEN: &str = "tok";
     const ID: [u8; 32] = [9u8; 32];
     const SALT: [u8; 16] = [1u8; 16];
 
+    fn b2() -> Vec<u8> {
+        Algorithm::Blake2b256.type_bytes()
+    }
+
     fn peer_id() -> String {
-        let mut r = ExecutionReceipt::default();
-        sign_with_seed(&mut r, &KEY).unwrap();
-        r.peer_id
+        sign_start(&StartReceipt::default(), &KEY).unwrap().1
     }
 
     fn kv(k: &str, v: &[u8]) -> BytesKeyValue {
@@ -514,11 +516,11 @@ mod tests {
         }
     }
 
-    fn start(envs: &[BytesKeyValue], mu: &str) -> ExecutionReceipt {
-        let mut r = ExecutionReceipt {
-            kind: receipt::KIND_START.into(),
-            execution_name: receipt::execution_name(TOKEN, &peer_id()).unwrap(),
+    /// A `Signed` `StartReceipt` of the node of `KEY` (the salt is `ServiceInstance.envs_salt`).
+    fn start(envs: &[BytesKeyValue], mu: &str) -> Signed {
+        let r = StartReceipt {
             ts: 100,
+            execution_name: receipt::execution_name(TOKEN, &peer_id(), &b2()),
             service_id: Some(Hash {
                 r#type: SHA3_256_TYPE.to_vec(),
                 value: ID.to_vec(),
@@ -527,49 +529,53 @@ mod tests {
                 &receipt::service_envs(envs),
                 &SALT,
                 &BTreeMap::new(),
+                &b2(),
             ),
-            envs_salt: SALT.to_vec(),
             initial_mu: Some(Amount { n: mu.into() }),
             ..Default::default()
         };
-        sign_with_seed(&mut r, &KEY).unwrap();
-        r
+        sign_start(&r, &KEY).unwrap().0
     }
 
-    fn checkpoint(kind: &str, session: &str, seq: u64, ins: &[&[u8]]) -> ExecutionReceipt {
+    /// A good stream receipt: a `Signed` `TunnelCheckpoint` (a close if `close`) of the
+    /// session `session` (lowercase hex) with the `in` chain of `ins`.
+    fn checkpoint(close: bool, session: &str, seq: u64, ins: &[&[u8]]) -> StreamReceipt {
         let i = receipt::replay_chain(ins.iter().copied(), DIRECTION_IN);
-        let o = Chain::default();
-        let mut r = ExecutionReceipt {
-            kind: kind.into(),
-            execution_name: receipt::execution_name(TOKEN, &peer_id()).unwrap(),
-            ts: 100 + seq as i64,
-            plane: receipt::PLANE_TUNNEL.into(),
-            session: session.into(),
-            slot: "8080".into(),
+        let c = TunnelCheckpoint {
+            ts: 100 + seq,
+            execution_name: receipt::execution_name(TOKEN, &peer_id(), &b2()),
+            session: hex::decode(session).unwrap(),
+            port: 8080,
             seq,
-            in_events: i.events,
-            in_bytes: i.bytes,
-            in_head: i.head,
-            out_events: o.events,
-            out_bytes: o.bytes,
-            out_head: o.head,
+            close,
+            into_instance: Some(i.to_proto()),
+            from_instance: Some(Chain::default().to_proto()),
             mu_charged: Some(Amount { n: "10000".into() }),
-            coverage: receipt::COVERAGE_CLIENT_TUNNEL.into(),
-            ..Default::default()
         };
-        let _ = DIRECTION_OUT;
-        sign_with_seed(&mut r, &KEY).unwrap();
-        r
-    }
-
-    fn good(r: ExecutionReceipt) -> ReceiptEvent {
-        ReceiptEvent::Receipt(StreamReceipt {
-            receipt: r,
+        StreamReceipt {
+            signed: sign_checkpoint(&c, &KEY).unwrap().0,
+            checkpoint: c,
             problems: vec![],
             ordering: vec![],
             sent_mismatch: false,
             got_mismatch: false,
-        })
+        }
+    }
+
+    /// A receipt that could not be read: the default `Signed`.
+    fn unreadable() -> StreamReceipt {
+        StreamReceipt {
+            signed: Signed::default(),
+            checkpoint: TunnelCheckpoint::default(),
+            problems: vec![],
+            ordering: vec![],
+            sent_mismatch: false,
+            got_mismatch: false,
+        }
+    }
+
+    fn good(r: StreamReceipt) -> ReceiptEvent {
+        ReceiptEvent::Receipt(r)
     }
 
     #[test]
@@ -577,10 +583,10 @@ mod tests {
         let envs = [kv("A", b"1"), kv(receipt::RESERVED_ENV, b"name")];
         let r = start(&envs, "1000000");
         assert_eq!(
-            check_start(&r, &peer_id(), TOKEN, &ID, &envs, Some("1000000")),
+            check_start(&r, &peer_id(), TOKEN, &ID, &envs, &SALT, Some("1000000")),
             vec![]
         );
-        assert_eq!(check_start(&r, &peer_id(), TOKEN, &ID, &envs, None), vec![]);
+        assert_eq!(check_start(&r, &peer_id(), TOKEN, &ID, &envs, &SALT, None), vec![]);
     }
 
     #[test]
@@ -588,27 +594,27 @@ mod tests {
         let envs = [kv("A", b"1")];
         let r = start(&envs, "1000000");
         assert_eq!(
-            check_start(&r, &peer_id(), TOKEN, &ID, &[kv("A", b"2")], None),
+            check_start(&r, &peer_id(), TOKEN, &ID, &[kv("A", b"2")], &SALT, None),
             vec![Fault::Envs]
         );
         assert_eq!(
-            check_start(&r, &peer_id(), TOKEN, &[8u8; 32], &envs, None),
+            check_start(&r, &peer_id(), TOKEN, &[8u8; 32], &envs, &SALT, None),
             vec![Fault::Service]
         );
         assert_eq!(
-            check_start(&r, &peer_id(), TOKEN, &ID, &envs, Some("5")),
+            check_start(&r, &peer_id(), TOKEN, &ID, &envs, &SALT, Some("5")),
             vec![Fault::Amount {
                 signed: "1000000".into(),
                 asked: "5".into()
             }]
         );
         assert!(matches!(
-            check_start(&r, &peer_id(), "other", &ID, &envs, None).as_slice(),
+            check_start(&r, &peer_id(), "other", &ID, &envs, &SALT, None).as_slice(),
             [Fault::Invalid { .. }]
         ));
         let other = "1".repeat(64);
         assert!(matches!(
-            check_start(&r, &other, TOKEN, &ID, &envs, None).as_slice(),
+            check_start(&r, &other, TOKEN, &ID, &envs, &SALT, None).as_slice(),
             [Fault::Invalid { .. }]
         ));
     }
@@ -622,10 +628,10 @@ mod tests {
         let a = "aa".repeat(16);
         let b = "bb".repeat(16);
         kept.apply(
-            &good(checkpoint(receipt::KIND_CHECKPOINT, &a, 1, &[b"x"])),
+            &good(checkpoint(false, &a, 1, &[b"x"])),
             1,
         );
-        kept.apply(&good(checkpoint(receipt::KIND_CLOSE, &a, 2, &[b"x"])), 2);
+        kept.apply(&good(checkpoint(true, &a, 2, &[b"x"])), 2);
         kept.apply(
             &ReceiptEvent::Ended {
                 session: Some(a.clone()),
@@ -635,7 +641,7 @@ mod tests {
             2,
         );
         kept.apply(
-            &good(checkpoint(receipt::KIND_CHECKPOINT, &b, 1, &[b"y"])),
+            &good(checkpoint(false, &b, 1, &[b"y"])),
             3,
         );
         kept.apply(
@@ -650,7 +656,7 @@ mod tests {
         let c = "dd".repeat(16);
         let d = "ee".repeat(16);
         kept.apply(
-            &good(checkpoint(receipt::KIND_CHECKPOINT, &c, 1, &[b"z"])),
+            &good(checkpoint(false, &c, 1, &[b"z"])),
             4,
         );
         kept.apply(
@@ -662,7 +668,7 @@ mod tests {
             4,
         );
         kept.apply(
-            &good(checkpoint(receipt::KIND_CHECKPOINT, &d, 1, &[b"w"])),
+            &good(checkpoint(false, &d, 1, &[b"w"])),
             5,
         );
         let s = summarize(&kept, &peer_id(), TOKEN);
@@ -683,21 +689,23 @@ mod tests {
         let jsonl = export_jsonl(&kept);
         let lines: Vec<&str> = jsonl.lines().collect();
         assert_eq!(lines.len(), 5);
-        let first: Value = serde_json::from_str(lines[0]).unwrap();
-        assert_eq!(first["kind"], "start");
-        assert_eq!(first["ts"], "100");
-        assert_eq!(first["envs_salt"], BASE64.encode(&SALT));
-        assert!(
-            first.get("seq").is_none(),
-            "a default value is not in the JSON"
-        );
-        let close: Value = serde_json::from_str(lines[1]).unwrap();
-        assert_eq!(close["kind"], "close");
-        assert_eq!(close["mu_charged"]["n"], "10000");
-        assert_eq!(
-            close["signature_scheme"]["components"][0]["tags"][0],
-            "ed25519"
-        );
+        // nodo `execution_receipt.from_json_dict`: the proto3 JSON of a `Signed`.
+        let signed_of = |line: &str| {
+            let v: Value = serde_json::from_str(line).unwrap();
+            assert_eq!(v.as_object().unwrap().len(), 2, "{line}");
+            let field = |k: &str| BASE64.decode(v[k].as_str().unwrap().as_bytes()).unwrap();
+            Signed {
+                body: field("body"),
+                signature: field("signature"),
+            }
+        };
+        let first = signed_of(lines[0]);
+        let start = receipt::check_start(&first, Some(&peer_id()), None).unwrap();
+        assert_eq!(start.message.ts, 100);
+        let close = signed_of(lines[1]);
+        let close = receipt::check_checkpoint(&close, Some(&peer_id()), None).unwrap();
+        assert!(close.message.close);
+        assert_eq!(close.message.mu_charged.unwrap().n, "10000");
     }
 
     #[test]
@@ -706,11 +714,8 @@ mod tests {
         let s = "cc".repeat(16);
         kept.apply(
             &ReceiptEvent::Receipt(StreamReceipt {
-                receipt: checkpoint(receipt::KIND_CHECKPOINT, &s, 1, &[b"x"]),
-                problems: vec![],
-                ordering: vec![],
-                sent_mismatch: false,
                 got_mismatch: true,
+                ..checkpoint(false, &s, 1, &[b"x"])
             }),
             1,
         );
@@ -722,10 +727,15 @@ mod tests {
 
     #[test]
     fn a_changed_stored_receipt_shows_as_invalid() {
+        // The amount in the signed body is changed: the signature does not verify any more.
         let mut stored = StoredReceipt::new(&start(&[], "1"), vec![]);
-        let mut r = stored.receipt().unwrap();
+        let mut signed = stored.receipt().unwrap();
+        let mut body = Body::decode(signed.body.as_slice()).unwrap();
+        let mut r = StartReceipt::decode(body.content.as_slice()).unwrap();
         r.initial_mu = Some(Amount { n: "2".into() });
-        stored.proto = hex::encode(r.encode_to_vec());
+        body.content = r.encode_to_vec();
+        signed.body = body.encode_to_vec();
+        stored.proto = hex::encode(signed.encode_to_vec());
         let kept = InstanceReceipts {
             start: Some(stored),
             ..Default::default()
@@ -741,7 +751,7 @@ mod tests {
         for n in 0..(MAX_STREAMS as u64 + 2) {
             let session = format!("{n:032x}");
             kept.apply(
-                &good(checkpoint(receipt::KIND_CHECKPOINT, &session, 1, &[b"x"])),
+                &good(checkpoint(false, &session, 1, &[b"x"])),
                 n as i64,
             );
         }
@@ -750,13 +760,10 @@ mod tests {
         assert!(!kept.streams.contains_key(&format!("{:032x}", 0)));
     }
 
-    fn bad(r: ExecutionReceipt) -> ReceiptEvent {
+    fn bad(r: StreamReceipt) -> ReceiptEvent {
         ReceiptEvent::Receipt(StreamReceipt {
-            receipt: r,
             problems: vec!["the signature does not verify".into()],
-            ordering: vec![],
-            sent_mismatch: false,
-            got_mismatch: false,
+            ..r
         })
     }
 
@@ -766,18 +773,15 @@ mod tests {
         // The oldest stream has a fault.
         kept.apply(
             &ReceiptEvent::Receipt(StreamReceipt {
-                receipt: checkpoint(receipt::KIND_CHECKPOINT, &format!("{:032x}", 0), 1, &[b"x"]),
-                problems: vec![],
-                ordering: vec![],
                 sent_mismatch: true,
-                got_mismatch: false,
+                ..checkpoint(false, &format!("{:032x}", 0), 1, &[b"x"])
             }),
             0,
         );
         for n in 1..(MAX_STREAMS as u64 + 5) {
             let session = format!("{n:032x}");
             kept.apply(
-                &good(checkpoint(receipt::KIND_CHECKPOINT, &session, 1, &[b"x"])),
+                &good(checkpoint(false, &session, 1, &[b"x"])),
                 n as i64,
             );
         }
@@ -795,12 +799,12 @@ mod tests {
         for n in 0..(MAX_INVALID as u64 * 3) {
             let session = format!("{n:032x}");
             kept.apply(
-                &bad(checkpoint(receipt::KIND_CHECKPOINT, &session, 1, &[b"x"])),
+                &bad(checkpoint(false, &session, 1, &[b"x"])),
                 n as i64,
             );
         }
         // An undecodable receipt is a default receipt.
-        kept.apply(&bad(ExecutionReceipt::default()), 1);
+        kept.apply(&bad(unreadable()), 1);
         assert!(kept.streams.is_empty());
         assert_eq!(kept.dropped_streams, 0);
         assert_eq!(kept.invalid.len(), MAX_INVALID);
@@ -812,7 +816,7 @@ mod tests {
         assert!(jsonl.lines().all(|l| l != "{}"));
         // Only a default receipt: a fault, and nothing to export.
         let mut only = InstanceReceipts::default();
-        only.apply(&bad(ExecutionReceipt::default()), 1);
+        only.apply(&bad(unreadable()), 1);
         assert!(only.invalid.is_empty());
         assert_eq!(summarize(&only, &peer_id(), TOKEN).faults.len(), 1);
         assert_eq!(export_jsonl(&only), "");
@@ -833,17 +837,14 @@ mod tests {
     fn a_receipt_with_an_ordering_fault_is_still_stored() {
         let mut kept = InstanceReceipts::default();
         let s = "dd".repeat(16);
-        let order = |r: ExecutionReceipt, why: &str| {
+        let order = |r: StreamReceipt, why: &str| {
             ReceiptEvent::Receipt(StreamReceipt {
-                receipt: r,
-                problems: vec![],
                 ordering: vec![why.to_string()],
-                sent_mismatch: false,
-                got_mismatch: false,
+                ..r
             })
         };
         kept.apply(
-            &order(checkpoint(receipt::KIND_CLOSE, &s, 2, &[b"x"]), "late"),
+            &order(checkpoint(true, &s, 2, &[b"x"]), "late"),
             1,
         );
         let stream = &kept.streams[&s];
