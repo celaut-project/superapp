@@ -96,7 +96,6 @@ async fn first_contact_gives_the_verified_advertisement() {
         .await
         .expect("connect and fetch");
     assert_eq!(info.peer_id, node.peer_id);
-    assert_eq!(info.peer.public_key, node.peer_id);
     assert!(info.peer.ts > 1_700_000_000);
     assert!(!info.peer.uri.is_empty(), "the node advertises no address");
     println!("{:#?}", info.peer);

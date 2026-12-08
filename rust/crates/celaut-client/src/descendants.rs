@@ -612,8 +612,16 @@ fn lost_father_gone(statement: &VerifiedStatement) -> bool {
         .movements
         .iter()
         .filter(|m| m.kind == Kind::Refund)
-        .filter_map(|m| serde_json::from_str::<serde_json::Value>(&m.detail).ok())
-        .any(|d| d.get("lost").and_then(|v| v.as_str()) == Some("father_gone"))
+        // The key `lost` of the value of the kind (nodo `ledger.parse_kind_value`: lines
+        // `key=value`, the last line of a key wins).
+        .filter_map(|m| {
+            m.detail
+                .split('\n')
+                .filter_map(|line| line.split_once('='))
+                .filter(|(key, _)| *key == "lost")
+                .last()
+        })
+        .any(|(_, value)| value == "father_gone")
 }
 
 /// The factor that bounds the `tick` of a `stop`, as nodo does (`_MAX_TICK_FACTOR`).

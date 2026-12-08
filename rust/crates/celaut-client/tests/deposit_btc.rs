@@ -4,8 +4,7 @@
 use celaut_client::deposit::{
     is_p2wpkh, BtcPayment, DepositError, DEFAULT_BTC_CONFIRMATIONS, MAX_BTC_CONFIRMATIONS,
 };
-use celaut_proto::celaut::contract::{Ledger, Protocol};
-use celaut_proto::celaut::{Amount, BytesKeyValue, Contract, ContractRate, Peer};
+use celaut_proto::celaut::{Amount, BytesKeyValue, Contract, ContractRate, Descriptor, Peer};
 
 const TOKEN: &str = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
 /// The P2WPKH scriptPubKey of bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu.
@@ -45,12 +44,12 @@ fn kv(key: &str, value: &[u8]) -> BytesKeyValue {
 
 fn btc_contract(formal: Vec<u8>, kind: &[u8], script: &[u8]) -> Contract {
     Contract {
-        ledger: Some(Ledger {
+        ledger: Some(Descriptor {
             tags: vec!["bitcoin-regtest".into()],
             prose: "This ledger is Bitcoin.".into(),
             formal,
         }),
-        protocol: Some(Protocol {
+        protocol: Some(Descriptor {
             tags: vec![format!("bitcoin-{}", String::from_utf8_lossy(kind))],
             prose: "How a payment is made.".into(),
             formal: b"payment.kind=p2wpkh".to_vec(),

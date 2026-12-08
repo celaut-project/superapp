@@ -281,18 +281,21 @@ async fn next_record<R: tokio::io::AsyncRead + Unpin>(
 /// `hashtag.hash` and `hashtag.tag`. It is local to nodo and not in the contract, so it is
 /// not generated.
 #[derive(Clone, PartialEq, Message)]
-struct Metadata {
+pub struct Metadata {
+    /// `Metadata.hashtag`.
     #[prost(message, optional, tag = "1")]
-    hashtag: Option<HashTag>,
+    pub hashtag: Option<HashTag>,
 }
 
 /// `registry.Metadata.HashTag`, with its hashes and its tags.
 #[derive(Clone, PartialEq, Message)]
-struct HashTag {
+pub struct HashTag {
+    /// `HashTag.hash`.
     #[prost(message, repeated, tag = "1")]
-    hash: Vec<Hash>,
+    pub hash: Vec<Hash>,
+    /// `HashTag.tag`.
     #[prost(string, repeated, tag = "2")]
-    tag: Vec<String>,
+    pub tag: Vec<String>,
 }
 
 /// The id of the service in a Metadata: its SHA3-256 hash.

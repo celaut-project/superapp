@@ -12,11 +12,14 @@ use celaut_client::spending::{
     PAGE_ROWS,
 };
 use celaut_proto::celaut::{
-    Amount, AmountKeyValue, BalanceMovement, BalanceStatement, BalanceStatementRequest, Peer,
+    Amount, BalanceMovement, BalanceStatement, BalanceStatementRequest, Descriptor, Hash, Peer,
+    Policy, Rate,
 };
+use celaut_wire::descriptors::MOVEMENT_KINDS;
+use celaut_wire::hash::parse_id;
 use celaut_wire::statement::{
     self, account_ref, genesis_hash, instance_ref, movement_hash, KeptHead, Kind, Movement,
-    StatementError, VerifiedStatement,
+    StatementError, VerifiedStatement, RATE_STATEMENT_QUERY, RATE_STATEMENT_ROW,
 };
 use celaut_wire::{Transport, WireError};
 use prost::Message;
@@ -35,18 +38,54 @@ fn amount(n: i128) -> Option<Amount> {
     Some(Amount { n: n.to_string() })
 }
 
-/// A `Peer` that advertises the price of a statement.
+/// A `Peer` that advertises the price of a statement (the rates `statement-query` and
+/// `statement-row`, by their formals).
 fn peer(query: Option<&str>, row: Option<&str>) -> Peer {
     let mut p = Peer::default();
-    for (key, value) in [("statement_query_mu", query), ("statement_row_mu", row)] {
+    for (formal, value) in [(RATE_STATEMENT_QUERY, query), (RATE_STATEMENT_ROW, row)] {
         if let Some(v) = value {
-            p.rates.push(AmountKeyValue {
-                key: key.into(),
+            p.rates.push(Rate {
+                descriptor: Some(Descriptor {
+                    formal: formal.as_bytes().to_vec(),
+                    ..Default::default()
+                }),
                 value: Some(Amount { n: v.into() }),
+                ..Default::default()
             });
         }
     }
     p
+}
+
+/// The kind of a movement: the formal of `balance_movements/<stem>` (with `_` for `-`), and
+/// the value of `detail` (a JSON object) as nodo writes it: lines `key=value` sorted by key
+/// (`ledger.kind_value`). As the tests of `celaut-wire` write it.
+fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
+    let stem = kind.replace('_', "-");
+    let formal = MOVEMENT_KINDS
+        .iter()
+        .find(|(s, _)| *s == stem)
+        .map_or(kind, |(_, f)| f);
+    let value = match serde_json::from_str::<serde_json::Value>(detail) {
+        Ok(serde_json::Value::Object(object)) => {
+            let mut keys: Vec<_> = object.iter().collect();
+            keys.sort_by(|a, b| a.0.cmp(b.0));
+            keys.iter()
+                .map(|(k, v)| match v {
+                    serde_json::Value::String(t) => format!("{k}={t}\n"),
+                    other => format!("{k}={other}\n"),
+                })
+                .collect::<String>()
+        }
+        _ => detail.to_string(),
+    };
+    Some(Policy {
+        descriptor: Some(Descriptor {
+            formal: formal.as_bytes().to_vec(),
+            ..Default::default()
+        }),
+        value: value.into_bytes(),
+    })
 }
 
 fn now() -> i64 {
@@ -71,14 +110,15 @@ fn row_of(kind: &'static str, amount: i128, iref: &str) -> Row {
 #[derive(Clone)]
 struct Head {
     seq: u64,
-    hash: String,
+    hash: Option<Hash>,
     balance: i128,
 }
 
-/// A signed statement of `account` (a client id or a token) with `rows` after `head`
-/// (`None`: from the first movement of the account). Gives the statement and the new head.
+/// A statement of `account` (a client id or a token) with `rows` after `head` (`None`: from
+/// the first movement of the account). Gives the statement and the new head. [`Fixed`] signs
+/// it when it answers.
 fn statement(account: &str, head: Option<&Head>, rows: &[Row], oldest: u64) -> (BalanceStatement, Head) {
-    let aref = account_ref(account);
+    let aref = parse_id(&account_ref(account)).unwrap();
     let mut h = head.cloned().unwrap_or(Head {
         seq: 0,
         hash: genesis_hash(&aref),
@@ -91,19 +131,18 @@ fn statement(account: &str, head: Option<&Head>, rows: &[Row], oldest: u64) -> (
         h.balance += amt;
         let m = BalanceMovement {
             seq: h.seq,
-            ts: now() - 100,
+            ts: (now() - 100) as u64,
             amount: amount(*amt),
             balance_after: amount(h.balance),
-            kind: (*kind).into(),
-            instance_ref: iref.clone(),
-            detail: detail.clone(),
+            kind: kind_policy(kind, detail),
+            instance_ref: parse_id(iref),
             prev_hash: h.hash.clone(),
         };
         h.hash = movement_hash(&m);
         movements.push(m);
     }
-    let mut s = BalanceStatement {
-        account_ref: aref,
+    let s = BalanceStatement {
+        account_ref: Some(aref),
         from_seq: from,
         to_seq: 0,
         movements,
@@ -112,13 +151,12 @@ fn statement(account: &str, head: Option<&Head>, rows: &[Row], oldest: u64) -> (
         head_hash: h.hash.clone(),
         oldest_seq: oldest,
         retention_days: 0,
-        ts: now(),
-        signature: String::new(),
+        ts: now() as u64,
         relayed: false,
-        service_id: String::new(),
-        instance_ref: String::new(),
+        service_id: None,
+        instance_ref: None,
+        receipts: vec![],
     };
-    statement::sign_with_seed(&mut s, &SEED).unwrap();
     (s, h)
 }
 
@@ -164,9 +202,10 @@ impl Transport for Fixed {
             answer
                 .movements
                 .retain(|m| m.seq >= from_seq && (to_seq == 0 || m.seq <= to_seq));
-            statement::sign_with_seed(&mut answer, &SEED).unwrap();
         }
-        Ok(vec![Part::new(1, answer.encode_to_vec())])
+        // The node signs the statement (`Signed` `BalanceStatement`).
+        let (signed, _) = statement::sign_with_seed(&answer, &SEED).unwrap();
+        Ok(vec![Part::new(1, signed.encode_to_vec())])
     }
 }
 
@@ -346,6 +385,7 @@ fn verified(movements: Vec<Movement>) -> VerifiedStatement {
     let head = movements.last().map_or(0, |m| m.seq);
     VerifiedStatement {
         statement: Default::default(),
+        signed: Default::default(),
         peer_id: peer_id(),
         balance: movements.last().map_or(0, |m| m.balance_after),
         relayed: false,
@@ -417,7 +457,6 @@ async fn a_node_that_deleted_the_first_movements_gives_a_partial_tally() {
     let mut cut = full.clone();
     cut.movements.drain(..2);
     cut.oldest_seq = 3;
-    statement::sign_with_seed(&mut cut, &SEED).unwrap();
     let p = peer(Some("1"), Some("0"));
     let q = quote_client_read(&p, CLIENT, None).unwrap();
     let (tally, _) = read(&Fixed::new(vec![cut]), &peer_id(), CLIENT, &q, None, u128::MAX, now(), 0)
@@ -444,16 +483,15 @@ async fn the_instance_tally_gives_each_kind_of_charge() {
     ];
     let (mut s, _) = statement(TOKEN, None, &rows, 1);
     // A read by instance_ref: the node signs the instance_ref of the request.
-    s.instance_ref = instance_ref(TOKEN);
-    statement::sign_with_seed(&mut s, &SEED).unwrap();
+    s.instance_ref = parse_id(&instance_ref(TOKEN));
     let p = peer(Some("10"), Some("1"));
     let q = quote_instance_read(&p, TOKEN, None).unwrap();
     let t = Fixed::new(vec![s]);
     let (tally, _) = read(&t, &peer_id(), CLIENT, &q, None, u128::MAX, now(), 0).await.unwrap();
     let sent = &t.sent.lock().unwrap()[0];
     assert_eq!(sent.token, TOKEN);
-    assert_eq!(sent.instance_ref, instance_ref(TOKEN));
-    assert_eq!(sent.remaining_hops, Some(1));
+    assert_eq!(sent.instance_ref, parse_id(&instance_ref(TOKEN)));
+    assert_eq!(sent.policies, vec![statement::remaining_hops(1)]);
     assert_eq!(tally.owner, Owner::Instance);
     assert_eq!(tally.received_mu(), 1_200_000);
     assert_eq!(tally.returned_mu(), 50_000);
@@ -514,7 +552,10 @@ async fn a_head_that_changed_since_the_last_read_is_refused() {
         .unwrap();
     // A node that rewrote the head: the next movement hangs from another hash.
     let other = Head {
-        hash: "22".repeat(32),
+        hash: Some(Hash {
+            r#type: head.hash.as_ref().unwrap().r#type.clone(),
+            value: vec![0x22; 32],
+        }),
         ..head
     };
     let (rewritten, _) = statement(CLIENT, Some(&other), &[row("statement_query", -1)], 1);

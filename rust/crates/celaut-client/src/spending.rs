@@ -486,14 +486,19 @@ fn kind_name(kind: &Kind) -> &str {
     }
 }
 
-/// The `refunds_seq` of the detail of a `refund`, if it has one.
+/// The `refunds_seq` of the detail of a `refund`, if it has one: nodo
+/// `statement_check._detail_int` of the value of the kind (`ledger.parse_kind_value`: lines
+/// `key=value`, the last line of a key wins; `integer_text.integer_of`: `0` or digits with no
+/// leading zero).
 fn refunds_seq(detail: &str) -> Option<u64> {
-    let value: serde_json::Value = serde_json::from_str(detail).ok()?;
-    match value.get("refunds_seq")? {
-        serde_json::Value::String(text) => text.parse().ok(),
-        serde_json::Value::Number(n) => n.as_u64(),
-        _ => None,
-    }
+    let (_, text) = detail
+        .split('\n')
+        .filter_map(|line| line.split_once('='))
+        .filter(|(key, _)| *key == "refunds_seq")
+        .last()?;
+    let canonical = text == "0"
+        || (!text.is_empty() && !text.starts_with('0') && text.bytes().all(|b| b.is_ascii_digit()));
+    canonical.then(|| text.parse().ok()).flatten()
 }
 
 // ─── The quote and the read ───────────────────────────────────────────────
