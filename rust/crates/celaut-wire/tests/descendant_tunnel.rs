@@ -17,7 +17,8 @@ use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
 use celaut_proto::celaut::{Amount, Hash, TunnelCheckpoint, TunnelRequest};
 use celaut_wire::hash::{self, Algorithm};
 use celaut_wire::receipt::{self, Chain, DIRECTION_IN, DIRECTION_OUT};
-use celaut_wire::tunnel::open_descendant;
+use celaut_wire::statement;
+use celaut_wire::tunnel::{self, open_descendant};
 use celaut_wire::{ReceiptEvent, ReceiptSink, StreamReceipt, WireError};
 use prost::Message;
 use tokio::sync::mpsc;
@@ -74,7 +75,7 @@ fn receipt(close: bool, seq: u64, by_token: bool, ins: &Chain, outs: &Chain) -> 
         ts: 1798329600,
         execution_name: name,
         session: SESSION.to_vec(),
-        slot: 8080,
+        port: 8080,
         seq,
         close,
         into_instance: Some(ins.to_proto()),
@@ -244,9 +245,9 @@ async fn the_handshake_is_a_tunnel_request_with_the_instance_ref_at_index_1() {
         TunnelRequest {
             token: TOKEN.into(),
             instance_ref: Some(child()),
-            slot: "8080".into(),
-            receipts: true,
-            remaining_hops: Some(5),
+            port: 8080,
+            // nodo `rpc_tunnel.tunnel_request`: the settings sorted by formal.
+            policies: vec![tunnel::receipts_policy(), statement::remaining_hops(5)],
         }
     );
 }
@@ -254,7 +255,10 @@ async fn the_handshake_is_a_tunnel_request_with_the_instance_ref_at_index_1() {
 #[tokio::test]
 async fn an_absent_hop_budget_stays_absent() {
     let (_, _, seen) = exchange(Node::Honest, &[b"x"], None, None).await;
-    assert_eq!(seen.lock().unwrap().clone().unwrap().remaining_hops, None);
+    assert_eq!(
+        seen.lock().unwrap().clone().unwrap().policies,
+        vec![tunnel::receipts_policy()]
+    );
 }
 
 #[tokio::test]

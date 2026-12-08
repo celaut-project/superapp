@@ -148,7 +148,8 @@ pub struct ServiceRequest {
 pub fn no_delegation_guard() -> RecursionGuard {
     RecursionGuard {
         token: String::new(),
-        remaining_hops: Some(1),
+        // nodo `src/utils/tools/recursion_guard.py`: `recursion_guard_message` (`hops_policy`).
+        policies: vec![crate::statement::remaining_hops(1)],
     }
 }
 

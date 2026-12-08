@@ -31,13 +31,17 @@
 //! - A chain that is broken, a head that does not match, or a head that does not agree
 //!   with a head that the caller kept.
 
+use std::collections::BTreeMap;
+
 use celaut_proto::celaut::{
-    Amount, BalanceMovement, BalanceStatement, BalanceStatementRequest, Hash, Peer, Signed,
+    Amount, BalanceMovement, BalanceStatement, BalanceStatementRequest, Descriptor, Hash, Peer,
+    Policy, Signed,
 };
 
 use crate::hash::{blake2b_256, compute, id as hash_id, is_well_formed, parse_id, Algorithm};
 use crate::signed::{self, SignedError};
 use crate::WireError;
+use prost::Message;
 
 /// The full name of the type of the content, as the context of the `Signed` gives it.
 pub const TYPE_NAME: &str = "celaut.BalanceStatement";
@@ -78,11 +82,6 @@ fn is_lower_hex(text: &str) -> bool {
         && text
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-}
-
-/// The lowercase hex of the UTF-8 of `text`.
-fn hex_text(text: &str) -> String {
-    hex::encode(text.as_bytes())
 }
 
 /// The id of an optional hash; empty if there is none.
@@ -128,31 +127,47 @@ fn amount_text(amount: &Option<Amount>) -> &str {
     amount.as_ref().map_or("", |a| a.n.as_str())
 }
 
-/// The hash of a movement, from its fields: the hash, with the algorithm that `prev_hash.type`
-/// names, of `"celaut-balance-movement:" prev_hash "|" seq "~" ts "~" hex(amount) "~"
-/// hex(balance_after) "~" hex(kind) "~" instance_ref "~" hex(detail)`. In this text `prev_hash`
-/// and `instance_ref` are the lowercase hex of their values (an absent `instance_ref` is empty),
-/// the amounts are decimal integers and `hex()` is the lowercase hex of the UTF-8. `None` if the
-/// movement has no `prev_hash` or its type is not known.
+/// The hash of a movement (nodo `src/database/ledger.py`: `message_hash`): blake2b-256 of
+/// `"celaut-balance-movement:"` and the canonical encoding of the movement, with its
+/// `prev_hash`. The type of the hash is blake2b-256 (`ledger.hash_type`). `None` if the
+/// movement has no `prev_hash`.
+///
+/// nodo hashes the encoding of the movement that it parsed, with the fields that it does not
+/// know; prost drops them. So [`verify`] refuses a movement with such a field
+/// ([`exact_movements`]).
 pub fn movement_hash(m: &BalanceMovement) -> Option<Hash> {
-    let prev = m.prev_hash.as_ref()?;
-    let instance_ref = m
-        .instance_ref
-        .as_ref()
-        .map(|h| hex::encode(&h.value))
-        .unwrap_or_default();
-    let text = format!(
-        "{MOVEMENT_PREFIX}{}|{}~{}~{}~{}~{}~{}~{}",
-        hex::encode(&prev.value),
-        m.seq,
-        m.ts,
-        hex_text(amount_text(&m.amount)),
-        hex_text(amount_text(&m.balance_after)),
-        hex_text(&m.kind),
-        instance_ref,
-        hex_text(&m.detail),
-    );
-    compute(&prev.r#type, text.as_bytes())
+    m.prev_hash.as_ref()?;
+    let mut data = MOVEMENT_PREFIX.as_bytes().to_vec();
+    data.extend(m.encode_to_vec());
+    Some(blake2b_256(&data))
+}
+
+/// The movements of a `BalanceStatement` (field 8) as the bytes that came, one per movement.
+#[derive(Clone, PartialEq, Message)]
+struct RawMovements {
+    #[prost(bytes = "vec", repeated, tag = "8")]
+    movements: Vec<Vec<u8>>,
+}
+
+/// Refuse a statement in `signed` with a movement whose bytes are not exactly the encoding of
+/// the movement read from them (as service-library `statement::exact_movements` and
+/// `signing::decode_exact`): nodo would hash the fields that prost drops (`ledger.message_hash`).
+fn exact_movements(signed: &Signed) -> Result<(), StatementError> {
+    let content = celaut_proto::celaut::signed::Body::decode(signed.body.as_slice())
+        .map(|body| body.content)
+        .or_else(|_| invalid("the answer is not a Signed BalanceStatement"))?;
+    let raw = RawMovements::decode(content.as_slice())
+        .or_else(|_| invalid("the answer is not a Signed BalanceStatement"))?;
+    for (i, bytes) in raw.movements.iter().enumerate() {
+        let exact = BalanceMovement::decode(bytes.as_slice())
+            .is_ok_and(|m| m.encoded_len() == bytes.len() && m.encode_to_vec() == *bytes);
+        if !exact {
+            return invalid(format!(
+                "movement {i}: its bytes are not the canonical encoding of a BalanceMovement"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Read the statement in `signed`, and check that `peer_id` signed it. This is the whole check
@@ -270,7 +285,7 @@ impl StatementRequest {
             from_seq: self.from_seq,
             to_seq: self.to_seq,
             instance_ref: parse_id(&self.instance_ref),
-            remaining_hops: Some(self.remaining_hops),
+            policies: vec![remaining_hops(self.remaining_hops)],
         }
     }
 
@@ -337,6 +352,20 @@ fn invalid<T>(text: impl Into<String>) -> Result<T, StatementError> {
     Err(StatementError::Invalid(text.into()))
 }
 
+/// The setting `remaining-hops` with the value `hops` (nodo `src/utils/policies.py`:
+/// `hops_policy`). nodo `make` also copies the prose of the file; a node compares only the
+/// formal (`policies.check_list`). TODO(phase3): carry the prose of the file as `make` does.
+pub fn remaining_hops(hops: u32) -> Policy {
+    Policy {
+        descriptor: Some(Descriptor {
+            tags: vec!["remaining-hops".to_string(), "hops".to_string()],
+            prose: String::new(),
+            formal: crate::descriptors::REMAINING_HOPS.as_bytes().to_vec(),
+        }),
+        value: hops.to_string().into_bytes(),
+    }
+}
+
 // ─── The movements, typed ─────────────────────────────────────────────────
 
 /// The detail of a `child_bound` movement.
@@ -401,7 +430,8 @@ pub struct Movement {
     pub kind: Kind,
     /// The instance that the movement concerns, as an `instance_ref` id. Empty if none.
     pub instance_ref: String,
-    /// The detail, as the node wrote it. Empty if none.
+    /// The value of the kind, as the node wrote it: lines `key=value` (nodo `ledger.py`:
+    /// `kind_value`). Empty if none.
     pub detail: String,
     /// The hash of the movement before, as an id.
     pub prev_hash: String,
@@ -427,65 +457,78 @@ fn parse_amount(what: &str, amount: &Option<Amount>) -> Result<i128, StatementEr
     Ok(value)
 }
 
-/// The string value of a key of a detail object. A value of another type is an error.
-fn detail_text(
-    object: &serde_json::Map<String, serde_json::Value>,
-    key: &str,
-) -> Result<Option<String>, StatementError> {
-    match object.get(key) {
-        None => Ok(None),
-        Some(serde_json::Value::String(text)) => Ok(Some(text.clone())),
-        Some(_) => invalid(format!("detail {key} is not a text")),
+/// The integer of a text under the one rule of nodo (`src/utils/integer_text.py`:
+/// `integer_of`, unsigned): `0`, or digits with no leading zero. `None` for anything else.
+fn integer_of(text: &str) -> Option<u128> {
+    let canonical = text == "0"
+        || (!text.starts_with('0') && !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()));
+    if canonical {
+        text.parse().ok()
+    } else {
+        None
     }
 }
 
-fn detail_object(
-    seq: u64,
-    detail: &str,
-) -> Result<serde_json::Map<String, serde_json::Value>, StatementError> {
-    if detail.is_empty() {
-        return Ok(serde_json::Map::new());
-    }
-    match serde_json::from_str(detail) {
-        Ok(serde_json::Value::Object(object)) => Ok(object),
-        _ => invalid(format!("the detail of movement {seq} is not a JSON object")),
-    }
+/// The keys of the value of a kind (nodo `src/database/ledger.py`: `parse_kind_value`): a
+/// line with no `=` is left out, and the last line of a key wins.
+fn parse_kind_value(value: &[u8]) -> BTreeMap<String, String> {
+    String::from_utf8_lossy(value)
+        .split('\n')
+        .filter_map(|line| line.split_once('='))
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect()
 }
 
+/// The stem of the file of `balance_movements/` whose formal is the formal of `kind` (nodo
+/// `src/database/ledger.py`: `_stems_by_formal`). `None` for a formal that this code does not
+/// know.
+fn stem_of(kind: &Option<Policy>) -> Option<&'static str> {
+    let formal = kind.as_ref()?.descriptor.as_ref()?.formal.as_slice();
+    crate::descriptors::MOVEMENT_KINDS
+        .iter()
+        .find(|(_, f)| f.as_bytes() == formal)
+        .map(|(stem, _)| *stem)
+}
+
+/// The kind of a movement (nodo `src/database/ledger.py`: `kind_of`), with the checks of the
+/// kinds that move nothing. `hibernate` and `wake` are a `resource_change` with an `action`.
 fn parse_kind(m: &BalanceMovement, amount: i128) -> Result<Kind, StatementError> {
-    Ok(match m.kind.as_str() {
-        "deposit" => Kind::Deposit,
-        "credit" => Kind::Credit,
-        "debit" => Kind::Debit,
-        "start" => Kind::Start,
-        "build" => Kind::Build,
-        "maintenance" => Kind::Maintenance,
-        "child_start" => Kind::ChildStart,
-        KIND_CHILD_BOUND => {
+    let detail = parse_kind_value(m.kind.as_ref().map_or(&[][..], |k| k.value.as_slice()));
+    Ok(match stem_of(&m.kind) {
+        Some("deposit") => Kind::Deposit,
+        Some("credit") => Kind::Credit,
+        Some("debit") => Kind::Debit,
+        Some("start") => Kind::Start,
+        Some("build") => Kind::Build,
+        Some("maintenance") => Kind::Maintenance,
+        Some("child-start") => Kind::ChildStart,
+        Some("child-bound") => {
             if amount != 0 {
                 return invalid(format!("child_bound {} moves MU", m.seq));
             }
             if !m.instance_ref.as_ref().is_some_and(is_well_formed) {
                 return invalid(format!("child_bound {} has no instance_ref", m.seq));
             }
-            let detail = detail_object(m.seq, &m.detail)?;
-            let starts_seq = match detail_text(&detail, "starts_seq")? {
+            // nodo `statement_check._detail_int`.
+            let starts_seq = match detail.get("starts_seq") {
                 None => None,
-                Some(t) if !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit()) => {
-                    match t.parse() {
-                        Ok(n) => Some(n),
-                        Err(_) => return invalid("starts_seq is too large"),
-                    }
-                }
-                Some(_) => return invalid("starts_seq is not a decimal number"),
+                Some(t) => match integer_of(t).map(u64::try_from) {
+                    Some(Ok(n)) => Some(n),
+                    Some(Err(_)) => return invalid("starts_seq is too large"),
+                    None => return invalid("starts_seq is not a decimal number"),
+                },
             };
-            let service_id = detail_text(&detail, "service_id")?;
+            let service_id = detail.get("service_id").cloned();
             if service_id.as_deref().is_some_and(|s| !is_lower_hex(s)) {
                 return invalid(format!("service_id of child_bound {} is not hex", m.seq));
             }
-            let service_id_type = detail_text(&detail, "service_id_type")?;
+            // TODO(phase3): nodo c2a61f6f writes no service_id_type; it is always None now.
+            let service_id_type = detail.get("service_id_type").cloned();
             if service_id_type.as_deref().is_some_and(|s| !is_lower_hex(s)) {
-                return invalid(format!("service_id_type of child_bound {} is not hex", m.seq));
+                return invalid(format!(
+                    "service_id_type of child_bound {} is not hex",
+                    m.seq
+                ));
             }
             Kind::ChildBound(ChildBound {
                 starts_seq,
@@ -493,34 +536,31 @@ fn parse_kind(m: &BalanceMovement, amount: i128) -> Result<Kind, StatementError>
                 service_id_type,
             })
         }
-        "top_up" => Kind::TopUp,
-        "withdrawal" => Kind::Withdrawal,
-        "refund" => Kind::Refund,
-        "tunnel" => Kind::Tunnel,
-        "resource_change" => Kind::ResourceChange,
-        KIND_STOP => {
+        Some("top-up") => Kind::TopUp,
+        Some("withdrawal") => Kind::Withdrawal,
+        Some("refund") => Kind::Refund,
+        Some("tunnel") => Kind::Tunnel,
+        Some("resource-change") | Some("hibernate") | Some("wake") => Kind::ResourceChange,
+        Some("stop") => {
             if amount != 0 {
                 return invalid(format!("stop {} moves MU", m.seq));
             }
-            let detail = detail_object(m.seq, &m.detail)?;
-            let leftover = match detail_text(&detail, "leftover")? {
+            let leftover = match detail.get("leftover") {
                 None => 0,
-                Some(t) if !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit()) => {
-                    match t.parse() {
-                        Ok(n) => n,
-                        Err(_) => return invalid("leftover is too large"),
-                    }
-                }
-                Some(_) => return invalid("leftover is not a decimal number"),
+                Some(t) => match integer_of(t) {
+                    Some(n) => n,
+                    None => return invalid("leftover is not a decimal number"),
+                },
             };
             Kind::Stop(Stop {
-                reason: detail_text(&detail, "reason")?.unwrap_or_default(),
+                reason: detail.get("reason").cloned().unwrap_or_default(),
                 leftover,
-                tick: detail_text(&detail, "tick")?,
+                tick: detail.get("tick").cloned(),
             })
         }
-        "statement_query" => Kind::StatementQuery,
-        other => Kind::Unknown(other.to_string()),
+        Some("statement-query") => Kind::StatementQuery,
+        // A formal that this code does not know reads as "" (`ledger.kind_of`).
+        _ => Kind::Unknown(String::new()),
     })
 }
 
@@ -614,6 +654,7 @@ pub fn verify(
     now: i64,
 ) -> Result<VerifiedStatement, StatementError> {
     let statement = read_signed(&answer, peer_id).map_err(signed_problem)?;
+    exact_movements(&answer)?;
     let answer_ref = opt_id(&statement.instance_ref);
     // A node that ignores instance_ref answers with its own account and no instance_ref.
     if answer_ref != request.instance_ref {
@@ -758,7 +799,10 @@ fn check_chain(
             balance_after,
             kind,
             instance_ref: opt_id(&m.instance_ref),
-            detail: m.detail.clone(),
+            detail: String::from_utf8_lossy(
+                m.kind.as_ref().map_or(&[][..], |k| k.value.as_slice()),
+            )
+            .into_owned(),
             prev_hash: hash_id(prev),
             hash: hash_id(&hash),
         });

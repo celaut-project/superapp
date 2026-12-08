@@ -388,7 +388,7 @@ pub fn check_checkpoint(
     if c.seq < 1 {
         found.push("a checkpoint needs seq >= 1".into());
     }
-    if c.slot > u32::from(u16::MAX) {
+    if c.port > u32::from(u16::MAX) {
         found.push("slot is not a port".into());
     }
     for (field, chain) in [("into_instance", &c.into_instance), ("from_instance", &c.from_instance)] {
@@ -529,7 +529,7 @@ pub fn check_sequence(
                 .errors
                 .push(format!("stream {name}: a checkpoint after its close"));
         }
-        if items.iter().map(|c| c.slot).collect::<BTreeSet<_>>().len() > 1 {
+        if items.iter().map(|c| c.port).collect::<BTreeSet<_>>().len() > 1 {
             report.errors.push(format!("stream {name}: the slot changes"));
         }
         let mut expected = 1u64;
@@ -572,7 +572,7 @@ pub fn check_sequence(
         report.streams.insert(
             name,
             StreamSummary {
-                slot: last.slot,
+                slot: last.port,
                 last_seq: last.seq,
                 closed: close.is_some(),
                 in_events: ie,
@@ -642,7 +642,7 @@ mod tests {
             ts: 10 + seq,
             execution_name: execution_name(token, &peer(), &b2()),
             session: vec![9; 8],
-            slot: 8080,
+            port: 8080,
             seq,
             close,
             into_instance: Some(sent.to_proto()),

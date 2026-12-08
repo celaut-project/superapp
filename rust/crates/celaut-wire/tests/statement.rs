@@ -10,8 +10,9 @@ use std::sync::Mutex;
 use bee_rpc::frame::Part;
 use celaut_proto::celaut::{
     Amount, BalanceMovement, BalanceStatement, BalanceStatementRequest, Descriptor, Hash, Peer,
-    Rate, Signed,
+    Policy, Rate, Signed,
 };
+use celaut_wire::descriptors;
 use celaut_wire::gateway::get_balance_statement;
 use celaut_wire::hash::{self, id as hash_id, Algorithm};
 use celaut_wire::statement::{
@@ -72,11 +73,41 @@ fn movement(
         ts,
         amount: amount(amt),
         balance_after: amount(bal),
-        kind: kind.into(),
+        kind: kind_policy(kind, detail),
         instance_ref: iref,
-        detail: detail.into(),
         prev_hash: None,
     }
+}
+
+/// The kind of a movement: the formal of `balance_movements/<stem>` (with `_` for `-`), or
+/// `kind` itself as a formal that nodo does not know, and the value of `detail` (a JSON
+/// object) as nodo writes it: lines `key=value` sorted by key (`ledger.kind_value`).
+fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
+    let stem = kind.replace('_', "-");
+    let formal = descriptors::MOVEMENT_KINDS
+        .iter()
+        .find(|(s, _)| *s == stem)
+        .map_or(kind, |(_, f)| f);
+    let value = match serde_json::from_str::<serde_json::Value>(detail) {
+        Ok(serde_json::Value::Object(object)) => {
+            let mut keys: Vec<_> = object.iter().collect();
+            keys.sort_by(|a, b| a.0.cmp(b.0));
+            keys.iter()
+                .map(|(k, v)| match v {
+                    serde_json::Value::String(t) => format!("{k}={t}\n"),
+                    other => format!("{k}={other}\n"),
+                })
+                .collect::<String>()
+        }
+        _ => detail.to_string(),
+    };
+    Some(Policy {
+        descriptor: Some(Descriptor {
+            formal: formal.as_bytes().to_vec(),
+            ..Default::default()
+        }),
+        value: value.into_bytes(),
+    })
 }
 
 /// Chain `list` from `genesis`, and give the hash of the last one.
@@ -230,7 +261,7 @@ fn the_hash_of_a_movement_follows_the_text_of_the_contract() {
         hex::encode("995000"),
         hex::encode("child_bound"),
         hex::encode(&child().value),
-        hex::encode(&m.detail),
+        hex::encode(m.kind.as_ref().unwrap().value.as_slice()),
     );
     assert_eq!(movement_hash(m).unwrap(), hash::blake2b_256(text.as_bytes()));
     // A movement with no prev_hash has no hash.
@@ -308,7 +339,10 @@ fn a_statement_in_sha3_is_calculated_with_sha3() {
 #[test]
 fn a_stop_with_a_tick_and_a_leftover_is_parsed() {
     let mut s = unsigned();
-    s.movements[3].detail = r#"{"leftover":"12","reason":"out_of_balance","tick":"3"}"#.into();
+    s.movements[3].kind = kind_policy(
+        "stop",
+        r#"{"leftover":"12","reason":"out_of_balance","tick":"3"}"#,
+    );
     let v = verify(rechain(s)).unwrap();
     let stop = v.stop().unwrap();
     assert_eq!(stop.reason, "out_of_balance");
@@ -319,7 +353,7 @@ fn a_stop_with_a_tick_and_a_leftover_is_parsed() {
 #[test]
 fn a_kind_that_is_not_known_is_kept() {
     let mut s = unsigned();
-    s.movements[2].kind = "something_new".into();
+    s.movements[2].kind = kind_policy("something_new", "");
     let v = verify(rechain(s)).unwrap();
     assert_eq!(v.movements[2].kind, Kind::Unknown("something_new".into()));
 }
@@ -472,7 +506,7 @@ fn a_child_bound_that_moves_mu_or_has_no_ref_is_refused() {
     s.movements[1].instance_ref = None;
     assert!(invalid(verify(rechain(s))).contains("instance_ref"));
     let mut s = unsigned();
-    s.movements[1].detail = "not json".into();
+    s.movements[1].kind = kind_policy("child_bound", "not json");
     assert!(invalid(verify(rechain(s))).contains("JSON"));
 }
 
@@ -566,6 +600,7 @@ fn rate(formal: &str, n: &str) -> Rate {
         }),
         value: amount(n),
         scope: vec![],
+        target: vec![],
     }
 }
 
@@ -661,7 +696,7 @@ fn the_request_is_built_with_all_the_fields() {
             from_seq: 1,
             to_seq: 4,
             instance_ref: Some(child()),
-            remaining_hops: Some(16),
+            policies: vec![statement::remaining_hops(16)],
         }
     );
     let mut none = request();

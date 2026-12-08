@@ -41,6 +41,7 @@
 
 pub mod channel;
 pub mod chat;
+pub mod descriptors;
 pub mod error;
 pub mod gateway;
 pub mod hash;
