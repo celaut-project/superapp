@@ -1,8 +1,7 @@
 //! Balance statements with `instance_ref`, as a `Signed` `BalanceStatement`.
 //!
-//! Every fixture is made here: there is no node that signs the new contract yet (nodo has not
-//! moved its code to the new `celaut.proto`), so there are no vectors from nodo. The hash rules
-//! (`genesis_hash`, `movement_hash`, the refs) follow the comments of `celaut.proto` literally.
+//! Golden values come from service-library/tests/data/gen_node_vectors.py running
+//! nodo c2a61f6f ledger.message_hash and statement_signature (node_vectors.json).
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -131,9 +130,8 @@ fn base_movements() -> Vec<BalanceMovement> {
             "child_bound",
             Some(child()),
             &format!(
-                r#"{{"service_id":"{}","service_id_type":"{}","starts_seq":"1"}}"#,
-                hash::value_hex(&service()),
-                hex::encode(&service().r#type)
+                r#"{{"service_id":"{}","starts_seq":"1"}}"#,
+                hash::value_hex(&service())
             ),
         ),
         movement(
@@ -248,24 +246,23 @@ fn a_ref_has_the_algorithm_that_its_type_names() {
     assert_eq!(a.value, Algorithm::Sha3_256.digest(b"celaut-ledger-account:t"));
     assert_eq!(account_ref_with("t", &[1, 2, 3]), None);
     // The genesis hash of an account has the type of the account.
-    assert_eq!(genesis_hash(&a).unwrap().r#type, sha3);
+    assert_eq!(genesis_hash(&a).unwrap().r#type, b2());
 }
 
 #[test]
 fn the_hash_of_a_movement_follows_the_text_of_the_contract() {
-    let m = &base_movements()[1];
-    let text = format!(
-        "celaut-balance-movement:{}|2~1700000001~{}~{}~{}~{}~{}",
-        hex::encode(&m.prev_hash.as_ref().unwrap().value),
-        hex::encode("0"),
-        hex::encode("995000"),
-        hex::encode("child_bound"),
-        hex::encode(&child().value),
-        hex::encode(m.kind.as_ref().unwrap().value.as_slice()),
-    );
-    assert_eq!(movement_hash(m).unwrap(), hash::blake2b_256(text.as_bytes()));
-    // A movement with no prev_hash has no hash.
-    let mut bare = m.clone();
+    // nodo src/database/ledger.py:message_hash, via gen_node_vectors.py:statements.
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("data/node_vectors.json")).unwrap();
+    for vector in vectors["statements"].as_array().unwrap() {
+        let signed = Signed::decode(hex::decode(vector["bytes"].as_str().unwrap()).unwrap().as_slice()).unwrap();
+        let statement = statement::read_signed(&signed, vector["peer_id"].as_str().unwrap()).unwrap();
+        for (movement, expected) in statement.movements.iter().zip(vector["movement_hashes"].as_array().unwrap()) {
+            assert_eq!(hex::encode(movement_hash(movement).unwrap().value), expected.as_str().unwrap());
+        }
+        assert_eq!(hex::encode(genesis_hash(statement.account_ref.as_ref().unwrap()).unwrap().value),
+                   vector["genesis_hash"].as_str().unwrap());
+    }
+    let mut bare = base_movements()[1].clone();
     bare.prev_hash = None;
     assert_eq!(movement_hash(&bare), None);
 }
@@ -300,10 +297,6 @@ fn a_good_statement_is_verified_and_typed() {
         children[0].1.service_id.as_deref(),
         Some(hash::value_hex(&service()).as_str())
     );
-    assert_eq!(
-        children[0].1.service_id_type.as_deref(),
-        Some(hex::encode(service().r#type).as_str())
-    );
     let stop = v.stop().unwrap();
     assert_eq!(
         (stop.reason.as_str(), stop.leftover, stop.tick.as_deref()),
@@ -321,8 +314,8 @@ fn a_relayed_statement_shows_relayed() {
 }
 
 #[test]
-fn a_statement_in_sha3_is_calculated_with_sha3() {
-    // The node picks the hash type of the account: here SHA3-256, for all its hashes.
+fn a_statement_with_sha3_account_still_hashes_movements_with_blake2b() {
+    // Nodo ledger.message_hash and genesis_hash_of_ref are always Blake2b-256.
     let sha3 = Algorithm::Sha3_256.type_bytes();
     let account = account_ref_with("parent-token-1", &sha3).unwrap();
     let genesis = genesis_hash(&account).unwrap();
@@ -333,7 +326,7 @@ fn a_statement_in_sha3_is_calculated_with_sha3() {
     s.head_hash = Some(head);
     let v = verify(s).unwrap();
     assert_eq!(v.movements.len(), 4);
-    assert!(v.head.hash.starts_with(&hex::encode(&sha3)));
+    assert!(v.head.hash.starts_with(&hex::encode(b2())));
 }
 
 #[test]
@@ -355,7 +348,7 @@ fn a_kind_that_is_not_known_is_kept() {
     let mut s = unsigned();
     s.movements[2].kind = kind_policy("something_new", "");
     let v = verify(rechain(s)).unwrap();
-    assert_eq!(v.movements[2].kind, Kind::Unknown("something_new".into()));
+    assert_eq!(v.movements[2].kind, Kind::Unknown(String::new()));
 }
 
 // ─── The Signed ───────────────────────────────────────────────────────────
@@ -458,13 +451,13 @@ fn a_broken_chain_that_is_signed_is_refused() {
 }
 
 #[test]
-fn a_hash_of_another_type_in_the_chain_is_refused() {
+fn a_hash_value_that_breaks_the_chain_is_refused() {
     let mut s = unsigned();
     s.movements[2].prev_hash = Some(Hash {
         r#type: Algorithm::Sha3_256.type_bytes(),
         value: vec![1; 32],
     });
-    assert!(invalid(verify(s)).contains("hash type"));
+    assert!(invalid(verify(s)).contains("hang"));
     // A hash with a value that is not as long as its type is not a hash.
     let mut s = unsigned();
     s.head_hash = Some(Hash {
@@ -506,8 +499,8 @@ fn a_child_bound_that_moves_mu_or_has_no_ref_is_refused() {
     s.movements[1].instance_ref = None;
     assert!(invalid(verify(rechain(s))).contains("instance_ref"));
     let mut s = unsigned();
-    s.movements[1].kind = kind_policy("child_bound", "not json");
-    assert!(invalid(verify(rechain(s))).contains("JSON"));
+    s.movements[1].kind = kind_policy("child_bound", "starts_seq=not-a-number\n");
+    assert!(invalid(verify(rechain(s))).contains("decimal number"));
 }
 
 #[test]

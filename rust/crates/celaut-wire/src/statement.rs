@@ -113,14 +113,17 @@ pub fn account_ref(account: &str) -> String {
     hash_id(&blake2b_256(format!("{ACCOUNT_PREFIX}{account}").as_bytes()))
 }
 
-/// The hash that the first movement of an account hangs from: the hash, with the algorithm of
-/// the type of `account_ref`, of `"celaut-balance-genesis:"` and the lowercase hex of the value of
-/// `account_ref`. `None` if the type is not one that this crate knows.
+/// nodo src/database/ledger.py:genesis_hash_of_ref always uses Blake2b-256.
 pub fn genesis_hash(account_ref: &Hash) -> Option<Hash> {
-    compute(
-        &account_ref.r#type,
-        format!("{GENESIS_PREFIX}{}", hex::encode(&account_ref.value)).as_bytes(),
-    )
+    Some(blake2b_256(format!("{GENESIS_PREFIX}{}", hex::encode(&account_ref.value)).as_bytes()))
+}
+
+/// nodo src/manager/statement_check.py compares ledger.hex_of, not the type labels.
+fn same_hash_value(a: &str, b: &str) -> bool {
+    match (crate::hash::parse_id(a), crate::hash::parse_id(b)) {
+        (Some(a), Some(b)) => a.value == b.value,
+        _ => false,
+    }
 }
 
 fn amount_text(amount: &Option<Amount>) -> &str {
@@ -376,8 +379,6 @@ pub struct ChildBound {
     /// The value of the content hash of the service of the child, in lowercase hex. Old rows do
     /// not have it.
     pub service_id: Option<String>,
-    /// The type of that hash, in lowercase hex. Old rows do not have it.
-    pub service_id_type: Option<String>,
 }
 
 /// The detail of a `stop` movement.
@@ -522,18 +523,9 @@ fn parse_kind(m: &BalanceMovement, amount: i128) -> Result<Kind, StatementError>
             if service_id.as_deref().is_some_and(|s| !is_lower_hex(s)) {
                 return invalid(format!("service_id of child_bound {} is not hex", m.seq));
             }
-            // TODO(phase3): nodo c2a61f6f writes no service_id_type; it is always None now.
-            let service_id_type = detail.get("service_id_type").cloned();
-            if service_id_type.as_deref().is_some_and(|s| !is_lower_hex(s)) {
-                return invalid(format!(
-                    "service_id_type of child_bound {} is not hex",
-                    m.seq
-                ));
-            }
             Kind::ChildBound(ChildBound {
                 starts_seq,
                 service_id,
-                service_id_type,
             })
         }
         Some("top-up") => Kind::TopUp,
@@ -722,7 +714,7 @@ pub fn verify(
 /// gap, each `prev_hash` the hash of the movement before, each balance the one before plus
 /// the amount, no movement dated after the statement, the genesis hash and a balance from
 /// 0 at seq 1, a first movement that the node does not skip, and a stop that ends the
-/// account. Every hash has the type of `account`.
+/// account. Nodo compares hash values; movement and genesis hashes use Blake2b-256.
 fn check_chain(
     request: &StatementRequest,
     s: &BalanceStatement,
@@ -754,12 +746,6 @@ fn check_chain(
         let Some(prev) = m.prev_hash.as_ref().filter(|h| is_well_formed(h)) else {
             return invalid(format!("prev_hash of movement {} is not a hash", m.seq));
         };
-        if prev.r#type != account.r#type {
-            return invalid(format!(
-                "prev_hash of movement {} has not the hash type of the account",
-                m.seq
-            ));
-        }
         let expected_prev = match out.last() {
             None if m.seq == 1 => {
                 if amount != balance_after {
@@ -782,7 +768,7 @@ fn check_chain(
             }
         };
         if let Some(expected) = expected_prev {
-            if hash_id(prev) != expected {
+            if !same_hash_value(&hash_id(prev), &expected) {
                 return invalid(format!(
                     "movement {} does not hang from the one before",
                     m.seq
@@ -840,16 +826,13 @@ fn check_head(
     let Some(head) = s.head_hash.as_ref().filter(|h| is_well_formed(h)) else {
         return invalid("head_hash is not a hash");
     };
-    if head.r#type != account.r#type {
-        return invalid("head_hash has not the hash type of the account");
-    }
     let head_id = hash_id(head);
     match movements.last() {
         Some(last) if last.seq > s.head_seq => {
             return invalid("a movement is after the head");
         }
         Some(last) if last.seq == s.head_seq => {
-            if last.hash != head_id {
+            if !same_hash_value(&last.hash, &head_id) {
                 return invalid("head_hash is not the hash of the last movement");
             }
             if last.balance_after != balance {
@@ -859,7 +842,7 @@ fn check_head(
         // The range ends before the head: the node can hold fewer rows than the range.
         Some(_) => {}
         None => {
-            if s.head_seq == 0 && genesis_hash(account).as_ref() != Some(head) {
+            if s.head_seq == 0 && genesis_hash(account).is_none_or(|g| g.value != head.value) {
                 return invalid("head_hash is not the genesis hash of an empty account");
             }
             // A range that the head covers must hold movements.
@@ -895,14 +878,14 @@ fn check_kept(
             s.head_seq, kept.seq
         ));
     }
-    if s.head_seq == kept.seq && head_id != kept.hash {
+    if s.head_seq == kept.seq && !same_hash_value(head_id, &kept.hash) {
         return invalid(format!("head {} has another hash", kept.seq));
     }
     for m in movements {
-        if m.seq == kept.seq && m.hash != kept.hash {
+        if m.seq == kept.seq && !same_hash_value(&m.hash, &kept.hash) {
             return invalid(format!("movement {} has another hash", kept.seq));
         }
-        if m.seq == kept.seq + 1 && m.prev_hash != kept.hash {
+        if m.seq == kept.seq + 1 && !same_hash_value(&m.prev_hash, &kept.hash) {
             return invalid(format!(
                 "movement {} does not follow the head {}",
                 m.seq, kept.seq
