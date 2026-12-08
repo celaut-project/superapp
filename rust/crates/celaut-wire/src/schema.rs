@@ -122,6 +122,8 @@ pub(crate) fn py_strip(s: &str) -> &str {
 }
 
 /// The signature scheme of nodo, as `signed.signature_scheme` reads it from its file.
+// The input is a constant file of the contract, not a peer's bytes: a unit test parses it.
+#[allow(clippy::expect_used)]
 pub fn signature_scheme() -> Descriptor {
     parse(ED25519).expect("the file of ed25519 is a descriptor file")
 }
@@ -211,6 +213,8 @@ fn root_of(type_name: &str) -> Option<&'static str> {
 }
 
 /// The line `language`: the ids of the documents of the language, sorted (`schemas.language`).
+// The documents are constant files of the contract, not a peer's bytes: a unit test parses them.
+#[allow(clippy::expect_used)]
 fn language() -> &'static str {
     static LANGUAGE: OnceLock<String> = OnceLock::new();
     LANGUAGE.get_or_init(|| {
