@@ -18,20 +18,15 @@
 //!
 //! The only scheme that this code verifies is `ed25519` (`descriptors/signatures/schemes/
 //! ed25519.descriptor` of nodo): nodes compare a scheme by the exact bytes of its `formal`
-//! ([`ED25519_FORMAL`]). That formal says that the public key and the signature are written in
-//! lowercase hexadecimal, so `Body.signer` is 64 ASCII bytes and `Signed.signature` is 128. The
-//! id of the signer, its `peer_id`, is that text. A message with another scheme is read as
-//! not signed.
+//! ([`ED25519_FORMAL`]). nodo `src/identity/signed.py` (`wrap_with`, `verify`) writes
+//! `Body.signer` as the 32 raw public-key bytes and `Signed.signature` as the 64 raw
+//! signature bytes. The `peer_id` of the signer is the lowercase hex of those 32 bytes.
+//! A message with another scheme is read as not signed.
 //!
 //! # The context (`Body.context`)
 //!
-//! The context is a `Descriptor` whose formal names the type of the content and the documents
-//! of the source files that define it, and whose tags give the full name of the type (for
-//! example `celaut.Peer`). The contract has not written those schema descriptors yet (they wait
-//! until `celaut.proto` is frozen: `descriptors/schemas/REASON.md` of nodo), so this code cannot
-//! compare a context with the one that it expects. It checks what it can: the formal is not
-//! empty and the tags name the type that the place needs. When the schemas exist, the check is a
-//! comparison of formals, and this is the one function that changes ([`context_is`]).
+//! The context must match the exact schema formal calculated by nodo
+//! src/identity/schemas.py:is_schema_of; tags and prose never decide its type.
 
 use celaut_proto::celaut::signed::Body;
 use celaut_proto::celaut::{Descriptor, Hash, Signed};
@@ -45,10 +40,10 @@ use crate::hash;
 /// `64f0366c286674a966be81d0364bbc8357fe6a4a13739ad8f8fd22feb2dccad3`.
 pub const ED25519_FORMAL: &str = "algorithm=eddsa\nclass=signature-scheme\ncontext=none\ncurve=edwards25519\nmessage=as-given\nname=ed25519\nprehash=none\nprivate_key_bytes=32\npublic_key_bytes=32\npublic_key_encoding=hex-lowercase\nsignature_bytes=64\nsignature_encoding=hex-lowercase\nsignature_layout=R||S\nspec=RFC8032\nvariant=pure\nverification=RFC8032-5.1.7";
 
-/// The length of the public key of the scheme, in the characters of its hex text.
-const KEY_HEX_LEN: usize = 64;
-/// The length of the signature of the scheme, in the characters of its hex text.
-const SIGNATURE_HEX_LEN: usize = 128;
+/// The length of the public key of the scheme, as nodo writes it in `Body.signer`.
+const KEY_LEN: usize = 32;
+/// The length of the signature of the scheme, as nodo writes it in `Signed.signature`.
+const SIGNATURE_LEN: usize = 64;
 
 /// The descriptor of the scheme `ed25519`, as a signer writes it in `Body.scheme` (no prose).
 pub fn ed25519_scheme() -> Descriptor {
@@ -74,11 +69,13 @@ pub enum SignedError {
     /// The scheme is not one that this code verifies.
     #[error("the signature scheme is not the ed25519 scheme that this code verifies")]
     UnknownScheme,
-    /// The signer is not 64 lowercase hex characters.
-    #[error("the signer is not a lowercase hex public key")]
+    /// The signer is not 32 raw public-key bytes (nodo `signed.verify`).
+    #[error("the signer is not a public key")]
     BadSigner,
-    /// The signature is not 128 lowercase hex characters, or it does not verify.
-    #[error("the signature does not verify")]
+    /// The signature cannot verify over the bytes present. A bibliography omitted by
+    /// the writer before signing is valid. If removed afterwards, the whole original
+    /// bibliography is required; without it neither the signed body nor its hash verifies.
+    #[error("the signature does not verify over this body; if its bibliography was removed after signing, the whole original bibliography is required")]
     BadSignature,
     /// The context is not the type that the place needs.
     #[error("the context is not {expected}")]
@@ -122,20 +119,17 @@ pub struct Verified<M> {
     pub bibliography: Vec<Descriptor>,
 }
 
-fn is_lower_hex(text: &[u8], len: usize) -> bool {
-    text.len() == len
-        && text
-            .iter()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(b))
-}
-
 /// Check the signature of `signed` and give its body and its signer. It does not check the
 /// context: use [`verify`] for that.
+///
+/// nodo `src/identity/signed.py`: `verify`: `Body.signer` is 32 raw bytes and
+/// `Signed.signature` is 64 raw bytes. The `peer_id` is the lowercase hex of the signer.
 pub fn open(signed: &Signed) -> Result<Opened, SignedError> {
     if signed.signature.is_empty() {
         return Err(SignedError::NotSigned);
     }
-    let body = Body::decode(signed.body.as_slice()).map_err(|e| SignedError::BadBody(e.to_string()))?;
+    let body =
+        Body::decode(signed.body.as_slice()).map_err(|e| SignedError::BadBody(e.to_string()))?;
     let scheme = body.scheme.as_ref().ok_or(SignedError::EmptyScheme)?;
     if scheme.formal.is_empty() {
         return Err(SignedError::EmptyScheme);
@@ -143,27 +137,25 @@ pub fn open(signed: &Signed) -> Result<Opened, SignedError> {
     if scheme.formal != ED25519_FORMAL.as_bytes() {
         return Err(SignedError::UnknownScheme);
     }
-    if !is_lower_hex(&body.signer, KEY_HEX_LEN) {
+    if body.signer.len() != KEY_LEN {
         return Err(SignedError::BadSigner);
     }
-    if !is_lower_hex(&signed.signature, SIGNATURE_HEX_LEN) {
+    if signed.signature.len() != SIGNATURE_LEN {
         return Err(SignedError::BadSignature);
     }
-    let (Ok(key), Ok(signature)) = (hex::decode(&body.signer), hex::decode(&signed.signature)) else {
-        return Err(SignedError::BadSignature);
-    };
     // The signature is over the bytes of `body` as they came.
-    UnparsedPublicKey::new(&ED25519, key)
-        .verify(&signed.body, &signature)
+    UnparsedPublicKey::new(&ED25519, &body.signer)
+        .verify(&signed.body, &signed.signature)
         .map_err(|_| SignedError::BadSignature)?;
-    let signer = String::from_utf8(body.signer.clone()).map_err(|_| SignedError::BadSigner)?;
-    Ok(Opened { body, signer })
+    Ok(Opened {
+        body: body.clone(),
+        signer: hex::encode(&body.signer),
+    })
 }
 
-/// Whether `context` is the schema of the type `type_name` (see the module text: until the
-/// schema descriptors exist, the formal must not be empty and a tag must be the full name).
+/// nodo src/identity/schemas.py:is_schema_of: compare the exact formal, not tags.
 pub fn context_is(context: &Descriptor, type_name: &str) -> bool {
-    !context.formal.is_empty() && context.tags.iter().any(|t| t == type_name)
+    crate::schema::is_schema_of(Some(context), type_name)
 }
 
 /// [`open`], then check that the context is `type_name` and read the content as `M`.
@@ -197,12 +189,24 @@ pub fn verify<M: Message + Default>(
     })
 }
 
+/// Hash only an authenticated body, preserving all bytes including its bibliography.
+/// nodo src/identity/execution_receipt.py:receipt_digest hashes Signed.body with Blake2b-256.
+/// The typed BadSignature outcome also covers a bibliography stripped after signing;
+/// there is no reliable way to distinguish that from other missing or altered body bytes.
+pub fn verified_body_digest(signed: &Signed) -> Result<String, SignedError> {
+    open(signed)?;
+    Ok(hash::blake2b_256_hex(&signed.body))
+}
+
 /// The type name in the context of `signed`, if its body decodes. It does not check the
 /// signature: a reader of a message of unknown type (for example the evidence of a fault) uses
 /// it to choose what to read, and then calls [`verify`].
 pub fn context_type(signed: &Signed) -> Option<String> {
     let body = Body::decode(signed.body.as_slice()).ok()?;
-    body.context?.tags.into_iter().find(|t| t.starts_with("celaut"))
+    body.context?
+        .tags
+        .into_iter()
+        .find(|t| t.starts_with("celaut"))
 }
 
 /// The id of a signed message: the hash of the bytes of its `Signed`, with the algorithm of
@@ -224,26 +228,15 @@ pub fn sign_with_seed<M: Message>(
     let pair = Ed25519KeyPair::from_seed_unchecked(seed).map_err(|e| e.to_string())?;
     let peer_id = hex::encode(pair.public_key().as_ref());
     let body = Body {
-        context: Some(Descriptor {
-            tags: vec![type_name.to_string()],
-            prose: String::new(),
-            // A placeholder until the schema descriptors exist: it names the type only.
-            formal: format!("type={type_name}").into_bytes(),
-        }),
-        signer: peer_id.clone().into_bytes(),
+        context: Some(crate::schema::schema(type_name).ok_or("unknown schema type")?),
+        signer: pair.public_key().as_ref().to_vec(),
         scheme: Some(ed25519_scheme()),
         content: message.encode_to_vec(),
         bibliography,
     }
     .encode_to_vec();
-    let signature = hex::encode(pair.sign(&body).as_ref()).into_bytes();
-    Ok((
-        Signed {
-            body,
-            signature,
-        },
-        peer_id,
-    ))
+    let signature = pair.sign(&body).as_ref().to_vec();
+    Ok((Signed { body, signature }, peer_id))
 }
 
 #[cfg(test)]
@@ -366,7 +359,32 @@ mod tests {
         let (signed, _) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
         let t = hash::Algorithm::Blake2b256.type_bytes();
         let h = signed_hash(&signed, &t).unwrap();
-        assert_eq!(h.value, hash::Algorithm::Blake2b256.digest(&signed.encode_to_vec()));
+        assert_eq!(
+            h.value,
+            hash::Algorithm::Blake2b256.digest(&signed.encode_to_vec())
+        );
         assert_eq!(signed_hash(&signed, &[1]), None);
+    }
+
+    #[test]
+    fn nodo_writes_raw_signer_and_signature() {
+        // nodo `signed.wrap_with` / `verify`: 32 raw + 64 raw. Hex in those fields is refused.
+        let (signed, peer_id) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
+        let body = Body::decode(signed.body.as_slice()).unwrap();
+        assert_eq!(body.signer.len(), 32);
+        assert_eq!(signed.signature.len(), 64);
+        assert_eq!(hex::encode(&body.signer), peer_id);
+        let hexed = Signed {
+            body: signed.body.clone(),
+            signature: hex::encode(&signed.signature).into_bytes(),
+        };
+        assert_eq!(open(&hexed), Err(SignedError::BadSignature));
+        let mut hex_signer = body.clone();
+        hex_signer.signer = peer_id.clone().into_bytes();
+        let hexed = Signed {
+            body: hex_signer.encode_to_vec(),
+            signature: signed.signature.clone(),
+        };
+        assert_eq!(open(&hexed), Err(SignedError::BadSigner));
     }
 }

@@ -2,24 +2,47 @@
 
 use std::time::{Duration, Instant};
 
+use celaut_balancer::descriptors::{ON_CLOSE, PRICE_BOUND, SCHEDULE};
 use celaut_balancer::*;
-use celaut_proto::celaut::contract::Ledger;
-use celaut_proto::celaut::{Amount, BytesKeyValue, Contract, ContractRate, EstimatedCost, Peer};
+use celaut_proto::celaut::{
+    Amount, BytesKeyValue, Contract, ContractRate, Descriptor, EstimatedCost, Peer, Policy,
+};
 
 fn mu(n: &str) -> Option<Amount> {
     Some(Amount { n: n.into() })
 }
 
-/// A bounded quote with the volatility [volatility] (nodo#636).
-fn quote(cost: &str, init: &str, max: &str, seconds: i32, volatility: f32) -> EstimatedCost {
+/// nodo `terms.make`: a term with the formal of its descriptor (`terms.find` reads only it).
+fn term(formal: &str, value: &[u8]) -> Policy {
+    Policy {
+        descriptor: Some(Descriptor {
+            formal: formal.as_bytes().to_vec(),
+            ..Default::default()
+        }),
+        value: value.to_vec(),
+    }
+}
+
+/// A bounded quote with the volatility [volatility] in a period of a day: the promise
+/// `price-bound` (nodo `terms.price_bound`; `num/den` with `den` 1_000_000 is the same
+/// value for the decimals of these tests). A volatility that is not finite is written with
+/// `den=0`, a value that `terms.read_price_bound` reads as a bound of 0.
+fn quote(cost: &str, init: &str, max: &str, seconds: u32, volatility: f32) -> EstimatedCost {
+    let v = f64::from(volatility);
+    let text = if v.is_finite() {
+        format!(
+            "den=1000000\nnum={}\nperiod=86400",
+            (v * 1e6).round() as i64
+        )
+    } else {
+        "den=0\nnum=1\nperiod=86400".to_string()
+    };
     EstimatedCost {
         cost: mu(cost),
         init_maintenance_cost: mu(init),
         max_maintenance_cost: mu(max),
         maintenance_seconds_loop: seconds,
-        price_bounded: true,
-        price_volatility: volatility,
-        volatility_period_seconds: 86400,
+        promises: vec![term(PRICE_BOUND, text.as_bytes())],
         ..Default::default()
     }
 }
@@ -117,7 +140,7 @@ fn rank_compares_in_nano_erg_best_first() {
 /// A quote that promises no price bound (nodo#636).
 fn unbounded(cost: &str, volatility: f32) -> EstimatedCost {
     EstimatedCost {
-        price_bounded: false,
+        promises: Vec::new(),
         ..quote(cost, "0", "0", 0, volatility)
     }
 }
@@ -160,7 +183,7 @@ fn reputation_can_beat_a_higher_price() {
 fn ergo_rate(token: &str, rate: &str) -> ContractRate {
     ContractRate {
         contract: Some(Contract {
-            ledger: Some(Ledger {
+            ledger: Some(Descriptor {
                 tags: vec!["ergo-mainnet".into()],
                 ..Default::default()
             }),
@@ -371,15 +394,27 @@ fn rank_puts_the_better_interruption_class_before_the_score() {
     // closes, and a hibernation goes before a stop in the same position.
     use celaut_balancer::rank_at;
     let now = 1_800_000_000;
-    let closing = |cost: &str, on_close: i32, closes_at: i64| EstimatedCost {
-        on_close,
-        closes_at,
-        ..quote(cost, "1000", "1000", 60, 0.0)
+    // The conditions `on-close` (0 refuse, 1 stop, 2 hibernate) and `schedule`: one span
+    // from the minute of `now` to the minute of `closes_at`, so that `terms.next_close` is
+    // `closes_at` (0: no schedule).
+    let closing = |cost: &str, on_close: i32, closes_at: i64| {
+        let name: &[u8] = [&b"refuse"[..], b"stop", b"hibernate"][on_close as usize];
+        let mut conditions = vec![term(ON_CLOSE, name)];
+        if closes_at > 0 {
+            let minute = |t: i64| t.rem_euclid(86_400) / 60;
+            let span = format!("{}-{}", minute(now), minute(closes_at));
+            conditions.push(term(SCHEDULE, span.as_bytes()));
+        }
+        EstimatedCost {
+            conditions,
+            ..quote(cost, "1000", "1000", 60, 0.0)
+        }
     };
     let candidates = vec![
         candidate("stops-soon", closing("1", 1, now + 60), Some(1)),
         candidate("sleeps-soon", closing("2", 2, now + 60), Some(1)),
-        candidate("stops-later", closing("3", 1, now + 10 * 86_400), Some(1)),
+        // nodo `terms.next_close` of a span open at `now` is less than a day away.
+        candidate("stops-later", closing("3", 1, now + 23 * 3600), Some(1)),
         candidate("never", closing("900000", 0, 0), Some(1)),
         candidate("refuses", closing("4", 0, now + 60), Some(1)),
     ];
@@ -418,7 +453,7 @@ fn a_contract_with_a_protocol_still_gives_the_erg_rate() {
     // nodo (Contract.protocol, field 2) moved xattrs to field 3: the token_id is still
     // read from the xattrs, and the protocol does not change the rate.
     let mut rate = ergo_rate("ERG", "4");
-    rate.contract.as_mut().unwrap().protocol = Some(celaut_proto::celaut::contract::Protocol {
+    rate.contract.as_mut().unwrap().protocol = Some(Descriptor {
         tags: vec!["ergo-p2pk".into()],
         prose: String::new(),
         formal: b"payment.kind=p2pk".to_vec(),
@@ -435,13 +470,14 @@ fn a_service_with_policies_is_ranked_like_any_other() {
     // The policies of the container are settings for the node: the balancer ranks by the
     // quote and the standing only, so a service that has policies has the same score.
     use celaut_proto::celaut::service::container::Filesystem;
-    use celaut_proto::celaut::Policy;
     use celaut_proto::Message;
     let filesystem = Filesystem {
         policies: vec![Policy {
-            tags: vec!["read_mode".into()],
-            prose: String::new(),
-            formal: b"read_mode".to_vec(),
+            descriptor: Some(Descriptor {
+                tags: vec!["read_mode".into()],
+                prose: String::new(),
+                formal: b"read_mode".to_vec(),
+            }),
             value: b"ro".to_vec(),
         }],
         ..Default::default()

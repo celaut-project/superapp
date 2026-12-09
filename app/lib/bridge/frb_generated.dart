@@ -27,13756 +27,8759 @@ import 'api/storage_rent.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'frb_generated.dart';
-import 'frb_generated.io.dart'
-    if (dart.library.js_interop) 'frb_generated.web.dart';
+import 'frb_generated.io.dart' if (dart.library.js_interop) 'frb_generated.web.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Main entrypoint of the Rust API
-class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
-  @internal
-  static final instance = RustLib._();
-
-  RustLib._();
-
-  /// Initialize flutter_rust_bridge
-  static Future<void> init({
-    RustLibApi? api,
-    BaseHandler? handler,
-    ExternalLibrary? externalLibrary,
-    bool forceSameCodegenVersion = true,
-  }) async {
-    await instance.initImpl(
-      api: api,
-      handler: handler,
-      externalLibrary: externalLibrary,
-      forceSameCodegenVersion: forceSameCodegenVersion,
-    );
-  }
-
-  /// Initialize flutter_rust_bridge in mock mode.
-  /// No libraries for FFI are loaded.
-  static void initMock({required RustLibApi api}) {
-    instance.initMockImpl(api: api);
-  }
-
-  /// Dispose flutter_rust_bridge
-  ///
-  /// The call to this function is optional, since flutter_rust_bridge (and everything else)
-  /// is automatically disposed when the app stops.
-  static void dispose() => instance.disposeImpl();
-
-  @override
-  ApiImplConstructor<RustLibApiImpl, RustLibWire> get apiImplConstructor =>
-      RustLibApiImpl.new;
-
-  @override
-  WireConstructor<RustLibWire> get wireConstructor =>
-      RustLibWire.fromExternalLibrary;
-
-  @override
-  Future<void> executeRustInitializers() async {}
-
-  @override
-  ExternalLibraryLoaderConfig get defaultExternalLibraryLoaderConfig =>
-      kDefaultExternalLibraryLoaderConfig;
-
-  @override
-  String get codegenVersion => '2.13.0';
-
-  @override
-  int get rustContentHash => -467660717;
-
-  static const kDefaultExternalLibraryLoaderConfig =
-      ExternalLibraryLoaderConfig(
-        stem: 'wallet_ffi',
-        ioDirectory: '../rust/crates/wallet-ffi/target/release/',
-        webPrefix: 'pkg/',
-        wasmBindgenName: 'wasm_bindgen',
-      );
-}
-
-abstract class RustLibApi extends BaseApi {
-  Future<String> crateApiStorageRentBoxRentReport({
-    required String boxesJson,
-    String? nodeUrl,
-  });
-
-  Future<List<BtcAddressView>> crateApiBtcBtcAddresses({
-    required BigInt handleId,
-  });
-
-  void crateApiBtcBtcCancel({required BigInt preparedId});
-
-  String crateApiBtcBtcDefaultServer({required String network});
-
-  Future<BtcDescriptors> crateApiBtcBtcDescriptors({required BigInt handleId});
-
-  Future<BtcFeeRates> crateApiBtcBtcFeeRates({required BigInt handleId});
-
-  bool crateApiBtcBtcIsAddress({
-    required String network,
-    required String address,
-  });
-
-  List<String> crateApiBtcBtcNetworks();
-
-  Future<BtcWalletView> crateApiBtcBtcOpen({
-    required BigInt handleId,
-    required String network,
-    required String server,
-  });
-
-  BtcPaymentRequest? crateApiBtcBtcParsePaymentRequest({
-    required String network,
-    required String text,
-  });
-
-  String crateApiBtcBtcPaymentUri({
-    required String address,
-    required BigInt amountSat,
-  });
-
-  Future<BtcPreparedView> crateApiBtcBtcPrepareBump({
-    required BigInt handleId,
-    required String txid,
-    required double feeRate,
-  });
-
-  Future<BtcPreparedView> crateApiBtcBtcPrepareSend({
-    required BigInt handleId,
-    required String to,
-    required BigInt amountSat,
-    required bool sendAll,
-    required double feeRate,
-  });
-
-  Future<String> crateApiBtcBtcSend({
-    required BigInt handleId,
-    required BigInt preparedId,
-  });
-
-  Future<BtcWalletView> crateApiBtcBtcSync({required BigInt handleId});
-
-  Future<List<BtcTxView>> crateApiBtcBtcTransactions({
-    required BigInt handleId,
-  });
-
-  Future<BtcTxDetailView> crateApiBtcBtcTxDetail({
-    required BigInt handleId,
-    required String txid,
-  });
-
-  Future<List<BtcUtxoView>> crateApiBtcBtcUtxos({required BigInt handleId});
-
-  Future<BtcWatchView> crateApiBtcBtcWatch({
-    required BtcDescriptors descriptors,
-    required String server,
-  });
-
-  void crateApiCancelTokenMetadata();
-
-  Future<KnownNodeView> crateApiCelautHomeCelautAddNode({
-    required NodeAddress node,
-  });
-
-  BalancerWeightsView crateApiCelautHomeCelautBalancerDefaultWeights();
-
-  BalancerWeightsView crateApiCelautHomeCelautBalancerWeights();
-
-  Future<void> crateApiCelautBtcDepositCelautBtcDepositCancel({
-    required String depositId,
-    required BigInt preparedId,
-  });
-
-  Future<void> crateApiCelautBtcDepositCelautBtcDepositForget({
-    required String depositId,
-  });
-
-  Future<BtcDepositNodeView> crateApiCelautBtcDepositCelautBtcDepositNode({
-    required NodeAddress node,
-    required String network,
-  });
-
-  Future<BtcDepositDoneView> crateApiCelautBtcDepositCelautBtcDepositNotify({
-    required String depositId,
-  });
-
-  Future<BtcDepositPreparedView>
-  crateApiCelautBtcDepositCelautBtcDepositPrepare({
-    required BigInt handleId,
-    required NodeAddress node,
-    required BigInt sat,
-    required double feeRate,
-  });
-
-  Future<String> crateApiCelautBtcDepositCelautBtcDepositSend({
-    required BigInt handleId,
-    required String depositId,
-    required BigInt preparedId,
-  });
-
-  Future<BtcDepositStatusView> crateApiCelautBtcDepositCelautBtcDepositStatus({
-    required String depositId,
-  });
-
-  List<BtcDepositSentView> crateApiCelautBtcDepositCelautBtcSentDeposits();
-
-  void crateApiCelautPackageCelautCancelTransfer();
-
-  Future<CheckReportView> crateApiCelautDescendantsCelautCheckDescendant({
-    required String instanceId,
-    required String instanceRef,
-    int? remainingHops,
-    required String maxMu,
-    required int utcOffsetS,
-  });
-
-  LinkView crateApiCelautPackageCelautCheckLink({required String url});
-
-  Future<List<NodeHealthView>> crateApiCelautHealthCelautCheckNodes({
-    required bool force,
-  });
-
-  String? crateApiCelautHomeCelautClientId({required String peerId});
-
-  Future<ComputeOverviewView> crateApiCelautHomeCelautComputeOverview();
-
-  Future<InviteConnectView> crateApiCelautInviteCelautConnectInvite({
-    required List<int> invite,
-  });
-
-  CatalogTypeIds crateApiCelautCatalogCelautDefaultCatalogTypeIds();
-
-  Future<void> crateApiCelautDepositCelautDepositCancel({
-    required String depositId,
-  });
-
-  Future<DepositNodeView> crateApiCelautDepositCelautDepositNode({
-    required NodeAddress node,
-  });
-
-  Future<DepositDoneView> crateApiCelautDepositCelautDepositNotify({
-    required String depositId,
-    required String txId,
-  });
-
-  Future<DepositPreparedView> crateApiCelautDepositCelautDepositPrepare({
-    required BigInt handleId,
-    required NodeAddress node,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required BigInt amountNanoErg,
-    String? nodeUrl,
-  });
-
-  Future<String> crateApiCelautDepositCelautDepositSending({
-    required String depositId,
-  });
-
-  int crateApiCelautDescendantsCelautDescendantDefaultHops();
-
-  ReceiptsView crateApiCelautDescendantsCelautDescendantReceipts({
-    required String instanceId,
-    required String instanceRef,
-  });
-
-  Future<DescendantSlotsView> crateApiCelautDescendantsCelautDescendantSlots({
-    required String instanceId,
-    required String instanceRef,
-  });
-
-  DescendantsView crateApiCelautDescendantsCelautDescendants({
-    required String instanceId,
-  });
-
-  Future<void> crateApiCelautPackageCelautDiscardLink({required String dir});
-
-  void crateApiCelautEnvCelautEnvDelete({required String name});
-
-  String? crateApiCelautEnvCelautEnvGet({required String name});
-
-  List<EnvNameView> crateApiCelautEnvCelautEnvNames();
-
-  void crateApiCelautEnvCelautEnvSet({
-    required String name,
-    required String value,
-    required bool sensitive,
-  });
 
-  void crateApiCelautEnvCelautEnvSetSensitive({
-    required String name,
-    required bool sensitive,
-  });
-
-  String crateApiCelautReceiptsCelautExportReceipts({
-    required String instanceId,
-  });
-
-  Future<PackageView> crateApiCelautPackageCelautFetchService({
-    required NodeAddress source,
-    required String serviceIdHex,
-    required String dir,
-  });
-
-  void crateApiCelautServiceCelautForgetInstance({required String instanceId});
-
-  Future<HibernationView> crateApiCelautServiceCelautHibernateInstance({
-    required String instanceId,
-  });
-
-  Future<LibraryPackageView> crateApiCelautPackageCelautImportLink({
-    required String url,
-    required String dir,
-    required bool allowHttp,
-    required BigInt maxBytes,
-  });
-
-  Future<LibraryPackageView> crateApiCelautPackageCelautImportPackage({
-    required String path,
-    required String name,
-    required String dir,
-  });
-
-  Future<LibraryPackageView> crateApiCelautPackageCelautImportPackageFd({
-    required int fd,
-    BigInt? size,
-    required String name,
-    required String dir,
-  });
-
-  Future<PackageView> crateApiCelautPackageCelautInspectPackage({
-    required String path,
-  });
-
-  Future<String> crateApiCelautServiceCelautInstanceCredit({
-    required String instanceId,
-  });
-
-  InstancePlanView crateApiCelautServiceCelautInstancePlan({
-    required String instanceId,
-  });
-
-  ReceiptsView crateApiCelautReceiptsCelautInstanceReceipts({
-    required String instanceId,
-  });
-
-  Future<InstanceStatusView> crateApiCelautServiceCelautInstanceStatus({
-    required String instanceId,
-  });
-
-  List<InstanceListView> crateApiCelautServiceCelautInstances();
-
-  List<KnownNodeView> crateApiCelautHomeCelautKnownNodes();
-
-  Future<List<LiveBalanceView>>
-  crateApiCelautSpendingCelautLiveInstanceBalances({required String peerId});
-
-  Future<String> crateApiCelautSpendingCelautMoveFee({
-    required String instanceId,
-  });
-
-  Future<TopUpView> crateApiCelautSpendingCelautMoveInstanceMu({
-    required String instanceId,
-    required String amountMu,
-    required bool takeBack,
-  });
-
-  void crateApiCelautServiceCelautNameInstance({
-    required String instanceId,
-    required String name,
-  });
-
-  NetworkProxyView crateApiCelautNetworkCelautNetworkProxy();
-
-  NetworkStatusView crateApiCelautNetworkCelautNetworkStatus();
-
-  Future<NewClientView> crateApiCelautServiceCelautNewClient({
-    required NodeAddress node,
-  });
-
-  String crateApiCelautDbCelautNewDatabaseKey();
-
-  Future<String> crateApiCelautSpendingCelautNodeCredit({
-    required NodeAddress node,
-  });
-
-  Uint8List crateApiCelautInviteCelautNodeInvite({required String peerId});
-
-  Future<PlatformInt64> crateApiCelautServiceCelautNodeOpensAt({
-    required NodeAddress node,
-  });
-
-  NodeSpendingView crateApiCelautSpendingCelautNodeSpending({
-    required String peerId,
-    required SpendingPeriod period,
-    required int utcOffsetS,
-    List<LiveBalanceView>? live,
-  });
-
-  List<NodeHealthView> crateApiCelautHealthCelautNodesHealth();
-
-  Future<List<ObjectiveServiceView>>
-  crateApiCelautCatalogCelautObjectiveServices({
-    required CatalogTypeIds types,
-    required String objectiveBoxId,
-  });
-
-  Future<List<ObjectiveView>> crateApiCelautCatalogCelautObjectives({
-    required CatalogTypeIds types,
-  });
-
-  Future<CelautDatabaseView> crateApiCelautDbCelautOpenDatabase({
-    required String path,
-    required String keyHex,
-  });
-
-  Future<int> crateApiCelautDescendantsCelautOpenDescendantTunnel({
-    required String instanceId,
-    required String instanceRef,
-    required int slot,
-    int? remainingHops,
-    required String maxMu,
-  });
-
-  Future<int> crateApiCelautServiceCelautOpenTunnel({
-    required String instanceId,
-    required int slot,
-  });
-
-  List<LibraryPackageView> crateApiCelautPackageCelautPackages();
-
-  Future<PackagesStorageView> crateApiCelautPackageCelautPackagesStorage({
-    required String dir,
-  });
-
-  bool crateApiCelautPackageCelautPackagesWithoutFilesystem();
-
-  Future<PeerInfoView> crateApiCelautCelautPeerInfo({
-    required String host,
-    required int port,
-    String? expectedPeerId,
-    String? storePath,
-  });
-
-  PendingLinkView? crateApiCelautPackageCelautPendingLink({
-    required String dir,
-  });
-
-  Future<ReadQuoteView> crateApiCelautDescendantsCelautQuoteDescendantRead({
-    required String instanceId,
-    required String instanceRef,
-    int? remainingHops,
-  });
-
-  Future<TunnelQuoteView> crateApiCelautDescendantsCelautQuoteDescendantTunnel({
-    required String instanceId,
-    required String instanceRef,
-    int? remainingHops,
-  });
-
-  Future<SpendingQuoteView> crateApiCelautSpendingCelautQuoteInstanceStatement({
-    required String instanceId,
-  });
-
-  Future<SpendingQuoteView> crateApiCelautSpendingCelautQuoteNodeStatement({
-    required NodeAddress node,
-  });
-
-  Future<QuotesView> crateApiCelautServiceCelautQuoteService({
-    required List<NodeAddress> nodes,
-    required String serviceIdHex,
-    String? initialMu,
-  });
-
-  Future<void> crateApiCelautSpendingCelautReadInstanceStatement({
-    required String instanceId,
-    required String maxMu,
-    required int utcOffsetS,
-  });
-
-  InviteReadView crateApiCelautInviteCelautReadInvite({
-    required List<int> invite,
-  });
-
-  Future<void> crateApiCelautSpendingCelautReadNodeStatement({
-    required NodeAddress node,
-    required String maxMu,
-    required int utcOffsetS,
-  });
-
-  void crateApiCelautHomeCelautRemoveNode({required String peerId});
-
-  Future<void> crateApiCelautPackageCelautRemovePackage({
-    required String serviceIdHex,
-  });
-
-  void crateApiCelautServiceCelautRenameInstance({
-    required String instanceId,
-    required String alias,
-  });
-
-  Future<QuoteView> crateApiCelautPackageCelautSendService({
-    required NodeAddress node,
-    required String serviceIdHex,
-    String? initialMu,
-    required String path,
-  });
-
-  List<DepositSentView> crateApiCelautDepositCelautSentDeposits();
-
-  Future<ServiceInfoView> crateApiCelautServiceInfoCelautServiceInfo({
-    required String serviceIdHex,
-    NodeAddress? node,
-  });
-
-  void crateApiCelautHomeCelautSetBalancerWeights({
-    required double price,
-    required double reputation,
-    required double onchain,
-    required double donation,
-    required double priority,
-  });
-
-  Future<void> crateApiCelautDepositCelautSetDepositLimit({
-    required String peerId,
-    required BigInt limitNanoErg,
-  });
-
-  void crateApiCelautServiceCelautSetInstancePricing({
-    required String instanceId,
-    required String maintenanceMu,
-    required int maintenanceSeconds,
-    required double volatility,
-    required int volatilityPeriodSeconds,
-    required PlatformInt64 closesAt,
-    required OnCloseView onClose,
-  });
-
-  void crateApiCelautServiceCelautSetInstanceTitle({
-    required String instanceId,
-    required String title,
-  });
-
-  void crateApiCelautServiceCelautSetKeepAlive({
-    required String instanceId,
-    required bool enabled,
-    String? budgetMu,
-  });
-
-  Future<void> crateApiCelautNetworkCelautSetNetwork({
-    required NetworkChoice choice,
-    String? socksAddress,
-    required String dataDir,
-  });
-
-  void crateApiCelautHomeCelautSetNodePriority({
-    required String peerId,
-    required int priority,
-  });
-
-  void crateApiCelautHomeCelautSetNodeTrusted({
-    required String peerId,
-    required bool trusted,
-  });
-
-  void crateApiCelautPackageCelautSetPackagesWithoutFilesystem({
-    required bool enabled,
-  });
-
-  List<NodeSpendingView> crateApiCelautSpendingCelautSpendingOverview();
-
-  Future<InstanceView> crateApiCelautServiceCelautStartService({
-    required NodeAddress node,
-    required String serviceIdHex,
-    String? initialMu,
-    required List<EnvChoice> environment,
-  });
-
-  Future<StopView> crateApiCelautServiceCelautStopService({
-    required String instanceId,
-  });
-
-  Future<SupportSendView> crateApiCelautSupportCelautSupportSend({
-    required NodeAddress node,
-    required String body,
-  });
-
-  Future<SupportThreadView> crateApiCelautSupportCelautSupportThread({
-    required NodeAddress node,
-    required BigInt afterSequence,
-  });
-
-  Future<TopUpView> crateApiCelautServiceCelautTopUpInstance({
-    required String instanceId,
-    required String amountMu,
-  });
-
-  TransferView crateApiCelautPackageCelautTransferProgress();
-
-  Future<HibernationView> crateApiCelautServiceCelautWakeInstance({
-    required String instanceId,
-  });
-
-  Future<String> crateApiCreateEncryptedSeed({
-    required String mnemonicPhrase,
-    required String passphrase,
-  });
-
-  Future<String> crateApiDbComputeSummary({required String dbJson});
-
-  Future<String> crateApiDeriveAddress({
-    required BigInt handleId,
-    required int index,
-  });
-
-  Future<String> crateApiDescribeReducedTransaction({
-    required BigInt handleId,
-    required List<int> reducedTxBytes,
-    String? nodeUrl,
-  });
-
-  Future<String> crateApiDiscoverAddresses({
-    required BigInt handleId,
-    String? nodeUrl,
-    required int gapLimit,
-  });
-
-  Future<String> crateApiGenerateMnemonic({required int strength});
-
-  Future<String> crateApiGetBalance({required String address, String? nodeUrl});
-
-  Future<String> crateApiGetPendingTransactions({
-    required List<String> addresses,
-    String? nodeUrl,
-  });
-
-  Future<String> crateApiMempoolGetPublicSyncInputs({
-    required List<String> addresses,
-    String? nodeUrl,
-  });
-
-  Future<String> crateApiGetSyncInputs({
-    required List<String> addresses,
-    String? nodeUrl,
-  });
-
-  Future<String> crateApiGetTokenInfo({
-    required String tokenId,
-    String? explorerUrl,
-  });
-
-  Future<String> crateApiGetTransactionHistory({
-    required String address,
-    required List<String> walletAddresses,
-    String? nodeUrl,
-    required BigInt limit,
-    required BigInt offset,
-  });
-
-  Future<String> crateApiInspectTokenMetadata({
-    required String tokenId,
-    required String providerUrl,
-    required bool providerIsNode,
-  });
-
-  Future<String> crateApiMempoolListSpendableBoxes({
-    required BigInt handleId,
-    required List<String> addresses,
-    String? nodeUrl,
-    required bool confirmedOnly,
-  });
-
-  Future<String> crateApiListUnspentBoxes({
-    required BigInt handleId,
-    required List<String> addresses,
-    String? nodeUrl,
-  });
-
-  String crateApiStorageRentOutputRentEstimate({
-    required String address,
-    required PlatformInt64 valueNano,
-    required String tokensJson,
-    required int height,
-    required int storageFeeFactor,
-  });
-
-  Future<String> crateApiPreparationDetails({
-    required BigInt handleId,
-    required BigInt preparationId,
-  });
-
-  Future<String> crateApiPrepareBurn({
-    required BigInt handleId,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required String burnsJson,
-    String? nodeUrl,
-  });
-
-  Future<String> crateApiPrepareConsolidate({
-    required BigInt handleId,
-    required List<String> spendAddresses,
-    required List<String> selectedBoxIds,
-    required String changeAddress,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  });
-
-  Future<String> crateApiPrepareMint({
-    required BigInt handleId,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required String name,
-    required String description,
-    required int decimals,
-    required BigInt amount,
-    String? nftKind,
-    String? nftContentHashHex,
-    String? nftUrl,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  });
-
-  Future<String> crateApiPrepareRestructure({
-    required BigInt handleId,
-    required List<String> spendAddresses,
-    required List<String> selectedBoxIds,
-    required String outputsJson,
-    required String changeAddress,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  });
-
-  Future<String> crateApiPrepareSend({
-    required BigInt handleId,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required String recipientAddress,
-    required PlatformInt64 amountNanoErg,
-    String? tokenId,
-    BigInt? tokenAmount,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-    List<String>? inputBoxIds,
-    String? babelTokenId,
-  });
-
-  Future<String> crateApiPrepareSendMulti({
-    required BigInt handleId,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required String recipientsJson,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-    List<String>? inputBoxIds,
-    String? babelTokenId,
-  });
-
-  Future<String> crateApiPrepareSplitErg({
-    required BigInt handleId,
-    required List<String> spendAddresses,
-    required List<String> selectedBoxIds,
-    required int count,
-    required PlatformInt64 amountPerBoxNano,
-    required String changeAddress,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  });
-
-  Future<String> crateApiPrepareSplitToken({
-    required BigInt handleId,
-    required List<String> spendAddresses,
-    required List<String> selectedBoxIds,
-    required String tokenId,
-    required int count,
-    required BigInt amountPerBox,
-    required PlatformInt64 ergPerBoxNano,
-    required String changeAddress,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  });
-
-  Future<String> crateApiProbeNetwork();
-
-  Future<String> crateApiStorageRentRentParameters({String? nodeUrl});
-
-  Future<String> crateApiSendErg({
-    required BigInt handleId,
-    required BigInt preparationId,
-  });
-
-  Future<void> crateApiSetNetwork({
-    required List<String> nodeUrls,
-    String? explorerUrl,
-  });
-
-  void crateApiMempoolSetSpendUnconfirmed({required bool allow});
-
-  Future<String> crateApiSignPreparation({
-    required BigInt handleId,
-    required BigInt preparationId,
-  });
-
-  Future<String> crateApiSignReducedTransaction({
-    required BigInt handleId,
-    required List<int> reducedTxBytes,
-  });
-
-  bool crateApiMempoolSpendUnconfirmed();
-
-  Future<String> crateApiSubmitSignedTransaction({
-    required String txJson,
-    String? nodeUrl,
-  });
-
-  Future<String> crateApiUnwrapKeyWithPin({
-    required String pinWrapJson,
-    required String pin,
-  });
-
-  Future<bool> crateApiValidateErgoAddress({required String address});
-
-  Future<String> crateApiWalkSingletonLineage({
-    required String singletonTokenId,
-    required String startingBoxId,
-    String? nodeUrl,
-    int? maxHops,
-  });
-
-  Future<String> crateApiWalletCreate({
-    required String mnemonicPhrase,
-    required String passphrase,
-  });
-
-  Future<bool> crateApiWalletIsUnlocked({required BigInt handleId});
-
-  Future<void> crateApiWalletLock({required BigInt handleId});
-
-  Future<bool> crateApiWalletOwnsAddress({
-    required BigInt handleId,
-    required String address,
-  });
-
-  Future<BigInt> crateApiWalletRestore({
-    required String encryptedSeedJson,
-    String? wrapKey,
-  });
-
-  Future<String> crateApiWrapKeyWithPin({
-    required String wrapKeyHex,
-    required String pin,
-  });
-}
-
-class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
-  RustLibApiImpl({
-    required super.handler,
-    required super.wire,
-    required super.generalizedFrbRustBinding,
-    required super.portManager,
-  });
-
-  @override
-  Future<String> crateApiStorageRentBoxRentReport({
-    required String boxesJson,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(boxesJson, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 1,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+                /// Main entrypoint of the Rust API
+                class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
+                  @internal
+                  static final instance = RustLib._();
+
+                  RustLib._();
+
+                  /// Initialize flutter_rust_bridge
+                  static Future<void> init({
+                    RustLibApi? api,
+                    BaseHandler? handler,
+                    ExternalLibrary? externalLibrary,
+                    bool forceSameCodegenVersion = true,
+                  }) async {
+                    await instance.initImpl(
+                      api: api,
+                      handler: handler,
+                      externalLibrary: externalLibrary,
+                      forceSameCodegenVersion: forceSameCodegenVersion,
+                    );
+                  }
+
+                  /// Initialize flutter_rust_bridge in mock mode.
+                  /// No libraries for FFI are loaded.
+                  static void initMock({
+                    required RustLibApi api,
+                  }) {
+                    instance.initMockImpl(
+                      api: api,
+                    );
+                  }
+
+                  /// Dispose flutter_rust_bridge
+                  ///
+                  /// The call to this function is optional, since flutter_rust_bridge (and everything else)
+                  /// is automatically disposed when the app stops.
+                  static void dispose() => instance.disposeImpl();
+
+                  @override
+                  ApiImplConstructor<RustLibApiImpl, RustLibWire> get apiImplConstructor => RustLibApiImpl.new;
+
+                  @override
+                  WireConstructor<RustLibWire> get wireConstructor => RustLibWire.fromExternalLibrary;
+
+                  @override
+                  Future<void> executeRustInitializers() async {
+                    
+                    
+                  }
+
+                  @override
+                  ExternalLibraryLoaderConfig get defaultExternalLibraryLoaderConfig => kDefaultExternalLibraryLoaderConfig;
+
+                  @override
+                  String get codegenVersion => '2.13.0';
+
+                  @override
+                  int get rustContentHash => -467660717;
+
+                  static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
+                    stem: 'wallet_ffi',
+                    ioDirectory: '../rust/crates/wallet-ffi/target/release/',
+                    webPrefix: 'pkg/',
+                    wasmBindgenName: 'wasm_bindgen',
+                  );
+                }
+                
+
+                abstract class RustLibApi extends BaseApi {
+                  Future<String> crateApiStorageRentBoxRentReport({required String boxesJson , String? nodeUrl });
+
+Future<List<BtcAddressView>> crateApiBtcBtcAddresses({required BigInt handleId });
+
+void crateApiBtcBtcCancel({required BigInt preparedId });
+
+String crateApiBtcBtcDefaultServer({required String network });
+
+Future<BtcDescriptors> crateApiBtcBtcDescriptors({required BigInt handleId });
+
+Future<BtcFeeRates> crateApiBtcBtcFeeRates({required BigInt handleId });
+
+bool crateApiBtcBtcIsAddress({required String network , required String address });
+
+List<String> crateApiBtcBtcNetworks();
+
+Future<BtcWalletView> crateApiBtcBtcOpen({required BigInt handleId , required String network , required String server });
+
+BtcPaymentRequest? crateApiBtcBtcParsePaymentRequest({required String network , required String text });
+
+String crateApiBtcBtcPaymentUri({required String address , required BigInt amountSat });
+
+Future<BtcPreparedView> crateApiBtcBtcPrepareBump({required BigInt handleId , required String txid , required double feeRate });
+
+Future<BtcPreparedView> crateApiBtcBtcPrepareSend({required BigInt handleId , required String to , required BigInt amountSat , required bool sendAll , required double feeRate });
+
+Future<String> crateApiBtcBtcSend({required BigInt handleId , required BigInt preparedId });
+
+Future<BtcWalletView> crateApiBtcBtcSync({required BigInt handleId });
+
+Future<List<BtcTxView>> crateApiBtcBtcTransactions({required BigInt handleId });
+
+Future<BtcTxDetailView> crateApiBtcBtcTxDetail({required BigInt handleId , required String txid });
+
+Future<List<BtcUtxoView>> crateApiBtcBtcUtxos({required BigInt handleId });
+
+Future<BtcWatchView> crateApiBtcBtcWatch({required BtcDescriptors descriptors , required String server });
+
+void crateApiCancelTokenMetadata();
+
+Future<KnownNodeView> crateApiCelautHomeCelautAddNode({required NodeAddress node });
+
+BalancerWeightsView crateApiCelautHomeCelautBalancerDefaultWeights();
+
+BalancerWeightsView crateApiCelautHomeCelautBalancerWeights();
+
+Future<void> crateApiCelautBtcDepositCelautBtcDepositCancel({required String depositId , required BigInt preparedId });
+
+Future<void> crateApiCelautBtcDepositCelautBtcDepositForget({required String depositId });
+
+Future<BtcDepositNodeView> crateApiCelautBtcDepositCelautBtcDepositNode({required NodeAddress node , required String network });
+
+Future<BtcDepositDoneView> crateApiCelautBtcDepositCelautBtcDepositNotify({required String depositId });
+
+Future<BtcDepositPreparedView> crateApiCelautBtcDepositCelautBtcDepositPrepare({required BigInt handleId , required NodeAddress node , required BigInt sat , required double feeRate });
+
+Future<String> crateApiCelautBtcDepositCelautBtcDepositSend({required BigInt handleId , required String depositId , required BigInt preparedId });
+
+Future<BtcDepositStatusView> crateApiCelautBtcDepositCelautBtcDepositStatus({required String depositId });
+
+List<BtcDepositSentView> crateApiCelautBtcDepositCelautBtcSentDeposits();
+
+void crateApiCelautPackageCelautCancelTransfer();
+
+Future<CheckReportView> crateApiCelautDescendantsCelautCheckDescendant({required String instanceId , required String instanceRef , int? remainingHops , required String maxMu , required int utcOffsetS });
+
+LinkView crateApiCelautPackageCelautCheckLink({required String url });
+
+Future<List<NodeHealthView>> crateApiCelautHealthCelautCheckNodes({required bool force });
+
+String? crateApiCelautHomeCelautClientId({required String peerId });
+
+Future<ComputeOverviewView> crateApiCelautHomeCelautComputeOverview();
+
+Future<InviteConnectView> crateApiCelautInviteCelautConnectInvite({required List<int> invite });
+
+CatalogTypeIds crateApiCelautCatalogCelautDefaultCatalogTypeIds();
+
+Future<void> crateApiCelautDepositCelautDepositCancel({required String depositId });
+
+Future<DepositNodeView> crateApiCelautDepositCelautDepositNode({required NodeAddress node });
+
+Future<DepositDoneView> crateApiCelautDepositCelautDepositNotify({required String depositId , required String txId });
+
+Future<DepositPreparedView> crateApiCelautDepositCelautDepositPrepare({required BigInt handleId , required NodeAddress node , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required BigInt amountNanoErg , String? nodeUrl });
+
+Future<String> crateApiCelautDepositCelautDepositSending({required String depositId });
+
+int crateApiCelautDescendantsCelautDescendantDefaultHops();
+
+ReceiptsView crateApiCelautDescendantsCelautDescendantReceipts({required String instanceId , required String instanceRef });
+
+Future<DescendantSlotsView> crateApiCelautDescendantsCelautDescendantSlots({required String instanceId , required String instanceRef });
+
+DescendantsView crateApiCelautDescendantsCelautDescendants({required String instanceId });
+
+Future<void> crateApiCelautPackageCelautDiscardLink({required String dir });
+
+void crateApiCelautEnvCelautEnvDelete({required String name });
+
+String? crateApiCelautEnvCelautEnvGet({required String name });
+
+List<EnvNameView> crateApiCelautEnvCelautEnvNames();
+
+void crateApiCelautEnvCelautEnvSet({required String name , required String value , required bool sensitive });
+
+void crateApiCelautEnvCelautEnvSetSensitive({required String name , required bool sensitive });
+
+String crateApiCelautReceiptsCelautExportReceipts({required String instanceId });
+
+Future<PackageView> crateApiCelautPackageCelautFetchService({required NodeAddress source , required String serviceIdHex , required String dir });
+
+void crateApiCelautServiceCelautForgetInstance({required String instanceId });
+
+Future<HibernationView> crateApiCelautServiceCelautHibernateInstance({required String instanceId });
+
+Future<LibraryPackageView> crateApiCelautPackageCelautImportLink({required String url , required String dir , required bool allowHttp , required BigInt maxBytes });
+
+Future<LibraryPackageView> crateApiCelautPackageCelautImportPackage({required String path , required String name , required String dir });
+
+Future<LibraryPackageView> crateApiCelautPackageCelautImportPackageFd({required int fd , BigInt? size , required String name , required String dir });
+
+Future<PackageView> crateApiCelautPackageCelautInspectPackage({required String path });
+
+Future<String> crateApiCelautServiceCelautInstanceCredit({required String instanceId });
+
+InstancePlanView crateApiCelautServiceCelautInstancePlan({required String instanceId });
+
+ReceiptsView crateApiCelautReceiptsCelautInstanceReceipts({required String instanceId });
+
+Future<InstanceStatusView> crateApiCelautServiceCelautInstanceStatus({required String instanceId });
+
+List<InstanceListView> crateApiCelautServiceCelautInstances();
+
+List<KnownNodeView> crateApiCelautHomeCelautKnownNodes();
+
+Future<List<LiveBalanceView>> crateApiCelautSpendingCelautLiveInstanceBalances({required String peerId });
+
+Future<String> crateApiCelautSpendingCelautMoveFee({required String instanceId });
+
+Future<TopUpView> crateApiCelautSpendingCelautMoveInstanceMu({required String instanceId , required String amountMu , required bool takeBack });
+
+void crateApiCelautServiceCelautNameInstance({required String instanceId , required String name });
+
+NetworkProxyView crateApiCelautNetworkCelautNetworkProxy();
+
+NetworkStatusView crateApiCelautNetworkCelautNetworkStatus();
+
+Future<NewClientView> crateApiCelautServiceCelautNewClient({required NodeAddress node });
+
+String crateApiCelautDbCelautNewDatabaseKey();
+
+Future<String> crateApiCelautSpendingCelautNodeCredit({required NodeAddress node });
+
+Uint8List crateApiCelautInviteCelautNodeInvite({required String peerId });
+
+Future<PlatformInt64> crateApiCelautServiceCelautNodeOpensAt({required NodeAddress node });
+
+NodeSpendingView crateApiCelautSpendingCelautNodeSpending({required String peerId , required SpendingPeriod period , required int utcOffsetS , List<LiveBalanceView>? live });
+
+List<NodeHealthView> crateApiCelautHealthCelautNodesHealth();
+
+Future<List<ObjectiveServiceView>> crateApiCelautCatalogCelautObjectiveServices({required CatalogTypeIds types , required String objectiveBoxId });
+
+Future<List<ObjectiveView>> crateApiCelautCatalogCelautObjectives({required CatalogTypeIds types });
+
+Future<CelautDatabaseView> crateApiCelautDbCelautOpenDatabase({required String path , required String keyHex });
+
+Future<int> crateApiCelautDescendantsCelautOpenDescendantTunnel({required String instanceId , required String instanceRef , required int slot , int? remainingHops , required String maxMu });
+
+Future<int> crateApiCelautServiceCelautOpenTunnel({required String instanceId , required int slot });
+
+List<LibraryPackageView> crateApiCelautPackageCelautPackages();
+
+Future<PackagesStorageView> crateApiCelautPackageCelautPackagesStorage({required String dir });
+
+bool crateApiCelautPackageCelautPackagesWithoutFilesystem();
+
+Future<PeerInfoView> crateApiCelautCelautPeerInfo({required String host , required int port , String? expectedPeerId , String? storePath });
+
+PendingLinkView? crateApiCelautPackageCelautPendingLink({required String dir });
+
+Future<ReadQuoteView> crateApiCelautDescendantsCelautQuoteDescendantRead({required String instanceId , required String instanceRef , int? remainingHops });
+
+Future<TunnelQuoteView> crateApiCelautDescendantsCelautQuoteDescendantTunnel({required String instanceId , required String instanceRef , int? remainingHops });
+
+Future<SpendingQuoteView> crateApiCelautSpendingCelautQuoteInstanceStatement({required String instanceId });
+
+Future<SpendingQuoteView> crateApiCelautSpendingCelautQuoteNodeStatement({required NodeAddress node });
+
+Future<QuotesView> crateApiCelautServiceCelautQuoteService({required List<NodeAddress> nodes , required String serviceIdHex , String? initialMu });
+
+Future<void> crateApiCelautSpendingCelautReadInstanceStatement({required String instanceId , required String maxMu , required int utcOffsetS });
+
+InviteReadView crateApiCelautInviteCelautReadInvite({required List<int> invite });
+
+Future<void> crateApiCelautSpendingCelautReadNodeStatement({required NodeAddress node , required String maxMu , required int utcOffsetS });
+
+void crateApiCelautHomeCelautRemoveNode({required String peerId });
+
+Future<void> crateApiCelautPackageCelautRemovePackage({required String serviceIdHex });
+
+void crateApiCelautServiceCelautRenameInstance({required String instanceId , required String alias });
+
+Future<QuoteView> crateApiCelautPackageCelautSendService({required NodeAddress node , required String serviceIdHex , String? initialMu , required String path });
+
+List<DepositSentView> crateApiCelautDepositCelautSentDeposits();
+
+Future<ServiceInfoView> crateApiCelautServiceInfoCelautServiceInfo({required String serviceIdHex , NodeAddress? node });
+
+void crateApiCelautHomeCelautSetBalancerWeights({required double price , required double reputation , required double onchain , required double donation , required double priority });
+
+Future<void> crateApiCelautDepositCelautSetDepositLimit({required String peerId , required BigInt limitNanoErg });
+
+void crateApiCelautServiceCelautSetInstancePricing({required String instanceId , required String maintenanceMu , required int maintenanceSeconds , required double volatility , required int volatilityPeriodSeconds , required PlatformInt64 closesAt , required OnCloseView onClose });
+
+void crateApiCelautServiceCelautSetInstanceTitle({required String instanceId , required String title });
+
+void crateApiCelautServiceCelautSetKeepAlive({required String instanceId , required bool enabled , String? budgetMu });
+
+Future<void> crateApiCelautNetworkCelautSetNetwork({required NetworkChoice choice , String? socksAddress , required String dataDir });
+
+void crateApiCelautHomeCelautSetNodePriority({required String peerId , required int priority });
+
+void crateApiCelautHomeCelautSetNodeTrusted({required String peerId , required bool trusted });
+
+void crateApiCelautPackageCelautSetPackagesWithoutFilesystem({required bool enabled });
+
+List<NodeSpendingView> crateApiCelautSpendingCelautSpendingOverview();
+
+Future<InstanceView> crateApiCelautServiceCelautStartService({required NodeAddress node , required String serviceIdHex , String? initialMu , required List<EnvChoice> environment });
+
+Future<StopView> crateApiCelautServiceCelautStopService({required String instanceId });
+
+Future<SupportSendView> crateApiCelautSupportCelautSupportSend({required NodeAddress node , required String body });
+
+Future<SupportThreadView> crateApiCelautSupportCelautSupportThread({required NodeAddress node , required BigInt afterSequence });
+
+Future<TopUpView> crateApiCelautServiceCelautTopUpInstance({required String instanceId , required String amountMu });
+
+TransferView crateApiCelautPackageCelautTransferProgress();
+
+Future<HibernationView> crateApiCelautServiceCelautWakeInstance({required String instanceId });
+
+Future<String> crateApiCreateEncryptedSeed({required String mnemonicPhrase , required String passphrase });
+
+Future<String> crateApiDbComputeSummary({required String dbJson });
+
+Future<String> crateApiDeriveAddress({required BigInt handleId , required int index });
+
+Future<String> crateApiDescribeReducedTransaction({required BigInt handleId , required List<int> reducedTxBytes , String? nodeUrl });
+
+Future<String> crateApiDiscoverAddresses({required BigInt handleId , String? nodeUrl , required int gapLimit });
+
+Future<String> crateApiGenerateMnemonic({required int strength });
+
+Future<String> crateApiGetBalance({required String address , String? nodeUrl });
+
+Future<String> crateApiGetPendingTransactions({required List<String> addresses , String? nodeUrl });
+
+Future<String> crateApiMempoolGetPublicSyncInputs({required List<String> addresses , String? nodeUrl });
+
+Future<String> crateApiGetSyncInputs({required List<String> addresses , String? nodeUrl });
+
+Future<String> crateApiGetTokenInfo({required String tokenId , String? explorerUrl });
+
+Future<String> crateApiGetTransactionHistory({required String address , required List<String> walletAddresses , String? nodeUrl , required BigInt limit , required BigInt offset });
+
+Future<String> crateApiInspectTokenMetadata({required String tokenId , required String providerUrl , required bool providerIsNode });
+
+Future<String> crateApiMempoolListSpendableBoxes({required BigInt handleId , required List<String> addresses , String? nodeUrl , required bool confirmedOnly });
+
+Future<String> crateApiListUnspentBoxes({required BigInt handleId , required List<String> addresses , String? nodeUrl });
+
+String crateApiStorageRentOutputRentEstimate({required String address , required PlatformInt64 valueNano , required String tokensJson , required int height , required int storageFeeFactor });
+
+Future<String> crateApiPreparationDetails({required BigInt handleId , required BigInt preparationId });
+
+Future<String> crateApiPrepareBurn({required BigInt handleId , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required String burnsJson , String? nodeUrl });
+
+Future<String> crateApiPrepareConsolidate({required BigInt handleId , required List<String> spendAddresses , required List<String> selectedBoxIds , required String changeAddress , String? nodeUrl , PlatformInt64? feeNano });
+
+Future<String> crateApiPrepareMint({required BigInt handleId , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required String name , required String description , required int decimals , required BigInt amount , String? nftKind , String? nftContentHashHex , String? nftUrl , String? nodeUrl , PlatformInt64? feeNano });
+
+Future<String> crateApiPrepareRestructure({required BigInt handleId , required List<String> spendAddresses , required List<String> selectedBoxIds , required String outputsJson , required String changeAddress , String? nodeUrl , PlatformInt64? feeNano });
+
+Future<String> crateApiPrepareSend({required BigInt handleId , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required String recipientAddress , required PlatformInt64 amountNanoErg , String? tokenId , BigInt? tokenAmount , String? nodeUrl , PlatformInt64? feeNano , List<String>? inputBoxIds , String? babelTokenId });
+
+Future<String> crateApiPrepareSendMulti({required BigInt handleId , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required String recipientsJson , String? nodeUrl , PlatformInt64? feeNano , List<String>? inputBoxIds , String? babelTokenId });
+
+Future<String> crateApiPrepareSplitErg({required BigInt handleId , required List<String> spendAddresses , required List<String> selectedBoxIds , required int count , required PlatformInt64 amountPerBoxNano , required String changeAddress , String? nodeUrl , PlatformInt64? feeNano });
+
+Future<String> crateApiPrepareSplitToken({required BigInt handleId , required List<String> spendAddresses , required List<String> selectedBoxIds , required String tokenId , required int count , required BigInt amountPerBox , required PlatformInt64 ergPerBoxNano , required String changeAddress , String? nodeUrl , PlatformInt64? feeNano });
+
+Future<String> crateApiProbeNetwork();
+
+Future<String> crateApiStorageRentRentParameters({String? nodeUrl });
+
+Future<String> crateApiSendErg({required BigInt handleId , required BigInt preparationId });
+
+Future<void> crateApiSetNetwork({required List<String> nodeUrls , String? explorerUrl });
+
+void crateApiMempoolSetSpendUnconfirmed({required bool allow });
+
+Future<String> crateApiSignPreparation({required BigInt handleId , required BigInt preparationId });
+
+Future<String> crateApiSignReducedTransaction({required BigInt handleId , required List<int> reducedTxBytes });
+
+bool crateApiMempoolSpendUnconfirmed();
+
+Future<String> crateApiSubmitSignedTransaction({required String txJson , String? nodeUrl });
+
+Future<String> crateApiUnwrapKeyWithPin({required String pinWrapJson , required String pin });
+
+Future<bool> crateApiValidateErgoAddress({required String address });
+
+Future<String> crateApiWalkSingletonLineage({required String singletonTokenId , required String startingBoxId , String? nodeUrl , int? maxHops });
+
+Future<String> crateApiWalletCreate({required String mnemonicPhrase , required String passphrase });
+
+Future<bool> crateApiWalletIsUnlocked({required BigInt handleId });
+
+Future<void> crateApiWalletLock({required BigInt handleId });
+
+Future<bool> crateApiWalletOwnsAddress({required BigInt handleId , required String address });
+
+Future<BigInt> crateApiWalletRestore({required String encryptedSeedJson , String? wrapKey });
+
+Future<String> crateApiWrapKeyWithPin({required String wrapKeyHex , required String pin });
+
+
+                }
+                
+
+                class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
+                  RustLibApiImpl({
+                    required super.handler,
+                    required super.wire,
+                    required super.generalizedFrbRustBinding,
+                    required super.portManager,
+                  });
+
+                  @override Future<String> crateApiStorageRentBoxRentReport({required String boxesJson , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(boxesJson, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiStorageRentBoxRentReportConstMeta,
-        argValues: [boxesJson, nodeUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiStorageRentBoxRentReportConstMeta,
+            argValues: [boxesJson, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiStorageRentBoxRentReportConstMeta =>
-      const TaskConstMeta(
-        debugName: "box_rent_report",
-        argNames: ["boxesJson", "nodeUrl"],
-      );
 
-  @override
-  Future<List<BtcAddressView>> crateApiBtcBtcAddresses({
-    required BigInt handleId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 2,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiStorageRentBoxRentReportConstMeta => const TaskConstMeta(
+            debugName: "box_rent_report",
+            argNames: ["boxesJson", "nodeUrl"],
+        );
+        
+
+@override Future<List<BtcAddressView>> crateApiBtcBtcAddresses({required BigInt handleId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_btc_address_view,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcAddressesConstMeta,
-        argValues: [handleId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcAddressesConstMeta,
+            argValues: [handleId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcAddressesConstMeta =>
-      const TaskConstMeta(debugName: "btc_addresses", argNames: ["handleId"]);
 
-  @override
-  void crateApiBtcBtcCancel({required BigInt preparedId}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(preparedId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcAddressesConstMeta => const TaskConstMeta(
+            debugName: "btc_addresses",
+            argNames: ["handleId"],
+        );
+        
+
+@override void crateApiBtcBtcCancel({required BigInt preparedId })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(preparedId, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiBtcBtcCancelConstMeta,
-        argValues: [preparedId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcCancelConstMeta,
+            argValues: [preparedId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcCancelConstMeta =>
-      const TaskConstMeta(debugName: "btc_cancel", argNames: ["preparedId"]);
 
-  @override
-  String crateApiBtcBtcDefaultServer({required String network}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(network, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcCancelConstMeta => const TaskConstMeta(
+            debugName: "btc_cancel",
+            argNames: ["preparedId"],
+        );
+        
+
+@override String crateApiBtcBtcDefaultServer({required String network })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(network, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiBtcBtcDefaultServerConstMeta,
-        argValues: [network],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcDefaultServerConstMeta,
+            argValues: [network],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcDefaultServerConstMeta =>
-      const TaskConstMeta(
-        debugName: "btc_default_server",
-        argNames: ["network"],
-      );
 
-  @override
-  Future<BtcDescriptors> crateApiBtcBtcDescriptors({required BigInt handleId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 5,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcDefaultServerConstMeta => const TaskConstMeta(
+            debugName: "btc_default_server",
+            argNames: ["network"],
+        );
+        
+
+@override Future<BtcDescriptors> crateApiBtcBtcDescriptors({required BigInt handleId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_descriptors,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcDescriptorsConstMeta,
-        argValues: [handleId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcDescriptorsConstMeta,
+            argValues: [handleId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcDescriptorsConstMeta =>
-      const TaskConstMeta(debugName: "btc_descriptors", argNames: ["handleId"]);
 
-  @override
-  Future<BtcFeeRates> crateApiBtcBtcFeeRates({required BigInt handleId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 6,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcDescriptorsConstMeta => const TaskConstMeta(
+            debugName: "btc_descriptors",
+            argNames: ["handleId"],
+        );
+        
+
+@override Future<BtcFeeRates> crateApiBtcBtcFeeRates({required BigInt handleId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_fee_rates,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcFeeRatesConstMeta,
-        argValues: [handleId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcFeeRatesConstMeta,
+            argValues: [handleId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcFeeRatesConstMeta =>
-      const TaskConstMeta(debugName: "btc_fee_rates", argNames: ["handleId"]);
 
-  @override
-  bool crateApiBtcBtcIsAddress({
-    required String network,
-    required String address,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(network, serializer);
-          sse_encode_String(address, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcFeeRatesConstMeta => const TaskConstMeta(
+            debugName: "btc_fee_rates",
+            argNames: ["handleId"],
+        );
+        
+
+@override bool crateApiBtcBtcIsAddress({required String network , required String address })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(network, serializer);
+sse_encode_String(address, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_bool,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiBtcBtcIsAddressConstMeta,
-        argValues: [network, address],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcIsAddressConstMeta,
+            argValues: [network, address],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcIsAddressConstMeta => const TaskConstMeta(
-    debugName: "btc_is_address",
-    argNames: ["network", "address"],
-  );
 
-  @override
-  List<String> crateApiBtcBtcNetworks() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcIsAddressConstMeta => const TaskConstMeta(
+            debugName: "btc_is_address",
+            argNames: ["network", "address"],
+        );
+        
+
+@override List<String> crateApiBtcBtcNetworks()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_String,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiBtcBtcNetworksConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcNetworksConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcNetworksConstMeta =>
-      const TaskConstMeta(debugName: "btc_networks", argNames: []);
 
-  @override
-  Future<BtcWalletView> crateApiBtcBtcOpen({
-    required BigInt handleId,
-    required String network,
-    required String server,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(network, serializer);
-          sse_encode_String(server, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 9,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcNetworksConstMeta => const TaskConstMeta(
+            debugName: "btc_networks",
+            argNames: [],
+        );
+        
+
+@override Future<BtcWalletView> crateApiBtcBtcOpen({required BigInt handleId , required String network , required String server })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(network, serializer);
+sse_encode_String(server, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_wallet_view,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcOpenConstMeta,
-        argValues: [handleId, network, server],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcOpenConstMeta,
+            argValues: [handleId, network, server],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcOpenConstMeta => const TaskConstMeta(
-    debugName: "btc_open",
-    argNames: ["handleId", "network", "server"],
-  );
 
-  @override
-  BtcPaymentRequest? crateApiBtcBtcParsePaymentRequest({
-    required String network,
-    required String text,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(network, serializer);
-          sse_encode_String(text, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcOpenConstMeta => const TaskConstMeta(
+            debugName: "btc_open",
+            argNames: ["handleId", "network", "server"],
+        );
+        
+
+@override BtcPaymentRequest? crateApiBtcBtcParsePaymentRequest({required String network , required String text })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(network, serializer);
+sse_encode_String(text, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_btc_payment_request,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiBtcBtcParsePaymentRequestConstMeta,
-        argValues: [network, text],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcParsePaymentRequestConstMeta,
+            argValues: [network, text],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcParsePaymentRequestConstMeta =>
-      const TaskConstMeta(
-        debugName: "btc_parse_payment_request",
-        argNames: ["network", "text"],
-      );
 
-  @override
-  String crateApiBtcBtcPaymentUri({
-    required String address,
-    required BigInt amountSat,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(address, serializer);
-          sse_encode_u_64(amountSat, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcParsePaymentRequestConstMeta => const TaskConstMeta(
+            debugName: "btc_parse_payment_request",
+            argNames: ["network", "text"],
+        );
+        
+
+@override String crateApiBtcBtcPaymentUri({required String address , required BigInt amountSat })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(address, serializer);
+sse_encode_u_64(amountSat, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiBtcBtcPaymentUriConstMeta,
-        argValues: [address, amountSat],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcPaymentUriConstMeta,
+            argValues: [address, amountSat],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcPaymentUriConstMeta => const TaskConstMeta(
-    debugName: "btc_payment_uri",
-    argNames: ["address", "amountSat"],
-  );
 
-  @override
-  Future<BtcPreparedView> crateApiBtcBtcPrepareBump({
-    required BigInt handleId,
-    required String txid,
-    required double feeRate,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(txid, serializer);
-          sse_encode_f_64(feeRate, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 12,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcPaymentUriConstMeta => const TaskConstMeta(
+            debugName: "btc_payment_uri",
+            argNames: ["address", "amountSat"],
+        );
+        
+
+@override Future<BtcPreparedView> crateApiBtcBtcPrepareBump({required BigInt handleId , required String txid , required double feeRate })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(txid, serializer);
+sse_encode_f_64(feeRate, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_prepared_view,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcPrepareBumpConstMeta,
-        argValues: [handleId, txid, feeRate],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcPrepareBumpConstMeta,
+            argValues: [handleId, txid, feeRate],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcPrepareBumpConstMeta => const TaskConstMeta(
-    debugName: "btc_prepare_bump",
-    argNames: ["handleId", "txid", "feeRate"],
-  );
 
-  @override
-  Future<BtcPreparedView> crateApiBtcBtcPrepareSend({
-    required BigInt handleId,
-    required String to,
-    required BigInt amountSat,
-    required bool sendAll,
-    required double feeRate,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(to, serializer);
-          sse_encode_u_64(amountSat, serializer);
-          sse_encode_bool(sendAll, serializer);
-          sse_encode_f_64(feeRate, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 13,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcPrepareBumpConstMeta => const TaskConstMeta(
+            debugName: "btc_prepare_bump",
+            argNames: ["handleId", "txid", "feeRate"],
+        );
+        
+
+@override Future<BtcPreparedView> crateApiBtcBtcPrepareSend({required BigInt handleId , required String to , required BigInt amountSat , required bool sendAll , required double feeRate })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(to, serializer);
+sse_encode_u_64(amountSat, serializer);
+sse_encode_bool(sendAll, serializer);
+sse_encode_f_64(feeRate, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_prepared_view,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcPrepareSendConstMeta,
-        argValues: [handleId, to, amountSat, sendAll, feeRate],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcPrepareSendConstMeta,
+            argValues: [handleId, to, amountSat, sendAll, feeRate],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcPrepareSendConstMeta => const TaskConstMeta(
-    debugName: "btc_prepare_send",
-    argNames: ["handleId", "to", "amountSat", "sendAll", "feeRate"],
-  );
 
-  @override
-  Future<String> crateApiBtcBtcSend({
-    required BigInt handleId,
-    required BigInt preparedId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_u_64(preparedId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 14,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcPrepareSendConstMeta => const TaskConstMeta(
+            debugName: "btc_prepare_send",
+            argNames: ["handleId", "to", "amountSat", "sendAll", "feeRate"],
+        );
+        
+
+@override Future<String> crateApiBtcBtcSend({required BigInt handleId , required BigInt preparedId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_u_64(preparedId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcSendConstMeta,
-        argValues: [handleId, preparedId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcSendConstMeta,
+            argValues: [handleId, preparedId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcSendConstMeta => const TaskConstMeta(
-    debugName: "btc_send",
-    argNames: ["handleId", "preparedId"],
-  );
 
-  @override
-  Future<BtcWalletView> crateApiBtcBtcSync({required BigInt handleId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 15,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcSendConstMeta => const TaskConstMeta(
+            debugName: "btc_send",
+            argNames: ["handleId", "preparedId"],
+        );
+        
+
+@override Future<BtcWalletView> crateApiBtcBtcSync({required BigInt handleId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_wallet_view,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcSyncConstMeta,
-        argValues: [handleId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcSyncConstMeta,
+            argValues: [handleId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcSyncConstMeta =>
-      const TaskConstMeta(debugName: "btc_sync", argNames: ["handleId"]);
 
-  @override
-  Future<List<BtcTxView>> crateApiBtcBtcTransactions({
-    required BigInt handleId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 16,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcSyncConstMeta => const TaskConstMeta(
+            debugName: "btc_sync",
+            argNames: ["handleId"],
+        );
+        
+
+@override Future<List<BtcTxView>> crateApiBtcBtcTransactions({required BigInt handleId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_btc_tx_view,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcTransactionsConstMeta,
-        argValues: [handleId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcTransactionsConstMeta,
+            argValues: [handleId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcTransactionsConstMeta => const TaskConstMeta(
-    debugName: "btc_transactions",
-    argNames: ["handleId"],
-  );
 
-  @override
-  Future<BtcTxDetailView> crateApiBtcBtcTxDetail({
-    required BigInt handleId,
-    required String txid,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(txid, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 17,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcTransactionsConstMeta => const TaskConstMeta(
+            debugName: "btc_transactions",
+            argNames: ["handleId"],
+        );
+        
+
+@override Future<BtcTxDetailView> crateApiBtcBtcTxDetail({required BigInt handleId , required String txid })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(txid, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_tx_detail_view,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcTxDetailConstMeta,
-        argValues: [handleId, txid],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcTxDetailConstMeta,
+            argValues: [handleId, txid],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcTxDetailConstMeta => const TaskConstMeta(
-    debugName: "btc_tx_detail",
-    argNames: ["handleId", "txid"],
-  );
 
-  @override
-  Future<List<BtcUtxoView>> crateApiBtcBtcUtxos({required BigInt handleId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 18,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcTxDetailConstMeta => const TaskConstMeta(
+            debugName: "btc_tx_detail",
+            argNames: ["handleId", "txid"],
+        );
+        
+
+@override Future<List<BtcUtxoView>> crateApiBtcBtcUtxos({required BigInt handleId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_btc_utxo_view,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcUtxosConstMeta,
-        argValues: [handleId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcUtxosConstMeta,
+            argValues: [handleId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcUtxosConstMeta =>
-      const TaskConstMeta(debugName: "btc_utxos", argNames: ["handleId"]);
 
-  @override
-  Future<BtcWatchView> crateApiBtcBtcWatch({
-    required BtcDescriptors descriptors,
-    required String server,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_btc_descriptors(descriptors, serializer);
-          sse_encode_String(server, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 19,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcUtxosConstMeta => const TaskConstMeta(
+            debugName: "btc_utxos",
+            argNames: ["handleId"],
+        );
+        
+
+@override Future<BtcWatchView> crateApiBtcBtcWatch({required BtcDescriptors descriptors , required String server })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_btc_descriptors(descriptors, serializer);
+sse_encode_String(server, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_watch_view,
           decodeErrorData: sse_decode_btc_error,
-        ),
-        constMeta: kCrateApiBtcBtcWatchConstMeta,
-        argValues: [descriptors, server],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiBtcBtcWatchConstMeta,
+            argValues: [descriptors, server],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiBtcBtcWatchConstMeta => const TaskConstMeta(
-    debugName: "btc_watch",
-    argNames: ["descriptors", "server"],
-  );
 
-  @override
-  void crateApiCancelTokenMetadata() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiBtcBtcWatchConstMeta => const TaskConstMeta(
+            debugName: "btc_watch",
+            argNames: ["descriptors", "server"],
+        );
+        
+
+@override void crateApiCancelTokenMetadata()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCancelTokenMetadataConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCancelTokenMetadataConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCancelTokenMetadataConstMeta =>
-      const TaskConstMeta(debugName: "cancel_token_metadata", argNames: []);
 
-  @override
-  Future<KnownNodeView> crateApiCelautHomeCelautAddNode({
-    required NodeAddress node,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 21,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCancelTokenMetadataConstMeta => const TaskConstMeta(
+            debugName: "cancel_token_metadata",
+            argNames: [],
+        );
+        
+
+@override Future<KnownNodeView> crateApiCelautHomeCelautAddNode({required NodeAddress node })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_known_node_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautHomeCelautAddNodeConstMeta,
-        argValues: [node],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautAddNodeConstMeta,
+            argValues: [node],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautAddNodeConstMeta =>
-      const TaskConstMeta(debugName: "celaut_add_node", argNames: ["node"]);
 
-  @override
-  BalancerWeightsView crateApiCelautHomeCelautBalancerDefaultWeights() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautAddNodeConstMeta => const TaskConstMeta(
+            debugName: "celaut_add_node",
+            argNames: ["node"],
+        );
+        
+
+@override BalancerWeightsView crateApiCelautHomeCelautBalancerDefaultWeights()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_balancer_weights_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautHomeCelautBalancerDefaultWeightsConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautBalancerDefaultWeightsConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautBalancerDefaultWeightsConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_balancer_default_weights",
-        argNames: [],
-      );
 
-  @override
-  BalancerWeightsView crateApiCelautHomeCelautBalancerWeights() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautBalancerDefaultWeightsConstMeta => const TaskConstMeta(
+            debugName: "celaut_balancer_default_weights",
+            argNames: [],
+        );
+        
+
+@override BalancerWeightsView crateApiCelautHomeCelautBalancerWeights()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_balancer_weights_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautHomeCelautBalancerWeightsConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautBalancerWeightsConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautBalancerWeightsConstMeta =>
-      const TaskConstMeta(debugName: "celaut_balancer_weights", argNames: []);
 
-  @override
-  Future<void> crateApiCelautBtcDepositCelautBtcDepositCancel({
-    required String depositId,
-    required BigInt preparedId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(depositId, serializer);
-          sse_encode_u_64(preparedId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 24,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautBalancerWeightsConstMeta => const TaskConstMeta(
+            debugName: "celaut_balancer_weights",
+            argNames: [],
+        );
+        
+
+@override Future<void> crateApiCelautBtcDepositCelautBtcDepositCancel({required String depositId , required BigInt preparedId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(depositId, serializer);
+sse_encode_u_64(preparedId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautBtcDepositCelautBtcDepositCancelConstMeta,
-        argValues: [depositId, preparedId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautBtcDepositCelautBtcDepositCancelConstMeta,
+            argValues: [depositId, preparedId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositCancelConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_btc_deposit_cancel",
-        argNames: ["depositId", "preparedId"],
-      );
 
-  @override
-  Future<void> crateApiCelautBtcDepositCelautBtcDepositForget({
-    required String depositId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(depositId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 25,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositCancelConstMeta => const TaskConstMeta(
+            debugName: "celaut_btc_deposit_cancel",
+            argNames: ["depositId", "preparedId"],
+        );
+        
+
+@override Future<void> crateApiCelautBtcDepositCelautBtcDepositForget({required String depositId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(depositId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautBtcDepositCelautBtcDepositForgetConstMeta,
-        argValues: [depositId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautBtcDepositCelautBtcDepositForgetConstMeta,
+            argValues: [depositId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositForgetConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_btc_deposit_forget",
-        argNames: ["depositId"],
-      );
 
-  @override
-  Future<BtcDepositNodeView> crateApiCelautBtcDepositCelautBtcDepositNode({
-    required NodeAddress node,
-    required String network,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          sse_encode_String(network, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 26,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositForgetConstMeta => const TaskConstMeta(
+            debugName: "celaut_btc_deposit_forget",
+            argNames: ["depositId"],
+        );
+        
+
+@override Future<BtcDepositNodeView> crateApiCelautBtcDepositCelautBtcDepositNode({required NodeAddress node , required String network })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+sse_encode_String(network, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_deposit_node_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautBtcDepositCelautBtcDepositNodeConstMeta,
-        argValues: [node, network],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautBtcDepositCelautBtcDepositNodeConstMeta,
+            argValues: [node, network],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositNodeConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_btc_deposit_node",
-        argNames: ["node", "network"],
-      );
 
-  @override
-  Future<BtcDepositDoneView> crateApiCelautBtcDepositCelautBtcDepositNotify({
-    required String depositId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(depositId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 27,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositNodeConstMeta => const TaskConstMeta(
+            debugName: "celaut_btc_deposit_node",
+            argNames: ["node", "network"],
+        );
+        
+
+@override Future<BtcDepositDoneView> crateApiCelautBtcDepositCelautBtcDepositNotify({required String depositId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(depositId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_deposit_done_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautBtcDepositCelautBtcDepositNotifyConstMeta,
-        argValues: [depositId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautBtcDepositCelautBtcDepositNotifyConstMeta,
+            argValues: [depositId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositNotifyConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_btc_deposit_notify",
-        argNames: ["depositId"],
-      );
 
-  @override
-  Future<BtcDepositPreparedView>
-  crateApiCelautBtcDepositCelautBtcDepositPrepare({
-    required BigInt handleId,
-    required NodeAddress node,
-    required BigInt sat,
-    required double feeRate,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          sse_encode_u_64(sat, serializer);
-          sse_encode_f_64(feeRate, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 28,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositNotifyConstMeta => const TaskConstMeta(
+            debugName: "celaut_btc_deposit_notify",
+            argNames: ["depositId"],
+        );
+        
+
+@override Future<BtcDepositPreparedView> crateApiCelautBtcDepositCelautBtcDepositPrepare({required BigInt handleId , required NodeAddress node , required BigInt sat , required double feeRate })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_box_autoadd_node_address(node, serializer);
+sse_encode_u_64(sat, serializer);
+sse_encode_f_64(feeRate, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_deposit_prepared_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautBtcDepositCelautBtcDepositPrepareConstMeta,
-        argValues: [handleId, node, sat, feeRate],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautBtcDepositCelautBtcDepositPrepareConstMeta,
+            argValues: [handleId, node, sat, feeRate],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositPrepareConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_btc_deposit_prepare",
-        argNames: ["handleId", "node", "sat", "feeRate"],
-      );
 
-  @override
-  Future<String> crateApiCelautBtcDepositCelautBtcDepositSend({
-    required BigInt handleId,
-    required String depositId,
-    required BigInt preparedId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(depositId, serializer);
-          sse_encode_u_64(preparedId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 29,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositPrepareConstMeta => const TaskConstMeta(
+            debugName: "celaut_btc_deposit_prepare",
+            argNames: ["handleId", "node", "sat", "feeRate"],
+        );
+        
+
+@override Future<String> crateApiCelautBtcDepositCelautBtcDepositSend({required BigInt handleId , required String depositId , required BigInt preparedId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(depositId, serializer);
+sse_encode_u_64(preparedId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautBtcDepositCelautBtcDepositSendConstMeta,
-        argValues: [handleId, depositId, preparedId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautBtcDepositCelautBtcDepositSendConstMeta,
+            argValues: [handleId, depositId, preparedId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositSendConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_btc_deposit_send",
-        argNames: ["handleId", "depositId", "preparedId"],
-      );
 
-  @override
-  Future<BtcDepositStatusView> crateApiCelautBtcDepositCelautBtcDepositStatus({
-    required String depositId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(depositId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 30,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositSendConstMeta => const TaskConstMeta(
+            debugName: "celaut_btc_deposit_send",
+            argNames: ["handleId", "depositId", "preparedId"],
+        );
+        
+
+@override Future<BtcDepositStatusView> crateApiCelautBtcDepositCelautBtcDepositStatus({required String depositId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(depositId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_btc_deposit_status_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautBtcDepositCelautBtcDepositStatusConstMeta,
-        argValues: [depositId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautBtcDepositCelautBtcDepositStatusConstMeta,
+            argValues: [depositId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositStatusConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_btc_deposit_status",
-        argNames: ["depositId"],
-      );
 
-  @override
-  List<BtcDepositSentView> crateApiCelautBtcDepositCelautBtcSentDeposits() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcDepositStatusConstMeta => const TaskConstMeta(
+            debugName: "celaut_btc_deposit_status",
+            argNames: ["depositId"],
+        );
+        
+
+@override List<BtcDepositSentView> crateApiCelautBtcDepositCelautBtcSentDeposits()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_btc_deposit_sent_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautBtcDepositCelautBtcSentDepositsConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautBtcDepositCelautBtcSentDepositsConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcSentDepositsConstMeta =>
-      const TaskConstMeta(debugName: "celaut_btc_sent_deposits", argNames: []);
 
-  @override
-  void crateApiCelautPackageCelautCancelTransfer() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautBtcDepositCelautBtcSentDepositsConstMeta => const TaskConstMeta(
+            debugName: "celaut_btc_sent_deposits",
+            argNames: [],
+        );
+        
+
+@override void crateApiCelautPackageCelautCancelTransfer()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautPackageCelautCancelTransferConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautCancelTransferConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautCancelTransferConstMeta =>
-      const TaskConstMeta(debugName: "celaut_cancel_transfer", argNames: []);
 
-  @override
-  Future<CheckReportView> crateApiCelautDescendantsCelautCheckDescendant({
-    required String instanceId,
-    required String instanceRef,
-    int? remainingHops,
-    required String maxMu,
-    required int utcOffsetS,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(instanceRef, serializer);
-          sse_encode_opt_box_autoadd_u_32(remainingHops, serializer);
-          sse_encode_String(maxMu, serializer);
-          sse_encode_i_32(utcOffsetS, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 33,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautCancelTransferConstMeta => const TaskConstMeta(
+            debugName: "celaut_cancel_transfer",
+            argNames: [],
+        );
+        
+
+@override Future<CheckReportView> crateApiCelautDescendantsCelautCheckDescendant({required String instanceId , required String instanceRef , int? remainingHops , required String maxMu , required int utcOffsetS })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(instanceRef, serializer);
+sse_encode_opt_box_autoadd_u_32(remainingHops, serializer);
+sse_encode_String(maxMu, serializer);
+sse_encode_i_32(utcOffsetS, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_check_report_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDescendantsCelautCheckDescendantConstMeta,
-        argValues: [instanceId, instanceRef, remainingHops, maxMu, utcOffsetS],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDescendantsCelautCheckDescendantConstMeta,
+            argValues: [instanceId, instanceRef, remainingHops, maxMu, utcOffsetS],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDescendantsCelautCheckDescendantConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_check_descendant",
-        argNames: [
-          "instanceId",
-          "instanceRef",
-          "remainingHops",
-          "maxMu",
-          "utcOffsetS",
-        ],
-      );
 
-  @override
-  LinkView crateApiCelautPackageCelautCheckLink({required String url}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(url, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDescendantsCelautCheckDescendantConstMeta => const TaskConstMeta(
+            debugName: "celaut_check_descendant",
+            argNames: ["instanceId", "instanceRef", "remainingHops", "maxMu", "utcOffsetS"],
+        );
+        
+
+@override LinkView crateApiCelautPackageCelautCheckLink({required String url })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(url, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_link_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautCheckLinkConstMeta,
-        argValues: [url],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautCheckLinkConstMeta,
+            argValues: [url],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautCheckLinkConstMeta =>
-      const TaskConstMeta(debugName: "celaut_check_link", argNames: ["url"]);
 
-  @override
-  Future<List<NodeHealthView>> crateApiCelautHealthCelautCheckNodes({
-    required bool force,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_bool(force, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 35,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautCheckLinkConstMeta => const TaskConstMeta(
+            debugName: "celaut_check_link",
+            argNames: ["url"],
+        );
+        
+
+@override Future<List<NodeHealthView>> crateApiCelautHealthCelautCheckNodes({required bool force })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_bool(force, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_node_health_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautHealthCelautCheckNodesConstMeta,
-        argValues: [force],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHealthCelautCheckNodesConstMeta,
+            argValues: [force],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHealthCelautCheckNodesConstMeta =>
-      const TaskConstMeta(debugName: "celaut_check_nodes", argNames: ["force"]);
 
-  @override
-  String? crateApiCelautHomeCelautClientId({required String peerId}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(peerId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHealthCelautCheckNodesConstMeta => const TaskConstMeta(
+            debugName: "celaut_check_nodes",
+            argNames: ["force"],
+        );
+        
+
+@override String? crateApiCelautHomeCelautClientId({required String peerId })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(peerId, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_opt_String,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautHomeCelautClientIdConstMeta,
-        argValues: [peerId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautClientIdConstMeta,
+            argValues: [peerId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautClientIdConstMeta =>
-      const TaskConstMeta(debugName: "celaut_client_id", argNames: ["peerId"]);
 
-  @override
-  Future<ComputeOverviewView> crateApiCelautHomeCelautComputeOverview() {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 37,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautClientIdConstMeta => const TaskConstMeta(
+            debugName: "celaut_client_id",
+            argNames: ["peerId"],
+        );
+        
+
+@override Future<ComputeOverviewView> crateApiCelautHomeCelautComputeOverview()  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_compute_overview_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautHomeCelautComputeOverviewConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautComputeOverviewConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautComputeOverviewConstMeta =>
-      const TaskConstMeta(debugName: "celaut_compute_overview", argNames: []);
 
-  @override
-  Future<InviteConnectView> crateApiCelautInviteCelautConnectInvite({
-    required List<int> invite,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_prim_u_8_loose(invite, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 38,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautComputeOverviewConstMeta => const TaskConstMeta(
+            debugName: "celaut_compute_overview",
+            argNames: [],
+        );
+        
+
+@override Future<InviteConnectView> crateApiCelautInviteCelautConnectInvite({required List<int> invite })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_list_prim_u_8_loose(invite, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_invite_connect_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautInviteCelautConnectInviteConstMeta,
-        argValues: [invite],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautInviteCelautConnectInviteConstMeta,
+            argValues: [invite],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautInviteCelautConnectInviteConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_connect_invite",
-        argNames: ["invite"],
-      );
 
-  @override
-  CatalogTypeIds crateApiCelautCatalogCelautDefaultCatalogTypeIds() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautInviteCelautConnectInviteConstMeta => const TaskConstMeta(
+            debugName: "celaut_connect_invite",
+            argNames: ["invite"],
+        );
+        
+
+@override CatalogTypeIds crateApiCelautCatalogCelautDefaultCatalogTypeIds()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_catalog_type_ids,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautCatalogCelautDefaultCatalogTypeIdsConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautCatalogCelautDefaultCatalogTypeIdsConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautCatalogCelautDefaultCatalogTypeIdsConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_default_catalog_type_ids",
-        argNames: [],
-      );
 
-  @override
-  Future<void> crateApiCelautDepositCelautDepositCancel({
-    required String depositId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(depositId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 40,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautCatalogCelautDefaultCatalogTypeIdsConstMeta => const TaskConstMeta(
+            debugName: "celaut_default_catalog_type_ids",
+            argNames: [],
+        );
+        
+
+@override Future<void> crateApiCelautDepositCelautDepositCancel({required String depositId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(depositId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDepositCelautDepositCancelConstMeta,
-        argValues: [depositId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDepositCelautDepositCancelConstMeta,
+            argValues: [depositId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDepositCelautDepositCancelConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_deposit_cancel",
-        argNames: ["depositId"],
-      );
 
-  @override
-  Future<DepositNodeView> crateApiCelautDepositCelautDepositNode({
-    required NodeAddress node,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 41,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDepositCelautDepositCancelConstMeta => const TaskConstMeta(
+            debugName: "celaut_deposit_cancel",
+            argNames: ["depositId"],
+        );
+        
+
+@override Future<DepositNodeView> crateApiCelautDepositCelautDepositNode({required NodeAddress node })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_deposit_node_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDepositCelautDepositNodeConstMeta,
-        argValues: [node],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDepositCelautDepositNodeConstMeta,
+            argValues: [node],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDepositCelautDepositNodeConstMeta =>
-      const TaskConstMeta(debugName: "celaut_deposit_node", argNames: ["node"]);
 
-  @override
-  Future<DepositDoneView> crateApiCelautDepositCelautDepositNotify({
-    required String depositId,
-    required String txId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(depositId, serializer);
-          sse_encode_String(txId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 42,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDepositCelautDepositNodeConstMeta => const TaskConstMeta(
+            debugName: "celaut_deposit_node",
+            argNames: ["node"],
+        );
+        
+
+@override Future<DepositDoneView> crateApiCelautDepositCelautDepositNotify({required String depositId , required String txId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(depositId, serializer);
+sse_encode_String(txId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_deposit_done_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDepositCelautDepositNotifyConstMeta,
-        argValues: [depositId, txId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDepositCelautDepositNotifyConstMeta,
+            argValues: [depositId, txId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDepositCelautDepositNotifyConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_deposit_notify",
-        argNames: ["depositId", "txId"],
-      );
 
-  @override
-  Future<DepositPreparedView> crateApiCelautDepositCelautDepositPrepare({
-    required BigInt handleId,
-    required NodeAddress node,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required BigInt amountNanoErg,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          sse_encode_String(senderAddress, serializer);
-          sse_encode_list_String(spendAddresses, serializer);
-          sse_encode_String(changeAddress, serializer);
-          sse_encode_u_64(amountNanoErg, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 43,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDepositCelautDepositNotifyConstMeta => const TaskConstMeta(
+            debugName: "celaut_deposit_notify",
+            argNames: ["depositId", "txId"],
+        );
+        
+
+@override Future<DepositPreparedView> crateApiCelautDepositCelautDepositPrepare({required BigInt handleId , required NodeAddress node , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required BigInt amountNanoErg , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_box_autoadd_node_address(node, serializer);
+sse_encode_String(senderAddress, serializer);
+sse_encode_list_String(spendAddresses, serializer);
+sse_encode_String(changeAddress, serializer);
+sse_encode_u_64(amountNanoErg, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_deposit_prepared_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDepositCelautDepositPrepareConstMeta,
-        argValues: [
-          handleId,
-          node,
-          senderAddress,
-          spendAddresses,
-          changeAddress,
-          amountNanoErg,
-          nodeUrl,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDepositCelautDepositPrepareConstMeta,
+            argValues: [handleId, node, senderAddress, spendAddresses, changeAddress, amountNanoErg, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDepositCelautDepositPrepareConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_deposit_prepare",
-        argNames: [
-          "handleId",
-          "node",
-          "senderAddress",
-          "spendAddresses",
-          "changeAddress",
-          "amountNanoErg",
-          "nodeUrl",
-        ],
-      );
 
-  @override
-  Future<String> crateApiCelautDepositCelautDepositSending({
-    required String depositId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(depositId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 44,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDepositCelautDepositPrepareConstMeta => const TaskConstMeta(
+            debugName: "celaut_deposit_prepare",
+            argNames: ["handleId", "node", "senderAddress", "spendAddresses", "changeAddress", "amountNanoErg", "nodeUrl"],
+        );
+        
+
+@override Future<String> crateApiCelautDepositCelautDepositSending({required String depositId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(depositId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDepositCelautDepositSendingConstMeta,
-        argValues: [depositId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDepositCelautDepositSendingConstMeta,
+            argValues: [depositId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDepositCelautDepositSendingConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_deposit_sending",
-        argNames: ["depositId"],
-      );
 
-  @override
-  int crateApiCelautDescendantsCelautDescendantDefaultHops() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDepositCelautDepositSendingConstMeta => const TaskConstMeta(
+            debugName: "celaut_deposit_sending",
+            argNames: ["depositId"],
+        );
+        
+
+@override int crateApiCelautDescendantsCelautDescendantDefaultHops()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_u_32,
           decodeErrorData: null,
-        ),
-        constMeta:
-            kCrateApiCelautDescendantsCelautDescendantDefaultHopsConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDescendantsCelautDescendantDefaultHopsConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautDescendantsCelautDescendantDefaultHopsConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_descendant_default_hops",
-        argNames: [],
-      );
 
-  @override
-  ReceiptsView crateApiCelautDescendantsCelautDescendantReceipts({
-    required String instanceId,
-    required String instanceRef,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(instanceRef, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDescendantsCelautDescendantDefaultHopsConstMeta => const TaskConstMeta(
+            debugName: "celaut_descendant_default_hops",
+            argNames: [],
+        );
+        
+
+@override ReceiptsView crateApiCelautDescendantsCelautDescendantReceipts({required String instanceId , required String instanceRef })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(instanceRef, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_receipts_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDescendantsCelautDescendantReceiptsConstMeta,
-        argValues: [instanceId, instanceRef],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDescendantsCelautDescendantReceiptsConstMeta,
+            argValues: [instanceId, instanceRef],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautDescendantsCelautDescendantReceiptsConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_descendant_receipts",
-        argNames: ["instanceId", "instanceRef"],
-      );
 
-  @override
-  Future<DescendantSlotsView> crateApiCelautDescendantsCelautDescendantSlots({
-    required String instanceId,
-    required String instanceRef,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(instanceRef, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 47,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDescendantsCelautDescendantReceiptsConstMeta => const TaskConstMeta(
+            debugName: "celaut_descendant_receipts",
+            argNames: ["instanceId", "instanceRef"],
+        );
+        
+
+@override Future<DescendantSlotsView> crateApiCelautDescendantsCelautDescendantSlots({required String instanceId , required String instanceRef })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(instanceRef, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_descendant_slots_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDescendantsCelautDescendantSlotsConstMeta,
-        argValues: [instanceId, instanceRef],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDescendantsCelautDescendantSlotsConstMeta,
+            argValues: [instanceId, instanceRef],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDescendantsCelautDescendantSlotsConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_descendant_slots",
-        argNames: ["instanceId", "instanceRef"],
-      );
 
-  @override
-  DescendantsView crateApiCelautDescendantsCelautDescendants({
-    required String instanceId,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDescendantsCelautDescendantSlotsConstMeta => const TaskConstMeta(
+            debugName: "celaut_descendant_slots",
+            argNames: ["instanceId", "instanceRef"],
+        );
+        
+
+@override DescendantsView crateApiCelautDescendantsCelautDescendants({required String instanceId })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_descendants_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDescendantsCelautDescendantsConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDescendantsCelautDescendantsConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDescendantsCelautDescendantsConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_descendants",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  Future<void> crateApiCelautPackageCelautDiscardLink({required String dir}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(dir, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 49,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDescendantsCelautDescendantsConstMeta => const TaskConstMeta(
+            debugName: "celaut_descendants",
+            argNames: ["instanceId"],
+        );
+        
+
+@override Future<void> crateApiCelautPackageCelautDiscardLink({required String dir })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(dir, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautDiscardLinkConstMeta,
-        argValues: [dir],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautDiscardLinkConstMeta,
+            argValues: [dir],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautDiscardLinkConstMeta =>
-      const TaskConstMeta(debugName: "celaut_discard_link", argNames: ["dir"]);
 
-  @override
-  void crateApiCelautEnvCelautEnvDelete({required String name}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautDiscardLinkConstMeta => const TaskConstMeta(
+            debugName: "celaut_discard_link",
+            argNames: ["dir"],
+        );
+        
+
+@override void crateApiCelautEnvCelautEnvDelete({required String name })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(name, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautEnvCelautEnvDeleteConstMeta,
-        argValues: [name],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautEnvCelautEnvDeleteConstMeta,
+            argValues: [name],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautEnvCelautEnvDeleteConstMeta =>
-      const TaskConstMeta(debugName: "celaut_env_delete", argNames: ["name"]);
 
-  @override
-  String? crateApiCelautEnvCelautEnvGet({required String name}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautEnvCelautEnvDeleteConstMeta => const TaskConstMeta(
+            debugName: "celaut_env_delete",
+            argNames: ["name"],
+        );
+        
+
+@override String? crateApiCelautEnvCelautEnvGet({required String name })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(name, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_opt_String,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautEnvCelautEnvGetConstMeta,
-        argValues: [name],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautEnvCelautEnvGetConstMeta,
+            argValues: [name],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautEnvCelautEnvGetConstMeta =>
-      const TaskConstMeta(debugName: "celaut_env_get", argNames: ["name"]);
 
-  @override
-  List<EnvNameView> crateApiCelautEnvCelautEnvNames() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautEnvCelautEnvGetConstMeta => const TaskConstMeta(
+            debugName: "celaut_env_get",
+            argNames: ["name"],
+        );
+        
+
+@override List<EnvNameView> crateApiCelautEnvCelautEnvNames()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_env_name_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautEnvCelautEnvNamesConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautEnvCelautEnvNamesConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautEnvCelautEnvNamesConstMeta =>
-      const TaskConstMeta(debugName: "celaut_env_names", argNames: []);
 
-  @override
-  void crateApiCelautEnvCelautEnvSet({
-    required String name,
-    required String value,
-    required bool sensitive,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(name, serializer);
-          sse_encode_String(value, serializer);
-          sse_encode_bool(sensitive, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautEnvCelautEnvNamesConstMeta => const TaskConstMeta(
+            debugName: "celaut_env_names",
+            argNames: [],
+        );
+        
+
+@override void crateApiCelautEnvCelautEnvSet({required String name , required String value , required bool sensitive })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(name, serializer);
+sse_encode_String(value, serializer);
+sse_encode_bool(sensitive, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautEnvCelautEnvSetConstMeta,
-        argValues: [name, value, sensitive],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautEnvCelautEnvSetConstMeta,
+            argValues: [name, value, sensitive],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautEnvCelautEnvSetConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_env_set",
-        argNames: ["name", "value", "sensitive"],
-      );
 
-  @override
-  void crateApiCelautEnvCelautEnvSetSensitive({
-    required String name,
-    required bool sensitive,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(name, serializer);
-          sse_encode_bool(sensitive, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautEnvCelautEnvSetConstMeta => const TaskConstMeta(
+            debugName: "celaut_env_set",
+            argNames: ["name", "value", "sensitive"],
+        );
+        
+
+@override void crateApiCelautEnvCelautEnvSetSensitive({required String name , required bool sensitive })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(name, serializer);
+sse_encode_bool(sensitive, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautEnvCelautEnvSetSensitiveConstMeta,
-        argValues: [name, sensitive],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautEnvCelautEnvSetSensitiveConstMeta,
+            argValues: [name, sensitive],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautEnvCelautEnvSetSensitiveConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_env_set_sensitive",
-        argNames: ["name", "sensitive"],
-      );
 
-  @override
-  String crateApiCelautReceiptsCelautExportReceipts({
-    required String instanceId,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautEnvCelautEnvSetSensitiveConstMeta => const TaskConstMeta(
+            debugName: "celaut_env_set_sensitive",
+            argNames: ["name", "sensitive"],
+        );
+        
+
+@override String crateApiCelautReceiptsCelautExportReceipts({required String instanceId })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautReceiptsCelautExportReceiptsConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautReceiptsCelautExportReceiptsConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautReceiptsCelautExportReceiptsConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_export_receipts",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  Future<PackageView> crateApiCelautPackageCelautFetchService({
-    required NodeAddress source,
-    required String serviceIdHex,
-    required String dir,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(source, serializer);
-          sse_encode_String(serviceIdHex, serializer);
-          sse_encode_String(dir, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 56,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautReceiptsCelautExportReceiptsConstMeta => const TaskConstMeta(
+            debugName: "celaut_export_receipts",
+            argNames: ["instanceId"],
+        );
+        
+
+@override Future<PackageView> crateApiCelautPackageCelautFetchService({required NodeAddress source , required String serviceIdHex , required String dir })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(source, serializer);
+sse_encode_String(serviceIdHex, serializer);
+sse_encode_String(dir, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_package_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautFetchServiceConstMeta,
-        argValues: [source, serviceIdHex, dir],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautFetchServiceConstMeta,
+            argValues: [source, serviceIdHex, dir],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautFetchServiceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_fetch_service",
-        argNames: ["source", "serviceIdHex", "dir"],
-      );
 
-  @override
-  void crateApiCelautServiceCelautForgetInstance({required String instanceId}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautFetchServiceConstMeta => const TaskConstMeta(
+            debugName: "celaut_fetch_service",
+            argNames: ["source", "serviceIdHex", "dir"],
+        );
+        
+
+@override void crateApiCelautServiceCelautForgetInstance({required String instanceId })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautForgetInstanceConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautForgetInstanceConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautForgetInstanceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_forget_instance",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  Future<HibernationView> crateApiCelautServiceCelautHibernateInstance({
-    required String instanceId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 58,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautForgetInstanceConstMeta => const TaskConstMeta(
+            debugName: "celaut_forget_instance",
+            argNames: ["instanceId"],
+        );
+        
+
+@override Future<HibernationView> crateApiCelautServiceCelautHibernateInstance({required String instanceId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 58, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_hibernation_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautHibernateInstanceConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautHibernateInstanceConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautHibernateInstanceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_hibernate_instance",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  Future<LibraryPackageView> crateApiCelautPackageCelautImportLink({
-    required String url,
-    required String dir,
-    required bool allowHttp,
-    required BigInt maxBytes,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(url, serializer);
-          sse_encode_String(dir, serializer);
-          sse_encode_bool(allowHttp, serializer);
-          sse_encode_u_64(maxBytes, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 59,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautHibernateInstanceConstMeta => const TaskConstMeta(
+            debugName: "celaut_hibernate_instance",
+            argNames: ["instanceId"],
+        );
+        
+
+@override Future<LibraryPackageView> crateApiCelautPackageCelautImportLink({required String url , required String dir , required bool allowHttp , required BigInt maxBytes })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(url, serializer);
+sse_encode_String(dir, serializer);
+sse_encode_bool(allowHttp, serializer);
+sse_encode_u_64(maxBytes, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 59, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_library_package_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautImportLinkConstMeta,
-        argValues: [url, dir, allowHttp, maxBytes],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautImportLinkConstMeta,
+            argValues: [url, dir, allowHttp, maxBytes],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautImportLinkConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_import_link",
-        argNames: ["url", "dir", "allowHttp", "maxBytes"],
-      );
 
-  @override
-  Future<LibraryPackageView> crateApiCelautPackageCelautImportPackage({
-    required String path,
-    required String name,
-    required String dir,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(path, serializer);
-          sse_encode_String(name, serializer);
-          sse_encode_String(dir, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 60,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautImportLinkConstMeta => const TaskConstMeta(
+            debugName: "celaut_import_link",
+            argNames: ["url", "dir", "allowHttp", "maxBytes"],
+        );
+        
+
+@override Future<LibraryPackageView> crateApiCelautPackageCelautImportPackage({required String path , required String name , required String dir })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(path, serializer);
+sse_encode_String(name, serializer);
+sse_encode_String(dir, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 60, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_library_package_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautImportPackageConstMeta,
-        argValues: [path, name, dir],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautImportPackageConstMeta,
+            argValues: [path, name, dir],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautImportPackageConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_import_package",
-        argNames: ["path", "name", "dir"],
-      );
 
-  @override
-  Future<LibraryPackageView> crateApiCelautPackageCelautImportPackageFd({
-    required int fd,
-    BigInt? size,
-    required String name,
-    required String dir,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_i_32(fd, serializer);
-          sse_encode_opt_box_autoadd_u_64(size, serializer);
-          sse_encode_String(name, serializer);
-          sse_encode_String(dir, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 61,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautImportPackageConstMeta => const TaskConstMeta(
+            debugName: "celaut_import_package",
+            argNames: ["path", "name", "dir"],
+        );
+        
+
+@override Future<LibraryPackageView> crateApiCelautPackageCelautImportPackageFd({required int fd , BigInt? size , required String name , required String dir })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_i_32(fd, serializer);
+sse_encode_opt_box_autoadd_u_64(size, serializer);
+sse_encode_String(name, serializer);
+sse_encode_String(dir, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 61, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_library_package_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautImportPackageFdConstMeta,
-        argValues: [fd, size, name, dir],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautImportPackageFdConstMeta,
+            argValues: [fd, size, name, dir],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautImportPackageFdConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_import_package_fd",
-        argNames: ["fd", "size", "name", "dir"],
-      );
 
-  @override
-  Future<PackageView> crateApiCelautPackageCelautInspectPackage({
-    required String path,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(path, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 62,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautImportPackageFdConstMeta => const TaskConstMeta(
+            debugName: "celaut_import_package_fd",
+            argNames: ["fd", "size", "name", "dir"],
+        );
+        
+
+@override Future<PackageView> crateApiCelautPackageCelautInspectPackage({required String path })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(path, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 62, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_package_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautInspectPackageConstMeta,
-        argValues: [path],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautInspectPackageConstMeta,
+            argValues: [path],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautInspectPackageConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_inspect_package",
-        argNames: ["path"],
-      );
 
-  @override
-  Future<String> crateApiCelautServiceCelautInstanceCredit({
-    required String instanceId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 63,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautInspectPackageConstMeta => const TaskConstMeta(
+            debugName: "celaut_inspect_package",
+            argNames: ["path"],
+        );
+        
+
+@override Future<String> crateApiCelautServiceCelautInstanceCredit({required String instanceId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 63, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautInstanceCreditConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautInstanceCreditConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautInstanceCreditConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_instance_credit",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  InstancePlanView crateApiCelautServiceCelautInstancePlan({
-    required String instanceId,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautInstanceCreditConstMeta => const TaskConstMeta(
+            debugName: "celaut_instance_credit",
+            argNames: ["instanceId"],
+        );
+        
+
+@override InstancePlanView crateApiCelautServiceCelautInstancePlan({required String instanceId })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_instance_plan_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautInstancePlanConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautInstancePlanConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautInstancePlanConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_instance_plan",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  ReceiptsView crateApiCelautReceiptsCelautInstanceReceipts({
-    required String instanceId,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautInstancePlanConstMeta => const TaskConstMeta(
+            debugName: "celaut_instance_plan",
+            argNames: ["instanceId"],
+        );
+        
+
+@override ReceiptsView crateApiCelautReceiptsCelautInstanceReceipts({required String instanceId })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_receipts_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautReceiptsCelautInstanceReceiptsConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautReceiptsCelautInstanceReceiptsConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautReceiptsCelautInstanceReceiptsConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_instance_receipts",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  Future<InstanceStatusView> crateApiCelautServiceCelautInstanceStatus({
-    required String instanceId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 66,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautReceiptsCelautInstanceReceiptsConstMeta => const TaskConstMeta(
+            debugName: "celaut_instance_receipts",
+            argNames: ["instanceId"],
+        );
+        
+
+@override Future<InstanceStatusView> crateApiCelautServiceCelautInstanceStatus({required String instanceId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_instance_status_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautInstanceStatusConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautInstanceStatusConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautInstanceStatusConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_instance_status",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  List<InstanceListView> crateApiCelautServiceCelautInstances() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 67)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautInstanceStatusConstMeta => const TaskConstMeta(
+            debugName: "celaut_instance_status",
+            argNames: ["instanceId"],
+        );
+        
+
+@override List<InstanceListView> crateApiCelautServiceCelautInstances()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 67)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_instance_list_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautServiceCelautInstancesConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautInstancesConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautInstancesConstMeta =>
-      const TaskConstMeta(debugName: "celaut_instances", argNames: []);
 
-  @override
-  List<KnownNodeView> crateApiCelautHomeCelautKnownNodes() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 68)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautInstancesConstMeta => const TaskConstMeta(
+            debugName: "celaut_instances",
+            argNames: [],
+        );
+        
+
+@override List<KnownNodeView> crateApiCelautHomeCelautKnownNodes()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 68)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_known_node_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautHomeCelautKnownNodesConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautKnownNodesConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautKnownNodesConstMeta =>
-      const TaskConstMeta(debugName: "celaut_known_nodes", argNames: []);
 
-  @override
-  Future<List<LiveBalanceView>>
-  crateApiCelautSpendingCelautLiveInstanceBalances({required String peerId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(peerId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 69,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautKnownNodesConstMeta => const TaskConstMeta(
+            debugName: "celaut_known_nodes",
+            argNames: [],
+        );
+        
+
+@override Future<List<LiveBalanceView>> crateApiCelautSpendingCelautLiveInstanceBalances({required String peerId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(peerId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 69, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_live_balance_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautLiveInstanceBalancesConstMeta,
-        argValues: [peerId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautLiveInstanceBalancesConstMeta,
+            argValues: [peerId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautSpendingCelautLiveInstanceBalancesConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_live_instance_balances",
-        argNames: ["peerId"],
-      );
 
-  @override
-  Future<String> crateApiCelautSpendingCelautMoveFee({
-    required String instanceId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 70,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautLiveInstanceBalancesConstMeta => const TaskConstMeta(
+            debugName: "celaut_live_instance_balances",
+            argNames: ["peerId"],
+        );
+        
+
+@override Future<String> crateApiCelautSpendingCelautMoveFee({required String instanceId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 70, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautMoveFeeConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautMoveFeeConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautSpendingCelautMoveFeeConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_move_fee",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  Future<TopUpView> crateApiCelautSpendingCelautMoveInstanceMu({
-    required String instanceId,
-    required String amountMu,
-    required bool takeBack,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(amountMu, serializer);
-          sse_encode_bool(takeBack, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 71,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautMoveFeeConstMeta => const TaskConstMeta(
+            debugName: "celaut_move_fee",
+            argNames: ["instanceId"],
+        );
+        
+
+@override Future<TopUpView> crateApiCelautSpendingCelautMoveInstanceMu({required String instanceId , required String amountMu , required bool takeBack })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(amountMu, serializer);
+sse_encode_bool(takeBack, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 71, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_top_up_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautMoveInstanceMuConstMeta,
-        argValues: [instanceId, amountMu, takeBack],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautMoveInstanceMuConstMeta,
+            argValues: [instanceId, amountMu, takeBack],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautSpendingCelautMoveInstanceMuConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_move_instance_mu",
-        argNames: ["instanceId", "amountMu", "takeBack"],
-      );
 
-  @override
-  void crateApiCelautServiceCelautNameInstance({
-    required String instanceId,
-    required String name,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 72)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautMoveInstanceMuConstMeta => const TaskConstMeta(
+            debugName: "celaut_move_instance_mu",
+            argNames: ["instanceId", "amountMu", "takeBack"],
+        );
+        
+
+@override void crateApiCelautServiceCelautNameInstance({required String instanceId , required String name })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(name, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 72)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautNameInstanceConstMeta,
-        argValues: [instanceId, name],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautNameInstanceConstMeta,
+            argValues: [instanceId, name],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautNameInstanceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_name_instance",
-        argNames: ["instanceId", "name"],
-      );
 
-  @override
-  NetworkProxyView crateApiCelautNetworkCelautNetworkProxy() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 73)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautNameInstanceConstMeta => const TaskConstMeta(
+            debugName: "celaut_name_instance",
+            argNames: ["instanceId", "name"],
+        );
+        
+
+@override NetworkProxyView crateApiCelautNetworkCelautNetworkProxy()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 73)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_network_proxy_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautNetworkCelautNetworkProxyConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautNetworkCelautNetworkProxyConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautNetworkCelautNetworkProxyConstMeta =>
-      const TaskConstMeta(debugName: "celaut_network_proxy", argNames: []);
 
-  @override
-  NetworkStatusView crateApiCelautNetworkCelautNetworkStatus() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 74)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautNetworkCelautNetworkProxyConstMeta => const TaskConstMeta(
+            debugName: "celaut_network_proxy",
+            argNames: [],
+        );
+        
+
+@override NetworkStatusView crateApiCelautNetworkCelautNetworkStatus()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 74)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_network_status_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautNetworkCelautNetworkStatusConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautNetworkCelautNetworkStatusConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautNetworkCelautNetworkStatusConstMeta =>
-      const TaskConstMeta(debugName: "celaut_network_status", argNames: []);
 
-  @override
-  Future<NewClientView> crateApiCelautServiceCelautNewClient({
-    required NodeAddress node,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 75,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautNetworkCelautNetworkStatusConstMeta => const TaskConstMeta(
+            debugName: "celaut_network_status",
+            argNames: [],
+        );
+        
+
+@override Future<NewClientView> crateApiCelautServiceCelautNewClient({required NodeAddress node })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 75, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_new_client_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautNewClientConstMeta,
-        argValues: [node],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautNewClientConstMeta,
+            argValues: [node],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautNewClientConstMeta =>
-      const TaskConstMeta(debugName: "celaut_new_client", argNames: ["node"]);
 
-  @override
-  String crateApiCelautDbCelautNewDatabaseKey() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 76)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautNewClientConstMeta => const TaskConstMeta(
+            debugName: "celaut_new_client",
+            argNames: ["node"],
+        );
+        
+
+@override String crateApiCelautDbCelautNewDatabaseKey()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 76)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDbCelautNewDatabaseKeyConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDbCelautNewDatabaseKeyConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDbCelautNewDatabaseKeyConstMeta =>
-      const TaskConstMeta(debugName: "celaut_new_database_key", argNames: []);
 
-  @override
-  Future<String> crateApiCelautSpendingCelautNodeCredit({
-    required NodeAddress node,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 77,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDbCelautNewDatabaseKeyConstMeta => const TaskConstMeta(
+            debugName: "celaut_new_database_key",
+            argNames: [],
+        );
+        
+
+@override Future<String> crateApiCelautSpendingCelautNodeCredit({required NodeAddress node })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 77, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautNodeCreditConstMeta,
-        argValues: [node],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautNodeCreditConstMeta,
+            argValues: [node],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautSpendingCelautNodeCreditConstMeta =>
-      const TaskConstMeta(debugName: "celaut_node_credit", argNames: ["node"]);
 
-  @override
-  Uint8List crateApiCelautInviteCelautNodeInvite({required String peerId}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(peerId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 78)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautNodeCreditConstMeta => const TaskConstMeta(
+            debugName: "celaut_node_credit",
+            argNames: ["node"],
+        );
+        
+
+@override Uint8List crateApiCelautInviteCelautNodeInvite({required String peerId })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(peerId, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 78)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautInviteCelautNodeInviteConstMeta,
-        argValues: [peerId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautInviteCelautNodeInviteConstMeta,
+            argValues: [peerId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautInviteCelautNodeInviteConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_node_invite",
-        argNames: ["peerId"],
-      );
 
-  @override
-  Future<PlatformInt64> crateApiCelautServiceCelautNodeOpensAt({
-    required NodeAddress node,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 79,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautInviteCelautNodeInviteConstMeta => const TaskConstMeta(
+            debugName: "celaut_node_invite",
+            argNames: ["peerId"],
+        );
+        
+
+@override Future<PlatformInt64> crateApiCelautServiceCelautNodeOpensAt({required NodeAddress node })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 79, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_i_64,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautServiceCelautNodeOpensAtConstMeta,
-        argValues: [node],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautNodeOpensAtConstMeta,
+            argValues: [node],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautNodeOpensAtConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_node_opens_at",
-        argNames: ["node"],
-      );
 
-  @override
-  NodeSpendingView crateApiCelautSpendingCelautNodeSpending({
-    required String peerId,
-    required SpendingPeriod period,
-    required int utcOffsetS,
-    List<LiveBalanceView>? live,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(peerId, serializer);
-          sse_encode_spending_period(period, serializer);
-          sse_encode_i_32(utcOffsetS, serializer);
-          sse_encode_opt_list_live_balance_view(live, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 80)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautNodeOpensAtConstMeta => const TaskConstMeta(
+            debugName: "celaut_node_opens_at",
+            argNames: ["node"],
+        );
+        
+
+@override NodeSpendingView crateApiCelautSpendingCelautNodeSpending({required String peerId , required SpendingPeriod period , required int utcOffsetS , List<LiveBalanceView>? live })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(peerId, serializer);
+sse_encode_spending_period(period, serializer);
+sse_encode_i_32(utcOffsetS, serializer);
+sse_encode_opt_list_live_balance_view(live, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 80)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_node_spending_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautNodeSpendingConstMeta,
-        argValues: [peerId, period, utcOffsetS, live],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautNodeSpendingConstMeta,
+            argValues: [peerId, period, utcOffsetS, live],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautSpendingCelautNodeSpendingConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_node_spending",
-        argNames: ["peerId", "period", "utcOffsetS", "live"],
-      );
 
-  @override
-  List<NodeHealthView> crateApiCelautHealthCelautNodesHealth() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 81)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautNodeSpendingConstMeta => const TaskConstMeta(
+            debugName: "celaut_node_spending",
+            argNames: ["peerId", "period", "utcOffsetS", "live"],
+        );
+        
+
+@override List<NodeHealthView> crateApiCelautHealthCelautNodesHealth()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 81)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_node_health_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautHealthCelautNodesHealthConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHealthCelautNodesHealthConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHealthCelautNodesHealthConstMeta =>
-      const TaskConstMeta(debugName: "celaut_nodes_health", argNames: []);
 
-  @override
-  Future<List<ObjectiveServiceView>>
-  crateApiCelautCatalogCelautObjectiveServices({
-    required CatalogTypeIds types,
-    required String objectiveBoxId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_catalog_type_ids(types, serializer);
-          sse_encode_String(objectiveBoxId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 82,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHealthCelautNodesHealthConstMeta => const TaskConstMeta(
+            debugName: "celaut_nodes_health",
+            argNames: [],
+        );
+        
+
+@override Future<List<ObjectiveServiceView>> crateApiCelautCatalogCelautObjectiveServices({required CatalogTypeIds types , required String objectiveBoxId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_catalog_type_ids(types, serializer);
+sse_encode_String(objectiveBoxId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 82, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_objective_service_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautCatalogCelautObjectiveServicesConstMeta,
-        argValues: [types, objectiveBoxId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautCatalogCelautObjectiveServicesConstMeta,
+            argValues: [types, objectiveBoxId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautCatalogCelautObjectiveServicesConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_objective_services",
-        argNames: ["types", "objectiveBoxId"],
-      );
 
-  @override
-  Future<List<ObjectiveView>> crateApiCelautCatalogCelautObjectives({
-    required CatalogTypeIds types,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_catalog_type_ids(types, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 83,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautCatalogCelautObjectiveServicesConstMeta => const TaskConstMeta(
+            debugName: "celaut_objective_services",
+            argNames: ["types", "objectiveBoxId"],
+        );
+        
+
+@override Future<List<ObjectiveView>> crateApiCelautCatalogCelautObjectives({required CatalogTypeIds types })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_catalog_type_ids(types, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 83, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_objective_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautCatalogCelautObjectivesConstMeta,
-        argValues: [types],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautCatalogCelautObjectivesConstMeta,
+            argValues: [types],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautCatalogCelautObjectivesConstMeta =>
-      const TaskConstMeta(debugName: "celaut_objectives", argNames: ["types"]);
 
-  @override
-  Future<CelautDatabaseView> crateApiCelautDbCelautOpenDatabase({
-    required String path,
-    required String keyHex,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(path, serializer);
-          sse_encode_String(keyHex, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 84,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautCatalogCelautObjectivesConstMeta => const TaskConstMeta(
+            debugName: "celaut_objectives",
+            argNames: ["types"],
+        );
+        
+
+@override Future<CelautDatabaseView> crateApiCelautDbCelautOpenDatabase({required String path , required String keyHex })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(path, serializer);
+sse_encode_String(keyHex, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 84, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_celaut_database_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDbCelautOpenDatabaseConstMeta,
-        argValues: [path, keyHex],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDbCelautOpenDatabaseConstMeta,
+            argValues: [path, keyHex],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDbCelautOpenDatabaseConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_open_database",
-        argNames: ["path", "keyHex"],
-      );
 
-  @override
-  Future<int> crateApiCelautDescendantsCelautOpenDescendantTunnel({
-    required String instanceId,
-    required String instanceRef,
-    required int slot,
-    int? remainingHops,
-    required String maxMu,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(instanceRef, serializer);
-          sse_encode_u_16(slot, serializer);
-          sse_encode_opt_box_autoadd_u_32(remainingHops, serializer);
-          sse_encode_String(maxMu, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 85,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDbCelautOpenDatabaseConstMeta => const TaskConstMeta(
+            debugName: "celaut_open_database",
+            argNames: ["path", "keyHex"],
+        );
+        
+
+@override Future<int> crateApiCelautDescendantsCelautOpenDescendantTunnel({required String instanceId , required String instanceRef , required int slot , int? remainingHops , required String maxMu })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(instanceRef, serializer);
+sse_encode_u_16(slot, serializer);
+sse_encode_opt_box_autoadd_u_32(remainingHops, serializer);
+sse_encode_String(maxMu, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 85, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_u_16,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta:
-            kCrateApiCelautDescendantsCelautOpenDescendantTunnelConstMeta,
-        argValues: [instanceId, instanceRef, slot, remainingHops, maxMu],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDescendantsCelautOpenDescendantTunnelConstMeta,
+            argValues: [instanceId, instanceRef, slot, remainingHops, maxMu],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautDescendantsCelautOpenDescendantTunnelConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_open_descendant_tunnel",
-        argNames: [
-          "instanceId",
-          "instanceRef",
-          "slot",
-          "remainingHops",
-          "maxMu",
-        ],
-      );
 
-  @override
-  Future<int> crateApiCelautServiceCelautOpenTunnel({
-    required String instanceId,
-    required int slot,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_u_16(slot, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 86,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDescendantsCelautOpenDescendantTunnelConstMeta => const TaskConstMeta(
+            debugName: "celaut_open_descendant_tunnel",
+            argNames: ["instanceId", "instanceRef", "slot", "remainingHops", "maxMu"],
+        );
+        
+
+@override Future<int> crateApiCelautServiceCelautOpenTunnel({required String instanceId , required int slot })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_u_16(slot, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 86, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_u_16,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautOpenTunnelConstMeta,
-        argValues: [instanceId, slot],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautOpenTunnelConstMeta,
+            argValues: [instanceId, slot],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautOpenTunnelConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_open_tunnel",
-        argNames: ["instanceId", "slot"],
-      );
 
-  @override
-  List<LibraryPackageView> crateApiCelautPackageCelautPackages() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 87)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautOpenTunnelConstMeta => const TaskConstMeta(
+            debugName: "celaut_open_tunnel",
+            argNames: ["instanceId", "slot"],
+        );
+        
+
+@override List<LibraryPackageView> crateApiCelautPackageCelautPackages()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 87)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_library_package_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautPackageCelautPackagesConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautPackagesConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautPackagesConstMeta =>
-      const TaskConstMeta(debugName: "celaut_packages", argNames: []);
 
-  @override
-  Future<PackagesStorageView> crateApiCelautPackageCelautPackagesStorage({
-    required String dir,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(dir, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 88,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautPackagesConstMeta => const TaskConstMeta(
+            debugName: "celaut_packages",
+            argNames: [],
+        );
+        
+
+@override Future<PackagesStorageView> crateApiCelautPackageCelautPackagesStorage({required String dir })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(dir, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 88, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_packages_storage_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautPackagesStorageConstMeta,
-        argValues: [dir],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautPackagesStorageConstMeta,
+            argValues: [dir],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautPackagesStorageConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_packages_storage",
-        argNames: ["dir"],
-      );
 
-  @override
-  bool crateApiCelautPackageCelautPackagesWithoutFilesystem() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 89)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautPackagesStorageConstMeta => const TaskConstMeta(
+            debugName: "celaut_packages_storage",
+            argNames: ["dir"],
+        );
+        
+
+@override bool crateApiCelautPackageCelautPackagesWithoutFilesystem()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 89)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_bool,
           decodeErrorData: null,
-        ),
-        constMeta:
-            kCrateApiCelautPackageCelautPackagesWithoutFilesystemConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautPackagesWithoutFilesystemConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautPackageCelautPackagesWithoutFilesystemConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_packages_without_filesystem",
-        argNames: [],
-      );
 
-  @override
-  Future<PeerInfoView> crateApiCelautCelautPeerInfo({
-    required String host,
-    required int port,
-    String? expectedPeerId,
-    String? storePath,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(host, serializer);
-          sse_encode_u_16(port, serializer);
-          sse_encode_opt_String(expectedPeerId, serializer);
-          sse_encode_opt_String(storePath, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 90,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautPackagesWithoutFilesystemConstMeta => const TaskConstMeta(
+            debugName: "celaut_packages_without_filesystem",
+            argNames: [],
+        );
+        
+
+@override Future<PeerInfoView> crateApiCelautCelautPeerInfo({required String host , required int port , String? expectedPeerId , String? storePath })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(host, serializer);
+sse_encode_u_16(port, serializer);
+sse_encode_opt_String(expectedPeerId, serializer);
+sse_encode_opt_String(storePath, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 90, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_peer_info_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautCelautPeerInfoConstMeta,
-        argValues: [host, port, expectedPeerId, storePath],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautCelautPeerInfoConstMeta,
+            argValues: [host, port, expectedPeerId, storePath],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautCelautPeerInfoConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_peer_info",
-        argNames: ["host", "port", "expectedPeerId", "storePath"],
-      );
 
-  @override
-  PendingLinkView? crateApiCelautPackageCelautPendingLink({
-    required String dir,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(dir, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 91)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautCelautPeerInfoConstMeta => const TaskConstMeta(
+            debugName: "celaut_peer_info",
+            argNames: ["host", "port", "expectedPeerId", "storePath"],
+        );
+        
+
+@override PendingLinkView? crateApiCelautPackageCelautPendingLink({required String dir })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(dir, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 91)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_pending_link_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautPackageCelautPendingLinkConstMeta,
-        argValues: [dir],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautPendingLinkConstMeta,
+            argValues: [dir],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautPendingLinkConstMeta =>
-      const TaskConstMeta(debugName: "celaut_pending_link", argNames: ["dir"]);
 
-  @override
-  Future<ReadQuoteView> crateApiCelautDescendantsCelautQuoteDescendantRead({
-    required String instanceId,
-    required String instanceRef,
-    int? remainingHops,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(instanceRef, serializer);
-          sse_encode_opt_box_autoadd_u_32(remainingHops, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 92,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautPendingLinkConstMeta => const TaskConstMeta(
+            debugName: "celaut_pending_link",
+            argNames: ["dir"],
+        );
+        
+
+@override Future<ReadQuoteView> crateApiCelautDescendantsCelautQuoteDescendantRead({required String instanceId , required String instanceRef , int? remainingHops })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(instanceRef, serializer);
+sse_encode_opt_box_autoadd_u_32(remainingHops, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 92, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_read_quote_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDescendantsCelautQuoteDescendantReadConstMeta,
-        argValues: [instanceId, instanceRef, remainingHops],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDescendantsCelautQuoteDescendantReadConstMeta,
+            argValues: [instanceId, instanceRef, remainingHops],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautDescendantsCelautQuoteDescendantReadConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_quote_descendant_read",
-        argNames: ["instanceId", "instanceRef", "remainingHops"],
-      );
 
-  @override
-  Future<TunnelQuoteView> crateApiCelautDescendantsCelautQuoteDescendantTunnel({
-    required String instanceId,
-    required String instanceRef,
-    int? remainingHops,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(instanceRef, serializer);
-          sse_encode_opt_box_autoadd_u_32(remainingHops, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 93,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDescendantsCelautQuoteDescendantReadConstMeta => const TaskConstMeta(
+            debugName: "celaut_quote_descendant_read",
+            argNames: ["instanceId", "instanceRef", "remainingHops"],
+        );
+        
+
+@override Future<TunnelQuoteView> crateApiCelautDescendantsCelautQuoteDescendantTunnel({required String instanceId , required String instanceRef , int? remainingHops })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(instanceRef, serializer);
+sse_encode_opt_box_autoadd_u_32(remainingHops, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 93, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_tunnel_quote_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta:
-            kCrateApiCelautDescendantsCelautQuoteDescendantTunnelConstMeta,
-        argValues: [instanceId, instanceRef, remainingHops],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDescendantsCelautQuoteDescendantTunnelConstMeta,
+            argValues: [instanceId, instanceRef, remainingHops],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautDescendantsCelautQuoteDescendantTunnelConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_quote_descendant_tunnel",
-        argNames: ["instanceId", "instanceRef", "remainingHops"],
-      );
 
-  @override
-  Future<SpendingQuoteView> crateApiCelautSpendingCelautQuoteInstanceStatement({
-    required String instanceId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 94,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDescendantsCelautQuoteDescendantTunnelConstMeta => const TaskConstMeta(
+            debugName: "celaut_quote_descendant_tunnel",
+            argNames: ["instanceId", "instanceRef", "remainingHops"],
+        );
+        
+
+@override Future<SpendingQuoteView> crateApiCelautSpendingCelautQuoteInstanceStatement({required String instanceId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 94, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_spending_quote_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautQuoteInstanceStatementConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautQuoteInstanceStatementConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautSpendingCelautQuoteInstanceStatementConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_quote_instance_statement",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  Future<SpendingQuoteView> crateApiCelautSpendingCelautQuoteNodeStatement({
-    required NodeAddress node,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 95,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautQuoteInstanceStatementConstMeta => const TaskConstMeta(
+            debugName: "celaut_quote_instance_statement",
+            argNames: ["instanceId"],
+        );
+        
+
+@override Future<SpendingQuoteView> crateApiCelautSpendingCelautQuoteNodeStatement({required NodeAddress node })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 95, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_spending_quote_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautQuoteNodeStatementConstMeta,
-        argValues: [node],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautQuoteNodeStatementConstMeta,
+            argValues: [node],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautSpendingCelautQuoteNodeStatementConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_quote_node_statement",
-        argNames: ["node"],
-      );
 
-  @override
-  Future<QuotesView> crateApiCelautServiceCelautQuoteService({
-    required List<NodeAddress> nodes,
-    required String serviceIdHex,
-    String? initialMu,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_node_address(nodes, serializer);
-          sse_encode_String(serviceIdHex, serializer);
-          sse_encode_opt_String(initialMu, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 96,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautQuoteNodeStatementConstMeta => const TaskConstMeta(
+            debugName: "celaut_quote_node_statement",
+            argNames: ["node"],
+        );
+        
+
+@override Future<QuotesView> crateApiCelautServiceCelautQuoteService({required List<NodeAddress> nodes , required String serviceIdHex , String? initialMu })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_list_node_address(nodes, serializer);
+sse_encode_String(serviceIdHex, serializer);
+sse_encode_opt_String(initialMu, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 96, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_quotes_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautQuoteServiceConstMeta,
-        argValues: [nodes, serviceIdHex, initialMu],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautQuoteServiceConstMeta,
+            argValues: [nodes, serviceIdHex, initialMu],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautQuoteServiceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_quote_service",
-        argNames: ["nodes", "serviceIdHex", "initialMu"],
-      );
 
-  @override
-  Future<void> crateApiCelautSpendingCelautReadInstanceStatement({
-    required String instanceId,
-    required String maxMu,
-    required int utcOffsetS,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(maxMu, serializer);
-          sse_encode_i_32(utcOffsetS, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 97,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautQuoteServiceConstMeta => const TaskConstMeta(
+            debugName: "celaut_quote_service",
+            argNames: ["nodes", "serviceIdHex", "initialMu"],
+        );
+        
+
+@override Future<void> crateApiCelautSpendingCelautReadInstanceStatement({required String instanceId , required String maxMu , required int utcOffsetS })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(maxMu, serializer);
+sse_encode_i_32(utcOffsetS, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 97, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautReadInstanceStatementConstMeta,
-        argValues: [instanceId, maxMu, utcOffsetS],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautReadInstanceStatementConstMeta,
+            argValues: [instanceId, maxMu, utcOffsetS],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautSpendingCelautReadInstanceStatementConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_read_instance_statement",
-        argNames: ["instanceId", "maxMu", "utcOffsetS"],
-      );
 
-  @override
-  InviteReadView crateApiCelautInviteCelautReadInvite({
-    required List<int> invite,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_prim_u_8_loose(invite, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 98)!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautReadInstanceStatementConstMeta => const TaskConstMeta(
+            debugName: "celaut_read_instance_statement",
+            argNames: ["instanceId", "maxMu", "utcOffsetS"],
+        );
+        
+
+@override InviteReadView crateApiCelautInviteCelautReadInvite({required List<int> invite })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_list_prim_u_8_loose(invite, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 98)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_invite_read_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautInviteCelautReadInviteConstMeta,
-        argValues: [invite],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautInviteCelautReadInviteConstMeta,
+            argValues: [invite],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautInviteCelautReadInviteConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_read_invite",
-        argNames: ["invite"],
-      );
 
-  @override
-  Future<void> crateApiCelautSpendingCelautReadNodeStatement({
-    required NodeAddress node,
-    required String maxMu,
-    required int utcOffsetS,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          sse_encode_String(maxMu, serializer);
-          sse_encode_i_32(utcOffsetS, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 99,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautInviteCelautReadInviteConstMeta => const TaskConstMeta(
+            debugName: "celaut_read_invite",
+            argNames: ["invite"],
+        );
+        
+
+@override Future<void> crateApiCelautSpendingCelautReadNodeStatement({required NodeAddress node , required String maxMu , required int utcOffsetS })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+sse_encode_String(maxMu, serializer);
+sse_encode_i_32(utcOffsetS, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 99, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautReadNodeStatementConstMeta,
-        argValues: [node, maxMu, utcOffsetS],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautReadNodeStatementConstMeta,
+            argValues: [node, maxMu, utcOffsetS],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautSpendingCelautReadNodeStatementConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_read_node_statement",
-        argNames: ["node", "maxMu", "utcOffsetS"],
-      );
 
-  @override
-  void crateApiCelautHomeCelautRemoveNode({required String peerId}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(peerId, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 100,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautReadNodeStatementConstMeta => const TaskConstMeta(
+            debugName: "celaut_read_node_statement",
+            argNames: ["node", "maxMu", "utcOffsetS"],
+        );
+        
+
+@override void crateApiCelautHomeCelautRemoveNode({required String peerId })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(peerId, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 100)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautHomeCelautRemoveNodeConstMeta,
-        argValues: [peerId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautRemoveNodeConstMeta,
+            argValues: [peerId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautRemoveNodeConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_remove_node",
-        argNames: ["peerId"],
-      );
 
-  @override
-  Future<void> crateApiCelautPackageCelautRemovePackage({
-    required String serviceIdHex,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(serviceIdHex, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 101,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautRemoveNodeConstMeta => const TaskConstMeta(
+            debugName: "celaut_remove_node",
+            argNames: ["peerId"],
+        );
+        
+
+@override Future<void> crateApiCelautPackageCelautRemovePackage({required String serviceIdHex })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(serviceIdHex, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 101, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautRemovePackageConstMeta,
-        argValues: [serviceIdHex],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautRemovePackageConstMeta,
+            argValues: [serviceIdHex],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautRemovePackageConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_remove_package",
-        argNames: ["serviceIdHex"],
-      );
 
-  @override
-  void crateApiCelautServiceCelautRenameInstance({
-    required String instanceId,
-    required String alias,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(alias, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 102,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautRemovePackageConstMeta => const TaskConstMeta(
+            debugName: "celaut_remove_package",
+            argNames: ["serviceIdHex"],
+        );
+        
+
+@override void crateApiCelautServiceCelautRenameInstance({required String instanceId , required String alias })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(alias, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 102)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautRenameInstanceConstMeta,
-        argValues: [instanceId, alias],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautRenameInstanceConstMeta,
+            argValues: [instanceId, alias],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautRenameInstanceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_rename_instance",
-        argNames: ["instanceId", "alias"],
-      );
 
-  @override
-  Future<QuoteView> crateApiCelautPackageCelautSendService({
-    required NodeAddress node,
-    required String serviceIdHex,
-    String? initialMu,
-    required String path,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          sse_encode_String(serviceIdHex, serializer);
-          sse_encode_opt_String(initialMu, serializer);
-          sse_encode_String(path, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 103,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautRenameInstanceConstMeta => const TaskConstMeta(
+            debugName: "celaut_rename_instance",
+            argNames: ["instanceId", "alias"],
+        );
+        
+
+@override Future<QuoteView> crateApiCelautPackageCelautSendService({required NodeAddress node , required String serviceIdHex , String? initialMu , required String path })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+sse_encode_String(serviceIdHex, serializer);
+sse_encode_opt_String(initialMu, serializer);
+sse_encode_String(path, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 103, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_quote_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautPackageCelautSendServiceConstMeta,
-        argValues: [node, serviceIdHex, initialMu, path],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautSendServiceConstMeta,
+            argValues: [node, serviceIdHex, initialMu, path],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautSendServiceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_send_service",
-        argNames: ["node", "serviceIdHex", "initialMu", "path"],
-      );
 
-  @override
-  List<DepositSentView> crateApiCelautDepositCelautSentDeposits() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 104,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautSendServiceConstMeta => const TaskConstMeta(
+            debugName: "celaut_send_service",
+            argNames: ["node", "serviceIdHex", "initialMu", "path"],
+        );
+        
+
+@override List<DepositSentView> crateApiCelautDepositCelautSentDeposits()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 104)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_deposit_sent_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautDepositCelautSentDepositsConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDepositCelautSentDepositsConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDepositCelautSentDepositsConstMeta =>
-      const TaskConstMeta(debugName: "celaut_sent_deposits", argNames: []);
 
-  @override
-  Future<ServiceInfoView> crateApiCelautServiceInfoCelautServiceInfo({
-    required String serviceIdHex,
-    NodeAddress? node,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(serviceIdHex, serializer);
-          sse_encode_opt_box_autoadd_node_address(node, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 105,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDepositCelautSentDepositsConstMeta => const TaskConstMeta(
+            debugName: "celaut_sent_deposits",
+            argNames: [],
+        );
+        
+
+@override Future<ServiceInfoView> crateApiCelautServiceInfoCelautServiceInfo({required String serviceIdHex , NodeAddress? node })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(serviceIdHex, serializer);
+sse_encode_opt_box_autoadd_node_address(node, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 105, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_service_info_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceInfoCelautServiceInfoConstMeta,
-        argValues: [serviceIdHex, node],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceInfoCelautServiceInfoConstMeta,
+            argValues: [serviceIdHex, node],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceInfoCelautServiceInfoConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_service_info",
-        argNames: ["serviceIdHex", "node"],
-      );
 
-  @override
-  void crateApiCelautHomeCelautSetBalancerWeights({
-    required double price,
-    required double reputation,
-    required double onchain,
-    required double donation,
-    required double priority,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_f_64(price, serializer);
-          sse_encode_f_64(reputation, serializer);
-          sse_encode_f_64(onchain, serializer);
-          sse_encode_f_64(donation, serializer);
-          sse_encode_f_64(priority, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 106,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceInfoCelautServiceInfoConstMeta => const TaskConstMeta(
+            debugName: "celaut_service_info",
+            argNames: ["serviceIdHex", "node"],
+        );
+        
+
+@override void crateApiCelautHomeCelautSetBalancerWeights({required double price , required double reputation , required double onchain , required double donation , required double priority })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_f_64(price, serializer);
+sse_encode_f_64(reputation, serializer);
+sse_encode_f_64(onchain, serializer);
+sse_encode_f_64(donation, serializer);
+sse_encode_f_64(priority, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 106)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautHomeCelautSetBalancerWeightsConstMeta,
-        argValues: [price, reputation, onchain, donation, priority],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautSetBalancerWeightsConstMeta,
+            argValues: [price, reputation, onchain, donation, priority],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautSetBalancerWeightsConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_set_balancer_weights",
-        argNames: ["price", "reputation", "onchain", "donation", "priority"],
-      );
 
-  @override
-  Future<void> crateApiCelautDepositCelautSetDepositLimit({
-    required String peerId,
-    required BigInt limitNanoErg,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(peerId, serializer);
-          sse_encode_u_64(limitNanoErg, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 107,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautSetBalancerWeightsConstMeta => const TaskConstMeta(
+            debugName: "celaut_set_balancer_weights",
+            argNames: ["price", "reputation", "onchain", "donation", "priority"],
+        );
+        
+
+@override Future<void> crateApiCelautDepositCelautSetDepositLimit({required String peerId , required BigInt limitNanoErg })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(peerId, serializer);
+sse_encode_u_64(limitNanoErg, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 107, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautDepositCelautSetDepositLimitConstMeta,
-        argValues: [peerId, limitNanoErg],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautDepositCelautSetDepositLimitConstMeta,
+            argValues: [peerId, limitNanoErg],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautDepositCelautSetDepositLimitConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_set_deposit_limit",
-        argNames: ["peerId", "limitNanoErg"],
-      );
 
-  @override
-  void crateApiCelautServiceCelautSetInstancePricing({
-    required String instanceId,
-    required String maintenanceMu,
-    required int maintenanceSeconds,
-    required double volatility,
-    required int volatilityPeriodSeconds,
-    required PlatformInt64 closesAt,
-    required OnCloseView onClose,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(maintenanceMu, serializer);
-          sse_encode_u_32(maintenanceSeconds, serializer);
-          sse_encode_f_64(volatility, serializer);
-          sse_encode_u_32(volatilityPeriodSeconds, serializer);
-          sse_encode_i_64(closesAt, serializer);
-          sse_encode_on_close_view(onClose, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 108,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautDepositCelautSetDepositLimitConstMeta => const TaskConstMeta(
+            debugName: "celaut_set_deposit_limit",
+            argNames: ["peerId", "limitNanoErg"],
+        );
+        
+
+@override void crateApiCelautServiceCelautSetInstancePricing({required String instanceId , required String maintenanceMu , required int maintenanceSeconds , required double volatility , required int volatilityPeriodSeconds , required PlatformInt64 closesAt , required OnCloseView onClose })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(maintenanceMu, serializer);
+sse_encode_u_32(maintenanceSeconds, serializer);
+sse_encode_f_64(volatility, serializer);
+sse_encode_u_32(volatilityPeriodSeconds, serializer);
+sse_encode_i_64(closesAt, serializer);
+sse_encode_on_close_view(onClose, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 108)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautSetInstancePricingConstMeta,
-        argValues: [
-          instanceId,
-          maintenanceMu,
-          maintenanceSeconds,
-          volatility,
-          volatilityPeriodSeconds,
-          closesAt,
-          onClose,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautSetInstancePricingConstMeta,
+            argValues: [instanceId, maintenanceMu, maintenanceSeconds, volatility, volatilityPeriodSeconds, closesAt, onClose],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautSetInstancePricingConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_set_instance_pricing",
-        argNames: [
-          "instanceId",
-          "maintenanceMu",
-          "maintenanceSeconds",
-          "volatility",
-          "volatilityPeriodSeconds",
-          "closesAt",
-          "onClose",
-        ],
-      );
 
-  @override
-  void crateApiCelautServiceCelautSetInstanceTitle({
-    required String instanceId,
-    required String title,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(title, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 109,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautSetInstancePricingConstMeta => const TaskConstMeta(
+            debugName: "celaut_set_instance_pricing",
+            argNames: ["instanceId", "maintenanceMu", "maintenanceSeconds", "volatility", "volatilityPeriodSeconds", "closesAt", "onClose"],
+        );
+        
+
+@override void crateApiCelautServiceCelautSetInstanceTitle({required String instanceId , required String title })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(title, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 109)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautSetInstanceTitleConstMeta,
-        argValues: [instanceId, title],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautSetInstanceTitleConstMeta,
+            argValues: [instanceId, title],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautSetInstanceTitleConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_set_instance_title",
-        argNames: ["instanceId", "title"],
-      );
 
-  @override
-  void crateApiCelautServiceCelautSetKeepAlive({
-    required String instanceId,
-    required bool enabled,
-    String? budgetMu,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_bool(enabled, serializer);
-          sse_encode_opt_String(budgetMu, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 110,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautSetInstanceTitleConstMeta => const TaskConstMeta(
+            debugName: "celaut_set_instance_title",
+            argNames: ["instanceId", "title"],
+        );
+        
+
+@override void crateApiCelautServiceCelautSetKeepAlive({required String instanceId , required bool enabled , String? budgetMu })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_bool(enabled, serializer);
+sse_encode_opt_String(budgetMu, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 110)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautSetKeepAliveConstMeta,
-        argValues: [instanceId, enabled, budgetMu],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautSetKeepAliveConstMeta,
+            argValues: [instanceId, enabled, budgetMu],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautSetKeepAliveConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_set_keep_alive",
-        argNames: ["instanceId", "enabled", "budgetMu"],
-      );
 
-  @override
-  Future<void> crateApiCelautNetworkCelautSetNetwork({
-    required NetworkChoice choice,
-    String? socksAddress,
-    required String dataDir,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_network_choice(choice, serializer);
-          sse_encode_opt_String(socksAddress, serializer);
-          sse_encode_String(dataDir, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 111,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautSetKeepAliveConstMeta => const TaskConstMeta(
+            debugName: "celaut_set_keep_alive",
+            argNames: ["instanceId", "enabled", "budgetMu"],
+        );
+        
+
+@override Future<void> crateApiCelautNetworkCelautSetNetwork({required NetworkChoice choice , String? socksAddress , required String dataDir })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_network_choice(choice, serializer);
+sse_encode_opt_String(socksAddress, serializer);
+sse_encode_String(dataDir, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 111, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautNetworkCelautSetNetworkConstMeta,
-        argValues: [choice, socksAddress, dataDir],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautNetworkCelautSetNetworkConstMeta,
+            argValues: [choice, socksAddress, dataDir],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautNetworkCelautSetNetworkConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_set_network",
-        argNames: ["choice", "socksAddress", "dataDir"],
-      );
 
-  @override
-  void crateApiCelautHomeCelautSetNodePriority({
-    required String peerId,
-    required int priority,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(peerId, serializer);
-          sse_encode_u_8(priority, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 112,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautNetworkCelautSetNetworkConstMeta => const TaskConstMeta(
+            debugName: "celaut_set_network",
+            argNames: ["choice", "socksAddress", "dataDir"],
+        );
+        
+
+@override void crateApiCelautHomeCelautSetNodePriority({required String peerId , required int priority })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(peerId, serializer);
+sse_encode_u_8(priority, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 112)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautHomeCelautSetNodePriorityConstMeta,
-        argValues: [peerId, priority],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautSetNodePriorityConstMeta,
+            argValues: [peerId, priority],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautSetNodePriorityConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_set_node_priority",
-        argNames: ["peerId", "priority"],
-      );
 
-  @override
-  void crateApiCelautHomeCelautSetNodeTrusted({
-    required String peerId,
-    required bool trusted,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(peerId, serializer);
-          sse_encode_bool(trusted, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 113,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautSetNodePriorityConstMeta => const TaskConstMeta(
+            debugName: "celaut_set_node_priority",
+            argNames: ["peerId", "priority"],
+        );
+        
+
+@override void crateApiCelautHomeCelautSetNodeTrusted({required String peerId , required bool trusted })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(peerId, serializer);
+sse_encode_bool(trusted, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 113)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautHomeCelautSetNodeTrustedConstMeta,
-        argValues: [peerId, trusted],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautHomeCelautSetNodeTrustedConstMeta,
+            argValues: [peerId, trusted],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautHomeCelautSetNodeTrustedConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_set_node_trusted",
-        argNames: ["peerId", "trusted"],
-      );
 
-  @override
-  void crateApiCelautPackageCelautSetPackagesWithoutFilesystem({
-    required bool enabled,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_bool(enabled, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 114,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautHomeCelautSetNodeTrustedConstMeta => const TaskConstMeta(
+            debugName: "celaut_set_node_trusted",
+            argNames: ["peerId", "trusted"],
+        );
+        
+
+@override void crateApiCelautPackageCelautSetPackagesWithoutFilesystem({required bool enabled })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_bool(enabled, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 114)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta:
-            kCrateApiCelautPackageCelautSetPackagesWithoutFilesystemConstMeta,
-        argValues: [enabled],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautSetPackagesWithoutFilesystemConstMeta,
+            argValues: [enabled],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta
-  get kCrateApiCelautPackageCelautSetPackagesWithoutFilesystemConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_set_packages_without_filesystem",
-        argNames: ["enabled"],
-      );
 
-  @override
-  List<NodeSpendingView> crateApiCelautSpendingCelautSpendingOverview() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 115,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautSetPackagesWithoutFilesystemConstMeta => const TaskConstMeta(
+            debugName: "celaut_set_packages_without_filesystem",
+            argNames: ["enabled"],
+        );
+        
+
+@override List<NodeSpendingView> crateApiCelautSpendingCelautSpendingOverview()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 115)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_list_node_spending_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautSpendingCelautSpendingOverviewConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSpendingCelautSpendingOverviewConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautSpendingCelautSpendingOverviewConstMeta =>
-      const TaskConstMeta(debugName: "celaut_spending_overview", argNames: []);
 
-  @override
-  Future<InstanceView> crateApiCelautServiceCelautStartService({
-    required NodeAddress node,
-    required String serviceIdHex,
-    String? initialMu,
-    required List<EnvChoice> environment,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          sse_encode_String(serviceIdHex, serializer);
-          sse_encode_opt_String(initialMu, serializer);
-          sse_encode_list_env_choice(environment, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 116,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSpendingCelautSpendingOverviewConstMeta => const TaskConstMeta(
+            debugName: "celaut_spending_overview",
+            argNames: [],
+        );
+        
+
+@override Future<InstanceView> crateApiCelautServiceCelautStartService({required NodeAddress node , required String serviceIdHex , String? initialMu , required List<EnvChoice> environment })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+sse_encode_String(serviceIdHex, serializer);
+sse_encode_opt_String(initialMu, serializer);
+sse_encode_list_env_choice(environment, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 116, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_instance_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautStartServiceConstMeta,
-        argValues: [node, serviceIdHex, initialMu, environment],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautStartServiceConstMeta,
+            argValues: [node, serviceIdHex, initialMu, environment],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautStartServiceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_start_service",
-        argNames: ["node", "serviceIdHex", "initialMu", "environment"],
-      );
 
-  @override
-  Future<StopView> crateApiCelautServiceCelautStopService({
-    required String instanceId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 117,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautStartServiceConstMeta => const TaskConstMeta(
+            debugName: "celaut_start_service",
+            argNames: ["node", "serviceIdHex", "initialMu", "environment"],
+        );
+        
+
+@override Future<StopView> crateApiCelautServiceCelautStopService({required String instanceId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 117, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_stop_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautStopServiceConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautStopServiceConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautStopServiceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_stop_service",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  Future<SupportSendView> crateApiCelautSupportCelautSupportSend({
-    required NodeAddress node,
-    required String body,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          sse_encode_String(body, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 118,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautStopServiceConstMeta => const TaskConstMeta(
+            debugName: "celaut_stop_service",
+            argNames: ["instanceId"],
+        );
+        
+
+@override Future<SupportSendView> crateApiCelautSupportCelautSupportSend({required NodeAddress node , required String body })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+sse_encode_String(body, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 118, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_support_send_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautSupportCelautSupportSendConstMeta,
-        argValues: [node, body],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSupportCelautSupportSendConstMeta,
+            argValues: [node, body],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautSupportCelautSupportSendConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_support_send",
-        argNames: ["node", "body"],
-      );
 
-  @override
-  Future<SupportThreadView> crateApiCelautSupportCelautSupportThread({
-    required NodeAddress node,
-    required BigInt afterSequence,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_box_autoadd_node_address(node, serializer);
-          sse_encode_u_64(afterSequence, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 119,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSupportCelautSupportSendConstMeta => const TaskConstMeta(
+            debugName: "celaut_support_send",
+            argNames: ["node", "body"],
+        );
+        
+
+@override Future<SupportThreadView> crateApiCelautSupportCelautSupportThread({required NodeAddress node , required BigInt afterSequence })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_node_address(node, serializer);
+sse_encode_u_64(afterSequence, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 119, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_support_thread_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautSupportCelautSupportThreadConstMeta,
-        argValues: [node, afterSequence],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautSupportCelautSupportThreadConstMeta,
+            argValues: [node, afterSequence],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautSupportCelautSupportThreadConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_support_thread",
-        argNames: ["node", "afterSequence"],
-      );
 
-  @override
-  Future<TopUpView> crateApiCelautServiceCelautTopUpInstance({
-    required String instanceId,
-    required String amountMu,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          sse_encode_String(amountMu, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 120,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautSupportCelautSupportThreadConstMeta => const TaskConstMeta(
+            debugName: "celaut_support_thread",
+            argNames: ["node", "afterSequence"],
+        );
+        
+
+@override Future<TopUpView> crateApiCelautServiceCelautTopUpInstance({required String instanceId , required String amountMu })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+sse_encode_String(amountMu, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 120, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_top_up_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautTopUpInstanceConstMeta,
-        argValues: [instanceId, amountMu],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautTopUpInstanceConstMeta,
+            argValues: [instanceId, amountMu],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautTopUpInstanceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_top_up_instance",
-        argNames: ["instanceId", "amountMu"],
-      );
 
-  @override
-  TransferView crateApiCelautPackageCelautTransferProgress() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 121,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautTopUpInstanceConstMeta => const TaskConstMeta(
+            debugName: "celaut_top_up_instance",
+            argNames: ["instanceId", "amountMu"],
+        );
+        
+
+@override TransferView crateApiCelautPackageCelautTransferProgress()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 121)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_transfer_view,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiCelautPackageCelautTransferProgressConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautPackageCelautTransferProgressConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautPackageCelautTransferProgressConstMeta =>
-      const TaskConstMeta(debugName: "celaut_transfer_progress", argNames: []);
 
-  @override
-  Future<HibernationView> crateApiCelautServiceCelautWakeInstance({
-    required String instanceId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(instanceId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 122,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautPackageCelautTransferProgressConstMeta => const TaskConstMeta(
+            debugName: "celaut_transfer_progress",
+            argNames: [],
+        );
+        
+
+@override Future<HibernationView> crateApiCelautServiceCelautWakeInstance({required String instanceId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(instanceId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 122, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_hibernation_view,
           decodeErrorData: sse_decode_celaut_error,
-        ),
-        constMeta: kCrateApiCelautServiceCelautWakeInstanceConstMeta,
-        argValues: [instanceId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCelautServiceCelautWakeInstanceConstMeta,
+            argValues: [instanceId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCelautServiceCelautWakeInstanceConstMeta =>
-      const TaskConstMeta(
-        debugName: "celaut_wake_instance",
-        argNames: ["instanceId"],
-      );
 
-  @override
-  Future<String> crateApiCreateEncryptedSeed({
-    required String mnemonicPhrase,
-    required String passphrase,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(mnemonicPhrase, serializer);
-          sse_encode_String(passphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 123,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCelautServiceCelautWakeInstanceConstMeta => const TaskConstMeta(
+            debugName: "celaut_wake_instance",
+            argNames: ["instanceId"],
+        );
+        
+
+@override Future<String> crateApiCreateEncryptedSeed({required String mnemonicPhrase , required String passphrase })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(mnemonicPhrase, serializer);
+sse_encode_String(passphrase, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 123, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiCreateEncryptedSeedConstMeta,
-        argValues: [mnemonicPhrase, passphrase],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiCreateEncryptedSeedConstMeta,
+            argValues: [mnemonicPhrase, passphrase],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiCreateEncryptedSeedConstMeta =>
-      const TaskConstMeta(
-        debugName: "create_encrypted_seed",
-        argNames: ["mnemonicPhrase", "passphrase"],
-      );
 
-  @override
-  Future<String> crateApiDbComputeSummary({required String dbJson}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(dbJson, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 124,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiCreateEncryptedSeedConstMeta => const TaskConstMeta(
+            debugName: "create_encrypted_seed",
+            argNames: ["mnemonicPhrase", "passphrase"],
+        );
+        
+
+@override Future<String> crateApiDbComputeSummary({required String dbJson })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(dbJson, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 124, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiDbComputeSummaryConstMeta,
-        argValues: [dbJson],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiDbComputeSummaryConstMeta,
+            argValues: [dbJson],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiDbComputeSummaryConstMeta => const TaskConstMeta(
-    debugName: "db_compute_summary",
-    argNames: ["dbJson"],
-  );
 
-  @override
-  Future<String> crateApiDeriveAddress({
-    required BigInt handleId,
-    required int index,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_u_32(index, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 125,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiDbComputeSummaryConstMeta => const TaskConstMeta(
+            debugName: "db_compute_summary",
+            argNames: ["dbJson"],
+        );
+        
+
+@override Future<String> crateApiDeriveAddress({required BigInt handleId , required int index })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_u_32(index, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 125, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiDeriveAddressConstMeta,
-        argValues: [handleId, index],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiDeriveAddressConstMeta,
+            argValues: [handleId, index],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiDeriveAddressConstMeta => const TaskConstMeta(
-    debugName: "derive_address",
-    argNames: ["handleId", "index"],
-  );
 
-  @override
-  Future<String> crateApiDescribeReducedTransaction({
-    required BigInt handleId,
-    required List<int> reducedTxBytes,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_list_prim_u_8_loose(reducedTxBytes, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 126,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiDeriveAddressConstMeta => const TaskConstMeta(
+            debugName: "derive_address",
+            argNames: ["handleId", "index"],
+        );
+        
+
+@override Future<String> crateApiDescribeReducedTransaction({required BigInt handleId , required List<int> reducedTxBytes , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_list_prim_u_8_loose(reducedTxBytes, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 126, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiDescribeReducedTransactionConstMeta,
-        argValues: [handleId, reducedTxBytes, nodeUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiDescribeReducedTransactionConstMeta,
+            argValues: [handleId, reducedTxBytes, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiDescribeReducedTransactionConstMeta =>
-      const TaskConstMeta(
-        debugName: "describe_reduced_transaction",
-        argNames: ["handleId", "reducedTxBytes", "nodeUrl"],
-      );
 
-  @override
-  Future<String> crateApiDiscoverAddresses({
-    required BigInt handleId,
-    String? nodeUrl,
-    required int gapLimit,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_u_32(gapLimit, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 127,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiDescribeReducedTransactionConstMeta => const TaskConstMeta(
+            debugName: "describe_reduced_transaction",
+            argNames: ["handleId", "reducedTxBytes", "nodeUrl"],
+        );
+        
+
+@override Future<String> crateApiDiscoverAddresses({required BigInt handleId , String? nodeUrl , required int gapLimit })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_u_32(gapLimit, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 127, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiDiscoverAddressesConstMeta,
-        argValues: [handleId, nodeUrl, gapLimit],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiDiscoverAddressesConstMeta,
+            argValues: [handleId, nodeUrl, gapLimit],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiDiscoverAddressesConstMeta => const TaskConstMeta(
-    debugName: "discover_addresses",
-    argNames: ["handleId", "nodeUrl", "gapLimit"],
-  );
 
-  @override
-  Future<String> crateApiGenerateMnemonic({required int strength}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_32(strength, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 128,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiDiscoverAddressesConstMeta => const TaskConstMeta(
+            debugName: "discover_addresses",
+            argNames: ["handleId", "nodeUrl", "gapLimit"],
+        );
+        
+
+@override Future<String> crateApiGenerateMnemonic({required int strength })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_32(strength, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 128, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiGenerateMnemonicConstMeta,
-        argValues: [strength],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiGenerateMnemonicConstMeta,
+            argValues: [strength],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiGenerateMnemonicConstMeta => const TaskConstMeta(
-    debugName: "generate_mnemonic",
-    argNames: ["strength"],
-  );
 
-  @override
-  Future<String> crateApiGetBalance({
-    required String address,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(address, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 129,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiGenerateMnemonicConstMeta => const TaskConstMeta(
+            debugName: "generate_mnemonic",
+            argNames: ["strength"],
+        );
+        
+
+@override Future<String> crateApiGetBalance({required String address , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(address, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 129, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiGetBalanceConstMeta,
-        argValues: [address, nodeUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiGetBalanceConstMeta,
+            argValues: [address, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiGetBalanceConstMeta => const TaskConstMeta(
-    debugName: "get_balance",
-    argNames: ["address", "nodeUrl"],
-  );
 
-  @override
-  Future<String> crateApiGetPendingTransactions({
-    required List<String> addresses,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_String(addresses, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 130,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiGetBalanceConstMeta => const TaskConstMeta(
+            debugName: "get_balance",
+            argNames: ["address", "nodeUrl"],
+        );
+        
+
+@override Future<String> crateApiGetPendingTransactions({required List<String> addresses , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_list_String(addresses, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 130, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiGetPendingTransactionsConstMeta,
-        argValues: [addresses, nodeUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiGetPendingTransactionsConstMeta,
+            argValues: [addresses, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiGetPendingTransactionsConstMeta =>
-      const TaskConstMeta(
-        debugName: "get_pending_transactions",
-        argNames: ["addresses", "nodeUrl"],
-      );
 
-  @override
-  Future<String> crateApiMempoolGetPublicSyncInputs({
-    required List<String> addresses,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_String(addresses, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 131,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiGetPendingTransactionsConstMeta => const TaskConstMeta(
+            debugName: "get_pending_transactions",
+            argNames: ["addresses", "nodeUrl"],
+        );
+        
+
+@override Future<String> crateApiMempoolGetPublicSyncInputs({required List<String> addresses , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_list_String(addresses, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 131, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiMempoolGetPublicSyncInputsConstMeta,
-        argValues: [addresses, nodeUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiMempoolGetPublicSyncInputsConstMeta,
+            argValues: [addresses, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiMempoolGetPublicSyncInputsConstMeta =>
-      const TaskConstMeta(
-        debugName: "get_public_sync_inputs",
-        argNames: ["addresses", "nodeUrl"],
-      );
 
-  @override
-  Future<String> crateApiGetSyncInputs({
-    required List<String> addresses,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_String(addresses, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 132,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiMempoolGetPublicSyncInputsConstMeta => const TaskConstMeta(
+            debugName: "get_public_sync_inputs",
+            argNames: ["addresses", "nodeUrl"],
+        );
+        
+
+@override Future<String> crateApiGetSyncInputs({required List<String> addresses , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_list_String(addresses, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 132, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiGetSyncInputsConstMeta,
-        argValues: [addresses, nodeUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiGetSyncInputsConstMeta,
+            argValues: [addresses, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiGetSyncInputsConstMeta => const TaskConstMeta(
-    debugName: "get_sync_inputs",
-    argNames: ["addresses", "nodeUrl"],
-  );
 
-  @override
-  Future<String> crateApiGetTokenInfo({
-    required String tokenId,
-    String? explorerUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(tokenId, serializer);
-          sse_encode_opt_String(explorerUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 133,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiGetSyncInputsConstMeta => const TaskConstMeta(
+            debugName: "get_sync_inputs",
+            argNames: ["addresses", "nodeUrl"],
+        );
+        
+
+@override Future<String> crateApiGetTokenInfo({required String tokenId , String? explorerUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(tokenId, serializer);
+sse_encode_opt_String(explorerUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 133, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiGetTokenInfoConstMeta,
-        argValues: [tokenId, explorerUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiGetTokenInfoConstMeta,
+            argValues: [tokenId, explorerUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiGetTokenInfoConstMeta => const TaskConstMeta(
-    debugName: "get_token_info",
-    argNames: ["tokenId", "explorerUrl"],
-  );
 
-  @override
-  Future<String> crateApiGetTransactionHistory({
-    required String address,
-    required List<String> walletAddresses,
-    String? nodeUrl,
-    required BigInt limit,
-    required BigInt offset,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(address, serializer);
-          sse_encode_list_String(walletAddresses, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_u_64(limit, serializer);
-          sse_encode_u_64(offset, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 134,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiGetTokenInfoConstMeta => const TaskConstMeta(
+            debugName: "get_token_info",
+            argNames: ["tokenId", "explorerUrl"],
+        );
+        
+
+@override Future<String> crateApiGetTransactionHistory({required String address , required List<String> walletAddresses , String? nodeUrl , required BigInt limit , required BigInt offset })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(address, serializer);
+sse_encode_list_String(walletAddresses, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_u_64(limit, serializer);
+sse_encode_u_64(offset, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 134, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiGetTransactionHistoryConstMeta,
-        argValues: [address, walletAddresses, nodeUrl, limit, offset],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiGetTransactionHistoryConstMeta,
+            argValues: [address, walletAddresses, nodeUrl, limit, offset],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiGetTransactionHistoryConstMeta =>
-      const TaskConstMeta(
-        debugName: "get_transaction_history",
-        argNames: ["address", "walletAddresses", "nodeUrl", "limit", "offset"],
-      );
 
-  @override
-  Future<String> crateApiInspectTokenMetadata({
-    required String tokenId,
-    required String providerUrl,
-    required bool providerIsNode,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(tokenId, serializer);
-          sse_encode_String(providerUrl, serializer);
-          sse_encode_bool(providerIsNode, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 135,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiGetTransactionHistoryConstMeta => const TaskConstMeta(
+            debugName: "get_transaction_history",
+            argNames: ["address", "walletAddresses", "nodeUrl", "limit", "offset"],
+        );
+        
+
+@override Future<String> crateApiInspectTokenMetadata({required String tokenId , required String providerUrl , required bool providerIsNode })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(tokenId, serializer);
+sse_encode_String(providerUrl, serializer);
+sse_encode_bool(providerIsNode, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 135, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiInspectTokenMetadataConstMeta,
-        argValues: [tokenId, providerUrl, providerIsNode],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiInspectTokenMetadataConstMeta,
+            argValues: [tokenId, providerUrl, providerIsNode],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiInspectTokenMetadataConstMeta =>
-      const TaskConstMeta(
-        debugName: "inspect_token_metadata",
-        argNames: ["tokenId", "providerUrl", "providerIsNode"],
-      );
 
-  @override
-  Future<String> crateApiMempoolListSpendableBoxes({
-    required BigInt handleId,
-    required List<String> addresses,
-    String? nodeUrl,
-    required bool confirmedOnly,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_list_String(addresses, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_bool(confirmedOnly, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 136,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiInspectTokenMetadataConstMeta => const TaskConstMeta(
+            debugName: "inspect_token_metadata",
+            argNames: ["tokenId", "providerUrl", "providerIsNode"],
+        );
+        
+
+@override Future<String> crateApiMempoolListSpendableBoxes({required BigInt handleId , required List<String> addresses , String? nodeUrl , required bool confirmedOnly })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_list_String(addresses, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_bool(confirmedOnly, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 136, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiMempoolListSpendableBoxesConstMeta,
-        argValues: [handleId, addresses, nodeUrl, confirmedOnly],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiMempoolListSpendableBoxesConstMeta,
+            argValues: [handleId, addresses, nodeUrl, confirmedOnly],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiMempoolListSpendableBoxesConstMeta =>
-      const TaskConstMeta(
-        debugName: "list_spendable_boxes",
-        argNames: ["handleId", "addresses", "nodeUrl", "confirmedOnly"],
-      );
 
-  @override
-  Future<String> crateApiListUnspentBoxes({
-    required BigInt handleId,
-    required List<String> addresses,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_list_String(addresses, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 137,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiMempoolListSpendableBoxesConstMeta => const TaskConstMeta(
+            debugName: "list_spendable_boxes",
+            argNames: ["handleId", "addresses", "nodeUrl", "confirmedOnly"],
+        );
+        
+
+@override Future<String> crateApiListUnspentBoxes({required BigInt handleId , required List<String> addresses , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_list_String(addresses, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 137, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiListUnspentBoxesConstMeta,
-        argValues: [handleId, addresses, nodeUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiListUnspentBoxesConstMeta,
+            argValues: [handleId, addresses, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiListUnspentBoxesConstMeta => const TaskConstMeta(
-    debugName: "list_unspent_boxes",
-    argNames: ["handleId", "addresses", "nodeUrl"],
-  );
 
-  @override
-  String crateApiStorageRentOutputRentEstimate({
-    required String address,
-    required PlatformInt64 valueNano,
-    required String tokensJson,
-    required int height,
-    required int storageFeeFactor,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(address, serializer);
-          sse_encode_i_64(valueNano, serializer);
-          sse_encode_String(tokensJson, serializer);
-          sse_encode_u_32(height, serializer);
-          sse_encode_i_32(storageFeeFactor, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 138,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiListUnspentBoxesConstMeta => const TaskConstMeta(
+            debugName: "list_unspent_boxes",
+            argNames: ["handleId", "addresses", "nodeUrl"],
+        );
+        
+
+@override String crateApiStorageRentOutputRentEstimate({required String address , required PlatformInt64 valueNano , required String tokensJson , required int height , required int storageFeeFactor })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(address, serializer);
+sse_encode_i_64(valueNano, serializer);
+sse_encode_String(tokensJson, serializer);
+sse_encode_u_32(height, serializer);
+sse_encode_i_32(storageFeeFactor, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 138)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiStorageRentOutputRentEstimateConstMeta,
-        argValues: [address, valueNano, tokensJson, height, storageFeeFactor],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiStorageRentOutputRentEstimateConstMeta,
+            argValues: [address, valueNano, tokensJson, height, storageFeeFactor],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiStorageRentOutputRentEstimateConstMeta =>
-      const TaskConstMeta(
-        debugName: "output_rent_estimate",
-        argNames: [
-          "address",
-          "valueNano",
-          "tokensJson",
-          "height",
-          "storageFeeFactor",
-        ],
-      );
 
-  @override
-  Future<String> crateApiPreparationDetails({
-    required BigInt handleId,
-    required BigInt preparationId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_u_64(preparationId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 139,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiStorageRentOutputRentEstimateConstMeta => const TaskConstMeta(
+            debugName: "output_rent_estimate",
+            argNames: ["address", "valueNano", "tokensJson", "height", "storageFeeFactor"],
+        );
+        
+
+@override Future<String> crateApiPreparationDetails({required BigInt handleId , required BigInt preparationId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_u_64(preparationId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 139, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiPreparationDetailsConstMeta,
-        argValues: [handleId, preparationId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiPreparationDetailsConstMeta,
+            argValues: [handleId, preparationId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiPreparationDetailsConstMeta => const TaskConstMeta(
-    debugName: "preparation_details",
-    argNames: ["handleId", "preparationId"],
-  );
 
-  @override
-  Future<String> crateApiPrepareBurn({
-    required BigInt handleId,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required String burnsJson,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(senderAddress, serializer);
-          sse_encode_list_String(spendAddresses, serializer);
-          sse_encode_String(changeAddress, serializer);
-          sse_encode_String(burnsJson, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 140,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiPreparationDetailsConstMeta => const TaskConstMeta(
+            debugName: "preparation_details",
+            argNames: ["handleId", "preparationId"],
+        );
+        
+
+@override Future<String> crateApiPrepareBurn({required BigInt handleId , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required String burnsJson , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(senderAddress, serializer);
+sse_encode_list_String(spendAddresses, serializer);
+sse_encode_String(changeAddress, serializer);
+sse_encode_String(burnsJson, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 140, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiPrepareBurnConstMeta,
-        argValues: [
-          handleId,
-          senderAddress,
-          spendAddresses,
-          changeAddress,
-          burnsJson,
-          nodeUrl,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiPrepareBurnConstMeta,
+            argValues: [handleId, senderAddress, spendAddresses, changeAddress, burnsJson, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiPrepareBurnConstMeta => const TaskConstMeta(
-    debugName: "prepare_burn",
-    argNames: [
-      "handleId",
-      "senderAddress",
-      "spendAddresses",
-      "changeAddress",
-      "burnsJson",
-      "nodeUrl",
-    ],
-  );
 
-  @override
-  Future<String> crateApiPrepareConsolidate({
-    required BigInt handleId,
-    required List<String> spendAddresses,
-    required List<String> selectedBoxIds,
-    required String changeAddress,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_list_String(spendAddresses, serializer);
-          sse_encode_list_String(selectedBoxIds, serializer);
-          sse_encode_String(changeAddress, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 141,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiPrepareBurnConstMeta => const TaskConstMeta(
+            debugName: "prepare_burn",
+            argNames: ["handleId", "senderAddress", "spendAddresses", "changeAddress", "burnsJson", "nodeUrl"],
+        );
+        
+
+@override Future<String> crateApiPrepareConsolidate({required BigInt handleId , required List<String> spendAddresses , required List<String> selectedBoxIds , required String changeAddress , String? nodeUrl , PlatformInt64? feeNano })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_list_String(spendAddresses, serializer);
+sse_encode_list_String(selectedBoxIds, serializer);
+sse_encode_String(changeAddress, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 141, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiPrepareConsolidateConstMeta,
-        argValues: [
-          handleId,
-          spendAddresses,
-          selectedBoxIds,
-          changeAddress,
-          nodeUrl,
-          feeNano,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiPrepareConsolidateConstMeta,
+            argValues: [handleId, spendAddresses, selectedBoxIds, changeAddress, nodeUrl, feeNano],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiPrepareConsolidateConstMeta => const TaskConstMeta(
-    debugName: "prepare_consolidate",
-    argNames: [
-      "handleId",
-      "spendAddresses",
-      "selectedBoxIds",
-      "changeAddress",
-      "nodeUrl",
-      "feeNano",
-    ],
-  );
 
-  @override
-  Future<String> crateApiPrepareMint({
-    required BigInt handleId,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required String name,
-    required String description,
-    required int decimals,
-    required BigInt amount,
-    String? nftKind,
-    String? nftContentHashHex,
-    String? nftUrl,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(senderAddress, serializer);
-          sse_encode_list_String(spendAddresses, serializer);
-          sse_encode_String(changeAddress, serializer);
-          sse_encode_String(name, serializer);
-          sse_encode_String(description, serializer);
-          sse_encode_u_8(decimals, serializer);
-          sse_encode_u_64(amount, serializer);
-          sse_encode_opt_String(nftKind, serializer);
-          sse_encode_opt_String(nftContentHashHex, serializer);
-          sse_encode_opt_String(nftUrl, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 142,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiPrepareConsolidateConstMeta => const TaskConstMeta(
+            debugName: "prepare_consolidate",
+            argNames: ["handleId", "spendAddresses", "selectedBoxIds", "changeAddress", "nodeUrl", "feeNano"],
+        );
+        
+
+@override Future<String> crateApiPrepareMint({required BigInt handleId , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required String name , required String description , required int decimals , required BigInt amount , String? nftKind , String? nftContentHashHex , String? nftUrl , String? nodeUrl , PlatformInt64? feeNano })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(senderAddress, serializer);
+sse_encode_list_String(spendAddresses, serializer);
+sse_encode_String(changeAddress, serializer);
+sse_encode_String(name, serializer);
+sse_encode_String(description, serializer);
+sse_encode_u_8(decimals, serializer);
+sse_encode_u_64(amount, serializer);
+sse_encode_opt_String(nftKind, serializer);
+sse_encode_opt_String(nftContentHashHex, serializer);
+sse_encode_opt_String(nftUrl, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 142, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiPrepareMintConstMeta,
-        argValues: [
-          handleId,
-          senderAddress,
-          spendAddresses,
-          changeAddress,
-          name,
-          description,
-          decimals,
-          amount,
-          nftKind,
-          nftContentHashHex,
-          nftUrl,
-          nodeUrl,
-          feeNano,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiPrepareMintConstMeta,
+            argValues: [handleId, senderAddress, spendAddresses, changeAddress, name, description, decimals, amount, nftKind, nftContentHashHex, nftUrl, nodeUrl, feeNano],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiPrepareMintConstMeta => const TaskConstMeta(
-    debugName: "prepare_mint",
-    argNames: [
-      "handleId",
-      "senderAddress",
-      "spendAddresses",
-      "changeAddress",
-      "name",
-      "description",
-      "decimals",
-      "amount",
-      "nftKind",
-      "nftContentHashHex",
-      "nftUrl",
-      "nodeUrl",
-      "feeNano",
-    ],
-  );
 
-  @override
-  Future<String> crateApiPrepareRestructure({
-    required BigInt handleId,
-    required List<String> spendAddresses,
-    required List<String> selectedBoxIds,
-    required String outputsJson,
-    required String changeAddress,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_list_String(spendAddresses, serializer);
-          sse_encode_list_String(selectedBoxIds, serializer);
-          sse_encode_String(outputsJson, serializer);
-          sse_encode_String(changeAddress, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 143,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiPrepareMintConstMeta => const TaskConstMeta(
+            debugName: "prepare_mint",
+            argNames: ["handleId", "senderAddress", "spendAddresses", "changeAddress", "name", "description", "decimals", "amount", "nftKind", "nftContentHashHex", "nftUrl", "nodeUrl", "feeNano"],
+        );
+        
+
+@override Future<String> crateApiPrepareRestructure({required BigInt handleId , required List<String> spendAddresses , required List<String> selectedBoxIds , required String outputsJson , required String changeAddress , String? nodeUrl , PlatformInt64? feeNano })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_list_String(spendAddresses, serializer);
+sse_encode_list_String(selectedBoxIds, serializer);
+sse_encode_String(outputsJson, serializer);
+sse_encode_String(changeAddress, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 143, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiPrepareRestructureConstMeta,
-        argValues: [
-          handleId,
-          spendAddresses,
-          selectedBoxIds,
-          outputsJson,
-          changeAddress,
-          nodeUrl,
-          feeNano,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiPrepareRestructureConstMeta,
+            argValues: [handleId, spendAddresses, selectedBoxIds, outputsJson, changeAddress, nodeUrl, feeNano],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiPrepareRestructureConstMeta => const TaskConstMeta(
-    debugName: "prepare_restructure",
-    argNames: [
-      "handleId",
-      "spendAddresses",
-      "selectedBoxIds",
-      "outputsJson",
-      "changeAddress",
-      "nodeUrl",
-      "feeNano",
-    ],
-  );
 
-  @override
-  Future<String> crateApiPrepareSend({
-    required BigInt handleId,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required String recipientAddress,
-    required PlatformInt64 amountNanoErg,
-    String? tokenId,
-    BigInt? tokenAmount,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-    List<String>? inputBoxIds,
-    String? babelTokenId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(senderAddress, serializer);
-          sse_encode_list_String(spendAddresses, serializer);
-          sse_encode_String(changeAddress, serializer);
-          sse_encode_String(recipientAddress, serializer);
-          sse_encode_i_64(amountNanoErg, serializer);
-          sse_encode_opt_String(tokenId, serializer);
-          sse_encode_opt_box_autoadd_u_64(tokenAmount, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
-          sse_encode_opt_list_String(inputBoxIds, serializer);
-          sse_encode_opt_String(babelTokenId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 144,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiPrepareRestructureConstMeta => const TaskConstMeta(
+            debugName: "prepare_restructure",
+            argNames: ["handleId", "spendAddresses", "selectedBoxIds", "outputsJson", "changeAddress", "nodeUrl", "feeNano"],
+        );
+        
+
+@override Future<String> crateApiPrepareSend({required BigInt handleId , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required String recipientAddress , required PlatformInt64 amountNanoErg , String? tokenId , BigInt? tokenAmount , String? nodeUrl , PlatformInt64? feeNano , List<String>? inputBoxIds , String? babelTokenId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(senderAddress, serializer);
+sse_encode_list_String(spendAddresses, serializer);
+sse_encode_String(changeAddress, serializer);
+sse_encode_String(recipientAddress, serializer);
+sse_encode_i_64(amountNanoErg, serializer);
+sse_encode_opt_String(tokenId, serializer);
+sse_encode_opt_box_autoadd_u_64(tokenAmount, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
+sse_encode_opt_list_String(inputBoxIds, serializer);
+sse_encode_opt_String(babelTokenId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 144, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiPrepareSendConstMeta,
-        argValues: [
-          handleId,
-          senderAddress,
-          spendAddresses,
-          changeAddress,
-          recipientAddress,
-          amountNanoErg,
-          tokenId,
-          tokenAmount,
-          nodeUrl,
-          feeNano,
-          inputBoxIds,
-          babelTokenId,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiPrepareSendConstMeta,
+            argValues: [handleId, senderAddress, spendAddresses, changeAddress, recipientAddress, amountNanoErg, tokenId, tokenAmount, nodeUrl, feeNano, inputBoxIds, babelTokenId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiPrepareSendConstMeta => const TaskConstMeta(
-    debugName: "prepare_send",
-    argNames: [
-      "handleId",
-      "senderAddress",
-      "spendAddresses",
-      "changeAddress",
-      "recipientAddress",
-      "amountNanoErg",
-      "tokenId",
-      "tokenAmount",
-      "nodeUrl",
-      "feeNano",
-      "inputBoxIds",
-      "babelTokenId",
-    ],
-  );
 
-  @override
-  Future<String> crateApiPrepareSendMulti({
-    required BigInt handleId,
-    required String senderAddress,
-    required List<String> spendAddresses,
-    required String changeAddress,
-    required String recipientsJson,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-    List<String>? inputBoxIds,
-    String? babelTokenId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(senderAddress, serializer);
-          sse_encode_list_String(spendAddresses, serializer);
-          sse_encode_String(changeAddress, serializer);
-          sse_encode_String(recipientsJson, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
-          sse_encode_opt_list_String(inputBoxIds, serializer);
-          sse_encode_opt_String(babelTokenId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 145,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiPrepareSendConstMeta => const TaskConstMeta(
+            debugName: "prepare_send",
+            argNames: ["handleId", "senderAddress", "spendAddresses", "changeAddress", "recipientAddress", "amountNanoErg", "tokenId", "tokenAmount", "nodeUrl", "feeNano", "inputBoxIds", "babelTokenId"],
+        );
+        
+
+@override Future<String> crateApiPrepareSendMulti({required BigInt handleId , required String senderAddress , required List<String> spendAddresses , required String changeAddress , required String recipientsJson , String? nodeUrl , PlatformInt64? feeNano , List<String>? inputBoxIds , String? babelTokenId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(senderAddress, serializer);
+sse_encode_list_String(spendAddresses, serializer);
+sse_encode_String(changeAddress, serializer);
+sse_encode_String(recipientsJson, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
+sse_encode_opt_list_String(inputBoxIds, serializer);
+sse_encode_opt_String(babelTokenId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 145, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiPrepareSendMultiConstMeta,
-        argValues: [
-          handleId,
-          senderAddress,
-          spendAddresses,
-          changeAddress,
-          recipientsJson,
-          nodeUrl,
-          feeNano,
-          inputBoxIds,
-          babelTokenId,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiPrepareSendMultiConstMeta,
+            argValues: [handleId, senderAddress, spendAddresses, changeAddress, recipientsJson, nodeUrl, feeNano, inputBoxIds, babelTokenId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiPrepareSendMultiConstMeta => const TaskConstMeta(
-    debugName: "prepare_send_multi",
-    argNames: [
-      "handleId",
-      "senderAddress",
-      "spendAddresses",
-      "changeAddress",
-      "recipientsJson",
-      "nodeUrl",
-      "feeNano",
-      "inputBoxIds",
-      "babelTokenId",
-    ],
-  );
 
-  @override
-  Future<String> crateApiPrepareSplitErg({
-    required BigInt handleId,
-    required List<String> spendAddresses,
-    required List<String> selectedBoxIds,
-    required int count,
-    required PlatformInt64 amountPerBoxNano,
-    required String changeAddress,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_list_String(spendAddresses, serializer);
-          sse_encode_list_String(selectedBoxIds, serializer);
-          sse_encode_u_32(count, serializer);
-          sse_encode_i_64(amountPerBoxNano, serializer);
-          sse_encode_String(changeAddress, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 146,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiPrepareSendMultiConstMeta => const TaskConstMeta(
+            debugName: "prepare_send_multi",
+            argNames: ["handleId", "senderAddress", "spendAddresses", "changeAddress", "recipientsJson", "nodeUrl", "feeNano", "inputBoxIds", "babelTokenId"],
+        );
+        
+
+@override Future<String> crateApiPrepareSplitErg({required BigInt handleId , required List<String> spendAddresses , required List<String> selectedBoxIds , required int count , required PlatformInt64 amountPerBoxNano , required String changeAddress , String? nodeUrl , PlatformInt64? feeNano })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_list_String(spendAddresses, serializer);
+sse_encode_list_String(selectedBoxIds, serializer);
+sse_encode_u_32(count, serializer);
+sse_encode_i_64(amountPerBoxNano, serializer);
+sse_encode_String(changeAddress, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 146, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiPrepareSplitErgConstMeta,
-        argValues: [
-          handleId,
-          spendAddresses,
-          selectedBoxIds,
-          count,
-          amountPerBoxNano,
-          changeAddress,
-          nodeUrl,
-          feeNano,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiPrepareSplitErgConstMeta,
+            argValues: [handleId, spendAddresses, selectedBoxIds, count, amountPerBoxNano, changeAddress, nodeUrl, feeNano],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiPrepareSplitErgConstMeta => const TaskConstMeta(
-    debugName: "prepare_split_erg",
-    argNames: [
-      "handleId",
-      "spendAddresses",
-      "selectedBoxIds",
-      "count",
-      "amountPerBoxNano",
-      "changeAddress",
-      "nodeUrl",
-      "feeNano",
-    ],
-  );
 
-  @override
-  Future<String> crateApiPrepareSplitToken({
-    required BigInt handleId,
-    required List<String> spendAddresses,
-    required List<String> selectedBoxIds,
-    required String tokenId,
-    required int count,
-    required BigInt amountPerBox,
-    required PlatformInt64 ergPerBoxNano,
-    required String changeAddress,
-    String? nodeUrl,
-    PlatformInt64? feeNano,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_list_String(spendAddresses, serializer);
-          sse_encode_list_String(selectedBoxIds, serializer);
-          sse_encode_String(tokenId, serializer);
-          sse_encode_u_32(count, serializer);
-          sse_encode_u_64(amountPerBox, serializer);
-          sse_encode_i_64(ergPerBoxNano, serializer);
-          sse_encode_String(changeAddress, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 147,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiPrepareSplitErgConstMeta => const TaskConstMeta(
+            debugName: "prepare_split_erg",
+            argNames: ["handleId", "spendAddresses", "selectedBoxIds", "count", "amountPerBoxNano", "changeAddress", "nodeUrl", "feeNano"],
+        );
+        
+
+@override Future<String> crateApiPrepareSplitToken({required BigInt handleId , required List<String> spendAddresses , required List<String> selectedBoxIds , required String tokenId , required int count , required BigInt amountPerBox , required PlatformInt64 ergPerBoxNano , required String changeAddress , String? nodeUrl , PlatformInt64? feeNano })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_list_String(spendAddresses, serializer);
+sse_encode_list_String(selectedBoxIds, serializer);
+sse_encode_String(tokenId, serializer);
+sse_encode_u_32(count, serializer);
+sse_encode_u_64(amountPerBox, serializer);
+sse_encode_i_64(ergPerBoxNano, serializer);
+sse_encode_String(changeAddress, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_opt_box_autoadd_i_64(feeNano, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 147, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiPrepareSplitTokenConstMeta,
-        argValues: [
-          handleId,
-          spendAddresses,
-          selectedBoxIds,
-          tokenId,
-          count,
-          amountPerBox,
-          ergPerBoxNano,
-          changeAddress,
-          nodeUrl,
-          feeNano,
-        ],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiPrepareSplitTokenConstMeta,
+            argValues: [handleId, spendAddresses, selectedBoxIds, tokenId, count, amountPerBox, ergPerBoxNano, changeAddress, nodeUrl, feeNano],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiPrepareSplitTokenConstMeta => const TaskConstMeta(
-    debugName: "prepare_split_token",
-    argNames: [
-      "handleId",
-      "spendAddresses",
-      "selectedBoxIds",
-      "tokenId",
-      "count",
-      "amountPerBox",
-      "ergPerBoxNano",
-      "changeAddress",
-      "nodeUrl",
-      "feeNano",
-    ],
-  );
 
-  @override
-  Future<String> crateApiProbeNetwork() {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 148,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiPrepareSplitTokenConstMeta => const TaskConstMeta(
+            debugName: "prepare_split_token",
+            argNames: ["handleId", "spendAddresses", "selectedBoxIds", "tokenId", "count", "amountPerBox", "ergPerBoxNano", "changeAddress", "nodeUrl", "feeNano"],
+        );
+        
+
+@override Future<String> crateApiProbeNetwork()  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 148, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiProbeNetworkConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiProbeNetworkConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiProbeNetworkConstMeta =>
-      const TaskConstMeta(debugName: "probe_network", argNames: []);
 
-  @override
-  Future<String> crateApiStorageRentRentParameters({String? nodeUrl}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 149,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiProbeNetworkConstMeta => const TaskConstMeta(
+            debugName: "probe_network",
+            argNames: [],
+        );
+        
+
+@override Future<String> crateApiStorageRentRentParameters({String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 149, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiStorageRentRentParametersConstMeta,
-        argValues: [nodeUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiStorageRentRentParametersConstMeta,
+            argValues: [nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiStorageRentRentParametersConstMeta =>
-      const TaskConstMeta(debugName: "rent_parameters", argNames: ["nodeUrl"]);
 
-  @override
-  Future<String> crateApiSendErg({
-    required BigInt handleId,
-    required BigInt preparationId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_u_64(preparationId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 150,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiStorageRentRentParametersConstMeta => const TaskConstMeta(
+            debugName: "rent_parameters",
+            argNames: ["nodeUrl"],
+        );
+        
+
+@override Future<String> crateApiSendErg({required BigInt handleId , required BigInt preparationId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_u_64(preparationId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 150, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiSendErgConstMeta,
-        argValues: [handleId, preparationId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiSendErgConstMeta,
+            argValues: [handleId, preparationId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiSendErgConstMeta => const TaskConstMeta(
-    debugName: "send_erg",
-    argNames: ["handleId", "preparationId"],
-  );
 
-  @override
-  Future<void> crateApiSetNetwork({
-    required List<String> nodeUrls,
-    String? explorerUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_String(nodeUrls, serializer);
-          sse_encode_opt_String(explorerUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 151,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiSendErgConstMeta => const TaskConstMeta(
+            debugName: "send_erg",
+            argNames: ["handleId", "preparationId"],
+        );
+        
+
+@override Future<void> crateApiSetNetwork({required List<String> nodeUrls , String? explorerUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_list_String(nodeUrls, serializer);
+sse_encode_opt_String(explorerUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 151, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiSetNetworkConstMeta,
-        argValues: [nodeUrls, explorerUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiSetNetworkConstMeta,
+            argValues: [nodeUrls, explorerUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiSetNetworkConstMeta => const TaskConstMeta(
-    debugName: "set_network",
-    argNames: ["nodeUrls", "explorerUrl"],
-  );
 
-  @override
-  void crateApiMempoolSetSpendUnconfirmed({required bool allow}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_bool(allow, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 152,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiSetNetworkConstMeta => const TaskConstMeta(
+            debugName: "set_network",
+            argNames: ["nodeUrls", "explorerUrl"],
+        );
+        
+
+@override void crateApiMempoolSetSpendUnconfirmed({required bool allow })  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_bool(allow, serializer);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 152)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiMempoolSetSpendUnconfirmedConstMeta,
-        argValues: [allow],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiMempoolSetSpendUnconfirmedConstMeta,
+            argValues: [allow],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiMempoolSetSpendUnconfirmedConstMeta =>
-      const TaskConstMeta(
-        debugName: "set_spend_unconfirmed",
-        argNames: ["allow"],
-      );
 
-  @override
-  Future<String> crateApiSignPreparation({
-    required BigInt handleId,
-    required BigInt preparationId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_u_64(preparationId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 153,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiMempoolSetSpendUnconfirmedConstMeta => const TaskConstMeta(
+            debugName: "set_spend_unconfirmed",
+            argNames: ["allow"],
+        );
+        
+
+@override Future<String> crateApiSignPreparation({required BigInt handleId , required BigInt preparationId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_u_64(preparationId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 153, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiSignPreparationConstMeta,
-        argValues: [handleId, preparationId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiSignPreparationConstMeta,
+            argValues: [handleId, preparationId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiSignPreparationConstMeta => const TaskConstMeta(
-    debugName: "sign_preparation",
-    argNames: ["handleId", "preparationId"],
-  );
 
-  @override
-  Future<String> crateApiSignReducedTransaction({
-    required BigInt handleId,
-    required List<int> reducedTxBytes,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_list_prim_u_8_loose(reducedTxBytes, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 154,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiSignPreparationConstMeta => const TaskConstMeta(
+            debugName: "sign_preparation",
+            argNames: ["handleId", "preparationId"],
+        );
+        
+
+@override Future<String> crateApiSignReducedTransaction({required BigInt handleId , required List<int> reducedTxBytes })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_list_prim_u_8_loose(reducedTxBytes, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 154, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiSignReducedTransactionConstMeta,
-        argValues: [handleId, reducedTxBytes],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiSignReducedTransactionConstMeta,
+            argValues: [handleId, reducedTxBytes],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiSignReducedTransactionConstMeta =>
-      const TaskConstMeta(
-        debugName: "sign_reduced_transaction",
-        argNames: ["handleId", "reducedTxBytes"],
-      );
 
-  @override
-  bool crateApiMempoolSpendUnconfirmed() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 155,
-          )!;
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiSignReducedTransactionConstMeta => const TaskConstMeta(
+            debugName: "sign_reduced_transaction",
+            argNames: ["handleId", "reducedTxBytes"],
+        );
+        
+
+@override bool crateApiMempoolSpendUnconfirmed()  { return handler.executeSync(SyncTask(
+            callFfi: () {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 155)!;
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_bool,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiMempoolSpendUnconfirmedConstMeta,
-        argValues: [],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiMempoolSpendUnconfirmedConstMeta,
+            argValues: [],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiMempoolSpendUnconfirmedConstMeta =>
-      const TaskConstMeta(debugName: "spend_unconfirmed", argNames: []);
 
-  @override
-  Future<String> crateApiSubmitSignedTransaction({
-    required String txJson,
-    String? nodeUrl,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(txJson, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 156,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiMempoolSpendUnconfirmedConstMeta => const TaskConstMeta(
+            debugName: "spend_unconfirmed",
+            argNames: [],
+        );
+        
+
+@override Future<String> crateApiSubmitSignedTransaction({required String txJson , String? nodeUrl })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(txJson, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 156, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiSubmitSignedTransactionConstMeta,
-        argValues: [txJson, nodeUrl],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiSubmitSignedTransactionConstMeta,
+            argValues: [txJson, nodeUrl],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiSubmitSignedTransactionConstMeta =>
-      const TaskConstMeta(
-        debugName: "submit_signed_transaction",
-        argNames: ["txJson", "nodeUrl"],
-      );
 
-  @override
-  Future<String> crateApiUnwrapKeyWithPin({
-    required String pinWrapJson,
-    required String pin,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(pinWrapJson, serializer);
-          sse_encode_String(pin, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 157,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiSubmitSignedTransactionConstMeta => const TaskConstMeta(
+            debugName: "submit_signed_transaction",
+            argNames: ["txJson", "nodeUrl"],
+        );
+        
+
+@override Future<String> crateApiUnwrapKeyWithPin({required String pinWrapJson , required String pin })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(pinWrapJson, serializer);
+sse_encode_String(pin, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 157, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiUnwrapKeyWithPinConstMeta,
-        argValues: [pinWrapJson, pin],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiUnwrapKeyWithPinConstMeta,
+            argValues: [pinWrapJson, pin],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiUnwrapKeyWithPinConstMeta => const TaskConstMeta(
-    debugName: "unwrap_key_with_pin",
-    argNames: ["pinWrapJson", "pin"],
-  );
 
-  @override
-  Future<bool> crateApiValidateErgoAddress({required String address}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(address, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 158,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiUnwrapKeyWithPinConstMeta => const TaskConstMeta(
+            debugName: "unwrap_key_with_pin",
+            argNames: ["pinWrapJson", "pin"],
+        );
+        
+
+@override Future<bool> crateApiValidateErgoAddress({required String address })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(address, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 158, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_bool,
           decodeErrorData: null,
-        ),
-        constMeta: kCrateApiValidateErgoAddressConstMeta,
-        argValues: [address],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiValidateErgoAddressConstMeta,
+            argValues: [address],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiValidateErgoAddressConstMeta =>
-      const TaskConstMeta(
-        debugName: "validate_ergo_address",
-        argNames: ["address"],
-      );
 
-  @override
-  Future<String> crateApiWalkSingletonLineage({
-    required String singletonTokenId,
-    required String startingBoxId,
-    String? nodeUrl,
-    int? maxHops,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(singletonTokenId, serializer);
-          sse_encode_String(startingBoxId, serializer);
-          sse_encode_opt_String(nodeUrl, serializer);
-          sse_encode_opt_box_autoadd_u_32(maxHops, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 159,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiValidateErgoAddressConstMeta => const TaskConstMeta(
+            debugName: "validate_ergo_address",
+            argNames: ["address"],
+        );
+        
+
+@override Future<String> crateApiWalkSingletonLineage({required String singletonTokenId , required String startingBoxId , String? nodeUrl , int? maxHops })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(singletonTokenId, serializer);
+sse_encode_String(startingBoxId, serializer);
+sse_encode_opt_String(nodeUrl, serializer);
+sse_encode_opt_box_autoadd_u_32(maxHops, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 159, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiWalkSingletonLineageConstMeta,
-        argValues: [singletonTokenId, startingBoxId, nodeUrl, maxHops],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiWalkSingletonLineageConstMeta,
+            argValues: [singletonTokenId, startingBoxId, nodeUrl, maxHops],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiWalkSingletonLineageConstMeta =>
-      const TaskConstMeta(
-        debugName: "walk_singleton_lineage",
-        argNames: ["singletonTokenId", "startingBoxId", "nodeUrl", "maxHops"],
-      );
 
-  @override
-  Future<String> crateApiWalletCreate({
-    required String mnemonicPhrase,
-    required String passphrase,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(mnemonicPhrase, serializer);
-          sse_encode_String(passphrase, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 160,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiWalkSingletonLineageConstMeta => const TaskConstMeta(
+            debugName: "walk_singleton_lineage",
+            argNames: ["singletonTokenId", "startingBoxId", "nodeUrl", "maxHops"],
+        );
+        
+
+@override Future<String> crateApiWalletCreate({required String mnemonicPhrase , required String passphrase })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(mnemonicPhrase, serializer);
+sse_encode_String(passphrase, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 160, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiWalletCreateConstMeta,
-        argValues: [mnemonicPhrase, passphrase],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiWalletCreateConstMeta,
+            argValues: [mnemonicPhrase, passphrase],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiWalletCreateConstMeta => const TaskConstMeta(
-    debugName: "wallet_create",
-    argNames: ["mnemonicPhrase", "passphrase"],
-  );
 
-  @override
-  Future<bool> crateApiWalletIsUnlocked({required BigInt handleId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 161,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiWalletCreateConstMeta => const TaskConstMeta(
+            debugName: "wallet_create",
+            argNames: ["mnemonicPhrase", "passphrase"],
+        );
+        
+
+@override Future<bool> crateApiWalletIsUnlocked({required BigInt handleId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 161, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_bool,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiWalletIsUnlockedConstMeta,
-        argValues: [handleId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiWalletIsUnlockedConstMeta,
+            argValues: [handleId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiWalletIsUnlockedConstMeta => const TaskConstMeta(
-    debugName: "wallet_is_unlocked",
-    argNames: ["handleId"],
-  );
 
-  @override
-  Future<void> crateApiWalletLock({required BigInt handleId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 162,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiWalletIsUnlockedConstMeta => const TaskConstMeta(
+            debugName: "wallet_is_unlocked",
+            argNames: ["handleId"],
+        );
+        
+
+@override Future<void> crateApiWalletLock({required BigInt handleId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 162, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiWalletLockConstMeta,
-        argValues: [handleId],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiWalletLockConstMeta,
+            argValues: [handleId],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiWalletLockConstMeta =>
-      const TaskConstMeta(debugName: "wallet_lock", argNames: ["handleId"]);
 
-  @override
-  Future<bool> crateApiWalletOwnsAddress({
-    required BigInt handleId,
-    required String address,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_64(handleId, serializer);
-          sse_encode_String(address, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 163,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiWalletLockConstMeta => const TaskConstMeta(
+            debugName: "wallet_lock",
+            argNames: ["handleId"],
+        );
+        
+
+@override Future<bool> crateApiWalletOwnsAddress({required BigInt handleId , required String address })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_u_64(handleId, serializer);
+sse_encode_String(address, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 163, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_bool,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiWalletOwnsAddressConstMeta,
-        argValues: [handleId, address],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiWalletOwnsAddressConstMeta,
+            argValues: [handleId, address],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiWalletOwnsAddressConstMeta => const TaskConstMeta(
-    debugName: "wallet_owns_address",
-    argNames: ["handleId", "address"],
-  );
 
-  @override
-  Future<BigInt> crateApiWalletRestore({
-    required String encryptedSeedJson,
-    String? wrapKey,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(encryptedSeedJson, serializer);
-          sse_encode_opt_String(wrapKey, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 164,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiWalletOwnsAddressConstMeta => const TaskConstMeta(
+            debugName: "wallet_owns_address",
+            argNames: ["handleId", "address"],
+        );
+        
+
+@override Future<BigInt> crateApiWalletRestore({required String encryptedSeedJson , String? wrapKey })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(encryptedSeedJson, serializer);
+sse_encode_opt_String(wrapKey, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 164, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_u_64,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiWalletRestoreConstMeta,
-        argValues: [encryptedSeedJson, wrapKey],
-        apiImpl: this,
-      ),
-    );
-  }
+        )
+        ,
+            constMeta: kCrateApiWalletRestoreConstMeta,
+            argValues: [encryptedSeedJson, wrapKey],
+            apiImpl: this,
+        )); }
 
-  TaskConstMeta get kCrateApiWalletRestoreConstMeta => const TaskConstMeta(
-    debugName: "wallet_restore",
-    argNames: ["encryptedSeedJson", "wrapKey"],
-  );
 
-  @override
-  Future<String> crateApiWrapKeyWithPin({
-    required String wrapKeyHex,
-    required String pin,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(wrapKeyHex, serializer);
-          sse_encode_String(pin, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 165,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
+        TaskConstMeta get kCrateApiWalletRestoreConstMeta => const TaskConstMeta(
+            debugName: "wallet_restore",
+            argNames: ["encryptedSeedJson", "wrapKey"],
+        );
+        
+
+@override Future<String> crateApiWrapKeyWithPin({required String wrapKeyHex , required String pin })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              
+            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_String(wrapKeyHex, serializer);
+sse_encode_String(pin, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 165, port: port_);
+            
+            },
+            codec: 
+        SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiWrapKeyWithPinConstMeta,
-        argValues: [wrapKeyHex, pin],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiWrapKeyWithPinConstMeta => const TaskConstMeta(
-    debugName: "wrap_key_with_pin",
-    argNames: ["wrapKeyHex", "pin"],
-  );
-
-  @protected
-  String dco_decode_String(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as String;
-  }
-
-  @protected
-  AccountSpendingView dco_decode_account_spending_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
-    return AccountSpendingView(
-      readAt: dco_decode_i_64(arr[0]),
-      balanceMu: dco_decode_String(arr[1]),
-      spentMu: dco_decode_String(arr[2]),
-      receivedMu: dco_decode_String(arr[3]),
-      returnedMu: dco_decode_String(arr[4]),
-      since: dco_decode_i_64(arr[5]),
-      partial: dco_decode_bool(arr[6]),
-      incomplete: dco_decode_bool(arr[7]),
-      stopped: dco_decode_bool(arr[8]),
-      kinds: dco_decode_list_kind_flow_view(arr[9]),
-    );
-  }
-
-  @protected
-  ApiSlotView dco_decode_api_slot_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return ApiSlotView(
-      port: dco_decode_i_32(arr[0]),
-      transport: dco_decode_list_String(arr[1]),
-      protocolStack: dco_decode_list_protocol_view(arr[2]),
-      muPerCall: dco_decode_list_named_value_view(arr[3]),
-      chat: dco_decode_bool(arr[4]),
-    );
-  }
-
-  @protected
-  AwakeResourcesView dco_decode_awake_resources_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return AwakeResourcesView(
-      cpuQuota: dco_decode_u_64(arr[0]),
-      cpuPeriod: dco_decode_u_64(arr[1]),
-      memLimit: dco_decode_u_64(arr[2]),
-      source: dco_decode_resources_source_view(arr[3]),
-    );
-  }
-
-  @protected
-  BalancerWeightsView dco_decode_balancer_weights_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return BalancerWeightsView(
-      price: dco_decode_f_64(arr[0]),
-      reputation: dco_decode_f_64(arr[1]),
-      onchain: dco_decode_f_64(arr[2]),
-      donation: dco_decode_f_64(arr[3]),
-      priority: dco_decode_f_64(arr[4]),
-    );
-  }
-
-  @protected
-  bool dco_decode_bool(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as bool;
-  }
-
-  @protected
-  AccountSpendingView dco_decode_box_autoadd_account_spending_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_account_spending_view(raw);
-  }
-
-  @protected
-  AwakeResourcesView dco_decode_box_autoadd_awake_resources_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_awake_resources_view(raw);
-  }
-
-  @protected
-  BtcDescriptors dco_decode_box_autoadd_btc_descriptors(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_btc_descriptors(raw);
-  }
-
-  @protected
-  BtcPaymentRequest dco_decode_box_autoadd_btc_payment_request(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_btc_payment_request(raw);
-  }
-
-  @protected
-  CatalogTypeIds dco_decode_box_autoadd_catalog_type_ids(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_catalog_type_ids(raw);
-  }
-
-  @protected
-  CelautErrorKind dco_decode_box_autoadd_celaut_error_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_celaut_error_kind(raw);
-  }
-
-  @protected
-  DescendantRefusalKind dco_decode_box_autoadd_descendant_refusal_kind(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_descendant_refusal_kind(raw);
-  }
-
-  @protected
-  double dco_decode_box_autoadd_f_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as double;
-  }
-
-  @protected
-  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_i_64(raw);
-  }
-
-  @protected
-  InviteAttemptKind dco_decode_box_autoadd_invite_attempt_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_invite_attempt_kind(raw);
-  }
-
-  @protected
-  KnownNodeView dco_decode_box_autoadd_known_node_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_known_node_view(raw);
-  }
-
-  @protected
-  NodeAddress dco_decode_box_autoadd_node_address(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_node_address(raw);
-  }
-
-  @protected
-  PendingLinkView dco_decode_box_autoadd_pending_link_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_pending_link_view(raw);
-  }
-
-  @protected
-  ResourceRefusalView dco_decode_box_autoadd_resource_refusal_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_resource_refusal_view(raw);
-  }
-
-  @protected
-  SysresourcesView dco_decode_box_autoadd_sysresources_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_sysresources_view(raw);
-  }
-
-  @protected
-  int dco_decode_box_autoadd_u_16(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as int;
-  }
-
-  @protected
-  int dco_decode_box_autoadd_u_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as int;
-  }
-
-  @protected
-  BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_u_64(raw);
-  }
-
-  @protected
-  BtcAddressView dco_decode_btc_address_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return BtcAddressView(
-      address: dco_decode_String(arr[0]),
-      index: dco_decode_u_32(arr[1]),
-      change: dco_decode_bool(arr[2]),
-      used: dco_decode_bool(arr[3]),
-      sat: dco_decode_u_64(arr[4]),
-      utxos: dco_decode_u_32(arr[5]),
-    );
-  }
-
-  @protected
-  BtcDepositDoneView dco_decode_btc_deposit_done_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return BtcDepositDoneView(
-      depositId: dco_decode_String(arr[0]),
-      txId: dco_decode_String(arr[1]),
-      accepted: dco_decode_bool(arr[2]),
-      nodeMessage: dco_decode_opt_String(arr[3]),
-      clientBalanceMu: dco_decode_String(arr[4]),
-    );
-  }
-
-  @protected
-  BtcDepositNodeView dco_decode_btc_deposit_node_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
-    return BtcDepositNodeView(
-      peerId: dco_decode_String(arr[0]),
-      networks: dco_decode_list_String(arr[1]),
-      accepts: dco_decode_bool(arr[2]),
-      reason: dco_decode_String(arr[3]),
-      payToAddress: dco_decode_String(arr[4]),
-      muPerSat: dco_decode_String(arr[5]),
-      confirmations: dco_decode_u_32(arr[6]),
-      nodeSaysConfirmations: dco_decode_bool(arr[7]),
-      clientBalanceMu: dco_decode_String(arr[8]),
-    );
-  }
-
-  @protected
-  BtcDepositPreparedView dco_decode_btc_deposit_prepared_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return BtcDepositPreparedView(
-      depositId: dco_decode_String(arr[0]),
-      peerId: dco_decode_String(arr[1]),
-      payToAddress: dco_decode_String(arr[2]),
-      mu: dco_decode_String(arr[3]),
-      confirmations: dco_decode_u_32(arr[4]),
-      transaction: dco_decode_btc_prepared_view(arr[5]),
-    );
-  }
-
-  @protected
-  BtcDepositSentView dco_decode_btc_deposit_sent_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
-    return BtcDepositSentView(
-      depositId: dco_decode_String(arr[0]),
-      peerId: dco_decode_String(arr[1]),
-      address: dco_decode_String(arr[2]),
-      network: dco_decode_String(arr[3]),
-      sat: dco_decode_u_64(arr[4]),
-      mu: dco_decode_String(arr[5]),
-      txId: dco_decode_String(arr[6]),
-      confirmations: dco_decode_u_32(arr[7]),
-      madeAt: dco_decode_i_64(arr[8]),
-    );
-  }
-
-  @protected
-  BtcDepositStatusView dco_decode_btc_deposit_status_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return BtcDepositStatusView(
-      confirmations: dco_decode_u_32(arr[0]),
-      needed: dco_decode_u_32(arr[1]),
-      known: dco_decode_bool(arr[2]),
-    );
-  }
-
-  @protected
-  BtcDescriptors dco_decode_btc_descriptors(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return BtcDescriptors(
-      network: dco_decode_String(arr[0]),
-      receive: dco_decode_String(arr[1]),
-      change: dco_decode_String(arr[2]),
-    );
-  }
-
-  @protected
-  BtcError dco_decode_btc_error(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return BtcError(
-      kind: dco_decode_btc_error_kind(arr[0]),
-      message: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  BtcErrorKind dco_decode_btc_error_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return BtcErrorKind.values[raw as int];
-  }
-
-  @protected
-  BtcFeeRates dco_decode_btc_fee_rates(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return BtcFeeRates(
-      fast: dco_decode_f_64(arr[0]),
-      normal: dco_decode_f_64(arr[1]),
-      slow: dco_decode_f_64(arr[2]),
-      estimated: dco_decode_bool(arr[3]),
-    );
-  }
-
-  @protected
-  BtcPaymentRequest dco_decode_btc_payment_request(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return BtcPaymentRequest(
-      address: dco_decode_String(arr[0]),
-      amountSat: dco_decode_u_64(arr[1]),
-      label: dco_decode_String(arr[2]),
-      message: dco_decode_String(arr[3]),
-    );
-  }
-
-  @protected
-  BtcPreparedView dco_decode_btc_prepared_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-    return BtcPreparedView(
-      id: dco_decode_u_64(arr[0]),
-      to: dco_decode_String(arr[1]),
-      amountSat: dco_decode_u_64(arr[2]),
-      feeSat: dco_decode_u_64(arr[3]),
-      feeRate: dco_decode_f_64(arr[4]),
-      changeSat: dco_decode_u_64(arr[5]),
-      txid: dco_decode_String(arr[6]),
-      replaces: dco_decode_String(arr[7]),
-    );
-  }
-
-  @protected
-  BtcTxDetailView dco_decode_btc_tx_detail_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return BtcTxDetailView(
-      tx: dco_decode_btc_tx_view(arr[0]),
-      inputs: dco_decode_list_btc_tx_part_view(arr[1]),
-      outputs: dco_decode_list_btc_tx_part_view(arr[2]),
-      vsize: dco_decode_u_64(arr[3]),
-      feeRate: dco_decode_f_64(arr[4]),
-      canBump: dco_decode_bool(arr[5]),
-    );
-  }
-
-  @protected
-  BtcTxPartView dco_decode_btc_tx_part_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return BtcTxPartView(
-      address: dco_decode_String(arr[0]),
-      sat: dco_decode_u_64(arr[1]),
-      satKnown: dco_decode_bool(arr[2]),
-      mine: dco_decode_bool(arr[3]),
-      data: dco_decode_bool(arr[4]),
-    );
-  }
-
-  @protected
-  BtcTxView dco_decode_btc_tx_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return BtcTxView(
-      txid: dco_decode_String(arr[0]),
-      netSat: dco_decode_i_64(arr[1]),
-      feeSat: dco_decode_u_64(arr[2]),
-      feeKnown: dco_decode_bool(arr[3]),
-      confirmations: dco_decode_u_32(arr[4]),
-      time: dco_decode_u_64(arr[5]),
-    );
-  }
-
-  @protected
-  BtcUtxoView dco_decode_btc_utxo_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return BtcUtxoView(
-      txid: dco_decode_String(arr[0]),
-      vout: dco_decode_u_32(arr[1]),
-      sat: dco_decode_u_64(arr[2]),
-      address: dco_decode_String(arr[3]),
-      change: dco_decode_bool(arr[4]),
-      confirmations: dco_decode_u_32(arr[5]),
-    );
-  }
-
-  @protected
-  BtcWalletView dco_decode_btc_wallet_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
-    return BtcWalletView(
-      network: dco_decode_String(arr[0]),
-      server: dco_decode_String(arr[1]),
-      receiveAddress: dco_decode_String(arr[2]),
-      confirmedSat: dco_decode_u_64(arr[3]),
-      pendingSat: dco_decode_u_64(arr[4]),
-      immatureSat: dco_decode_u_64(arr[5]),
-      tipHeight: dco_decode_u_32(arr[6]),
-    );
-  }
-
-  @protected
-  BtcWatchView dco_decode_btc_watch_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return BtcWatchView(
-      wallet: dco_decode_btc_wallet_view(arr[0]),
-      transactions: dco_decode_list_btc_tx_view(arr[1]),
-    );
-  }
-
-  @protected
-  BytesTotalView dco_decode_bytes_total_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return BytesTotalView(
-      total: dco_decode_opt_box_autoadd_i_64(arr[0]),
-      known: dco_decode_i_64(arr[1]),
-      unknownNodes: dco_decode_u_32(arr[2]),
-      atLeast: dco_decode_bool(arr[3]),
-    );
-  }
-
-  @protected
-  CatalogTypeIds dco_decode_catalog_type_ids(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return CatalogTypeIds(
-      objective: dco_decode_String(arr[0]),
-      coverage: dco_decode_String(arr[1]),
-      benchmark: dco_decode_String(arr[2]),
-      result: dco_decode_String(arr[3]),
-    );
-  }
-
-  @protected
-  CelautDatabaseView dco_decode_celaut_database_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return CelautDatabaseView(
-      path: dco_decode_String(arr[0]),
-      nodes: dco_decode_u_32(arr[1]),
-      instances: dco_decode_u_32(arr[2]),
-      deposits: dco_decode_u_32(arr[3]),
-      setAsidePath: dco_decode_opt_String(arr[4]),
-    );
-  }
-
-  @protected
-  CelautError dco_decode_celaut_error(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return CelautError(
-      kind: dco_decode_celaut_error_kind(arr[0]),
-      message: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  CelautErrorKind dco_decode_celaut_error_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return CelautErrorKind.values[raw as int];
-  }
-
-  @protected
-  ChatSupportView dco_decode_chat_support_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return ChatSupportView.values[raw as int];
-  }
-
-  @protected
-  CheckReportView dco_decode_check_report_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return CheckReportView(
-      descendant: dco_decode_descendant_view(arr[0]),
-      newDescendants: dco_decode_list_String(arr[1]),
-      tooDeep: dco_decode_u_32(arr[2]),
-      tooMany: dco_decode_u_32(arr[3]),
-      findings: dco_decode_list_descendant_finding_view(arr[4]),
-    );
-  }
-
-  @protected
-  ComputeOverviewView dco_decode_compute_overview_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
-    return ComputeOverviewView(
-      nodesCounted: dco_decode_u_32(arr[0]),
-      nodesUnreachable: dco_decode_u_32(arr[1]),
-      cpuCores: dco_decode_cores_total_view(arr[2]),
-      memBytes: dco_decode_bytes_total_view(arr[3]),
-      diskBytes: dco_decode_bytes_total_view(arr[4]),
-      creditNanoErg: dco_decode_nano_erg_total_view(arr[5]),
-      paidNanoErg: dco_decode_nano_erg_total_view(arr[6]),
-      freeNanoErg: dco_decode_nano_erg_total_view(arr[7]),
-      nodes: dco_decode_list_node_compute_view(arr[8]),
-      instances: dco_decode_list_running_instance_view(arr[9]),
-    );
-  }
-
-  @protected
-  CoresTotalView dco_decode_cores_total_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return CoresTotalView(
-      total: dco_decode_opt_box_autoadd_f_64(arr[0]),
-      known: dco_decode_f_64(arr[1]),
-      unknownNodes: dco_decode_u_32(arr[2]),
-      atLeast: dco_decode_bool(arr[3]),
-    );
-  }
-
-  @protected
-  DeclaredVariableView dco_decode_declared_variable_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return DeclaredVariableView(
-      name: dco_decode_String(arr[0]),
-      tags: dco_decode_list_String(arr[1]),
-      prose: dco_decode_String(arr[2]),
-    );
-  }
-
-  @protected
-  DepositDoneView dco_decode_deposit_done_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return DepositDoneView(
-      depositId: dco_decode_String(arr[0]),
-      txId: dco_decode_String(arr[1]),
-      boxId: dco_decode_String(arr[2]),
-      accepted: dco_decode_bool(arr[3]),
-      nodeMessage: dco_decode_opt_String(arr[4]),
-      clientBalanceMu: dco_decode_String(arr[5]),
-    );
-  }
-
-  @protected
-  DepositNodeView dco_decode_deposit_node_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return DepositNodeView(
-      peerId: dco_decode_String(arr[0]),
-      payToAddress: dco_decode_String(arr[1]),
-      muPerNanoErg: dco_decode_String(arr[2]),
-      clientBalanceMu: dco_decode_String(arr[3]),
-      limitNanoErg: dco_decode_u_64(arr[4]),
-      depositedNanoErg: dco_decode_u_64(arr[5]),
-    );
-  }
-
-  @protected
-  DepositPreparedView dco_decode_deposit_prepared_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 15)
-      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
-    return DepositPreparedView(
-      depositId: dco_decode_String(arr[0]),
-      preparationId: dco_decode_u_64(arr[1]),
-      peerId: dco_decode_String(arr[2]),
-      payToAddress: dco_decode_String(arr[3]),
-      amountNanoErg: dco_decode_u_64(arr[4]),
-      amountMu: dco_decode_String(arr[5]),
-      muPerNanoErg: dco_decode_String(arr[6]),
-      minerFeeNanoErg: dco_decode_i_64(arr[7]),
-      changeNanoErg: dco_decode_i_64(arr[8]),
-      inputCount: dco_decode_u_32(arr[9]),
-      txId: dco_decode_String(arr[10]),
-      boxId: dco_decode_String(arr[11]),
-      limitNanoErg: dco_decode_u_64(arr[12]),
-      depositedNanoErg: dco_decode_u_64(arr[13]),
-      tokenSeconds: dco_decode_u_32(arr[14]),
-    );
-  }
-
-  @protected
-  DepositSentView dco_decode_deposit_sent_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-    return DepositSentView(
-      depositId: dco_decode_String(arr[0]),
-      peerId: dco_decode_String(arr[1]),
-      address: dco_decode_String(arr[2]),
-      txId: dco_decode_String(arr[3]),
-      amountNanoErg: dco_decode_u_64(arr[4]),
-      amountMu: dco_decode_String(arr[5]),
-      madeAt: dco_decode_i_64(arr[6]),
-      expired: dco_decode_bool(arr[7]),
-    );
-  }
-
-  @protected
-  DescendantFindingKind dco_decode_descendant_finding_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return DescendantFindingKind.values[raw as int];
-  }
-
-  @protected
-  DescendantFindingView dco_decode_descendant_finding_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
-    return DescendantFindingView(
-      kind: dco_decode_descendant_finding_kind(arr[0]),
-      instanceRef: dco_decode_String(arr[1]),
-      reason: dco_decode_String(arr[2]),
-      leftoverMu: dco_decode_opt_String(arr[3]),
-      fatherGone: dco_decode_bool(arr[4]),
-      refusal: dco_decode_opt_box_autoadd_descendant_refusal_kind(arr[5]),
-      text: dco_decode_String(arr[6]),
-    );
-  }
-
-  @protected
-  DescendantRefusalKind dco_decode_descendant_refusal_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return DescendantRefusalKind.values[raw as int];
-  }
-
-  @protected
-  DescendantSlotsView dco_decode_descendant_slots_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return DescendantSlotsView(
-      known: dco_decode_bool(arr[0]),
-      chatSlots: dco_decode_list_prim_u_16_strict(arr[1]),
-      webSlots: dco_decode_list_prim_u_16_strict(arr[2]),
-    );
-  }
-
-  @protected
-  DescendantStateView dco_decode_descendant_state_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return DescendantStateView.values[raw as int];
-  }
-
-  @protected
-  DescendantView dco_decode_descendant_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
-    return DescendantView(
-      instanceRef: dco_decode_String(arr[0]),
-      serviceId: dco_decode_opt_String(arr[1]),
-      depth: dco_decode_u_32(arr[2]),
-      parentRef: dco_decode_opt_String(arr[3]),
-      state: dco_decode_descendant_state_view(arr[4]),
-      lastCheckedAt: dco_decode_opt_box_autoadd_i_64(arr[5]),
-      stopReason: dco_decode_opt_String(arr[6]),
-      leftoverMu: dco_decode_opt_String(arr[7]),
-      fatherGone: dco_decode_bool(arr[8]),
-      relayed: dco_decode_bool(arr[9]),
-      lastRefusal: dco_decode_opt_String(arr[10]),
-      unreadRows: dco_decode_bool(arr[11]),
-    );
-  }
-
-  @protected
-  DescendantsView dco_decode_descendants_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return DescendantsView(
-      root: dco_decode_descendant_view(arr[0]),
-      descendants: dco_decode_list_descendant_view(arr[1]),
-    );
-  }
-
-  @protected
-  EnvChoice dco_decode_env_choice(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return EnvChoice(
-      name: dco_decode_String(arr[0]),
-      container: dco_decode_opt_String(arr[1]),
-      text: dco_decode_opt_String(arr[2]),
-    );
-  }
-
-  @protected
-  EnvNameView dco_decode_env_name_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return EnvNameView(
-      name: dco_decode_String(arr[0]),
-      changedAt: dco_decode_i_64(arr[1]),
-      sensitive: dco_decode_bool(arr[2]),
-    );
-  }
-
-  @protected
-  double dco_decode_f_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as double;
-  }
-
-  @protected
-  double dco_decode_f_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as double;
-  }
-
-  @protected
-  HibernationView dco_decode_hibernation_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return HibernationView(
-      state: dco_decode_instance_state_view(arr[0]),
-      instanceBalanceMu: dco_decode_String(arr[1]),
-      resources: dco_decode_opt_box_autoadd_awake_resources_view(arr[2]),
-      refusal: dco_decode_opt_box_autoadd_resource_refusal_view(arr[3]),
-      message: dco_decode_String(arr[4]),
-    );
-  }
-
-  @protected
-  int dco_decode_i_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as int;
-  }
-
-  @protected
-  PlatformInt64 dco_decode_i_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dcoDecodeI64(raw);
-  }
-
-  @protected
-  InstanceListView dco_decode_instance_list_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 17)
-      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
-    return InstanceListView(
-      instanceId: dco_decode_String(arr[0]),
-      peerId: dco_decode_String(arr[1]),
-      address: dco_decode_String(arr[2]),
-      serviceId: dco_decode_String(arr[3]),
-      slots: dco_decode_list_prim_u_16_strict(arr[4]),
-      chatSlots: dco_decode_list_prim_u_16_strict(arr[5]),
-      cardsSlots: dco_decode_list_prim_u_16_strict(arr[6]),
-      webSlots: dco_decode_list_prim_u_16_strict(arr[7]),
-      startedAt: dco_decode_i_64(arr[8]),
-      startChargeMu: dco_decode_String(arr[9]),
-      name: dco_decode_String(arr[10]),
-      alias: dco_decode_String(arr[11]),
-      title: dco_decode_String(arr[12]),
-      stoppedAt: dco_decode_opt_box_autoadd_i_64(arr[13]),
-      refundMu: dco_decode_String(arr[14]),
-      hibernatedAt: dco_decode_opt_box_autoadd_i_64(arr[15]),
-      awakeResources: dco_decode_opt_box_autoadd_awake_resources_view(arr[16]),
-    );
-  }
-
-  @protected
-  InstancePlanView dco_decode_instance_plan_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
-    return InstancePlanView(
-      keepAlive: dco_decode_bool(arr[0]),
-      budgetMu: dco_decode_String(arr[1]),
-      spentMu: dco_decode_String(arr[2]),
-      maintenanceMu: dco_decode_String(arr[3]),
-      maintenanceSeconds: dco_decode_u_32(arr[4]),
-      volatility: dco_decode_f_64(arr[5]),
-      volatilityPeriodSeconds: dco_decode_u_32(arr[6]),
-      startedAt: dco_decode_i_64(arr[7]),
-      hibernated: dco_decode_bool(arr[8]),
-      diskOnly: dco_decode_bool(arr[9]),
-      wakeFeeMu: dco_decode_String(arr[10]),
-      closesAt: dco_decode_i_64(arr[11]),
-      onClose: dco_decode_on_close_view(arr[12]),
-    );
-  }
-
-  @protected
-  InstanceSpendingView dco_decode_instance_spending_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
-    return InstanceSpendingView(
-      instanceRef: dco_decode_String(arr[0]),
-      instanceId: dco_decode_String(arr[1]),
-      running: dco_decode_bool(arr[2]),
-      movedMu: dco_decode_String(arr[3]),
-      liveMu: dco_decode_String(arr[4]),
-      spentMu: dco_decode_String(arr[5]),
-      costs: dco_decode_opt_box_autoadd_account_spending_view(arr[6]),
-    );
-  }
-
-  @protected
-  InstanceStateView dco_decode_instance_state_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return InstanceStateView.values[raw as int];
-  }
-
-  @protected
-  InstanceStatusView dco_decode_instance_status_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return InstanceStatusView(
-      instanceBalanceMu: dco_decode_String(arr[0]),
-      costSoFarMu: dco_decode_String(arr[1]),
-      streamsOpened: dco_decode_u_64(arr[2]),
-      lastTunnelError: dco_decode_opt_String(arr[3]),
-    );
-  }
-
-  @protected
-  InstanceView dco_decode_instance_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
-    return InstanceView(
-      instanceId: dco_decode_String(arr[0]),
-      peerId: dco_decode_String(arr[1]),
-      slots: dco_decode_list_prim_u_16_strict(arr[2]),
-      chatSlots: dco_decode_list_prim_u_16_strict(arr[3]),
-      cardsSlots: dco_decode_list_prim_u_16_strict(arr[4]),
-      webSlots: dco_decode_list_prim_u_16_strict(arr[5]),
-      clientBalanceMu: dco_decode_String(arr[6]),
-    );
-  }
-
-  @protected
-  InviteAddrView dco_decode_invite_addr_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return InviteAddrView(
-      address: dco_decode_String(arr[0]),
-      skipped: dco_decode_opt_box_autoadd_invite_attempt_kind(arr[1]),
-    );
-  }
-
-  @protected
-  InviteAttemptKind dco_decode_invite_attempt_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return InviteAttemptKind.values[raw as int];
-  }
-
-  @protected
-  InviteAttemptView dco_decode_invite_attempt_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return InviteAttemptView(
-      address: dco_decode_String(arr[0]),
-      kind: dco_decode_invite_attempt_kind(arr[1]),
-      error: dco_decode_opt_box_autoadd_celaut_error_kind(arr[2]),
-      message: dco_decode_String(arr[3]),
-    );
-  }
-
-  @protected
-  InviteConnectView dco_decode_invite_connect_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return InviteConnectView(
-      peerId: dco_decode_String(arr[0]),
-      node: dco_decode_opt_box_autoadd_known_node_view(arr[1]),
-      attempts: dco_decode_list_invite_attempt_view(arr[2]),
-    );
-  }
-
-  @protected
-  InviteReadView dco_decode_invite_read_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return InviteReadView(
-      peerId: dco_decode_String(arr[0]),
-      addresses: dco_decode_list_invite_addr_view(arr[1]),
-      listed: dco_decode_bool(arr[2]),
-    );
-  }
-
-  @protected
-  KeyValueView dco_decode_key_value_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return KeyValueView(
-      key: dco_decode_String(arr[0]),
-      value: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  KindFlowView dco_decode_kind_flow_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return KindFlowView(
-      kind: dco_decode_String(arr[0]),
-      outMu: dco_decode_String(arr[1]),
-      inMu: dco_decode_String(arr[2]),
-    );
-  }
-
-  @protected
-  KnownNodeView dco_decode_known_node_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return KnownNodeView(
-      peerId: dco_decode_String(arr[0]),
-      addresses: dco_decode_list_String(arr[1]),
-      depositedNanoErg: dco_decode_u_64(arr[2]),
-      trusted: dco_decode_bool(arr[3]),
-      priority: dco_decode_u_8(arr[4]),
-      setPriority: dco_decode_u_8(arr[5]),
-    );
-  }
-
-  @protected
-  LibraryPackageView dco_decode_library_package_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-    return LibraryPackageView(
-      serviceId: dco_decode_String(arr[0]),
-      name: dco_decode_String(arr[1]),
-      path: dco_decode_String(arr[2]),
-      bytes: dco_decode_u_64(arr[3]),
-      importedAt: dco_decode_i_64(arr[4]),
-      nodoExport: dco_decode_bool(arr[5]),
-      present: dco_decode_bool(arr[6]),
-      filesystemKept: dco_decode_bool(arr[7]),
-    );
-  }
-
-  @protected
-  LinkView dco_decode_link_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return LinkView(
-      url: dco_decode_String(arr[0]),
-      insecure: dco_decode_bool(arr[1]),
-      name: dco_decode_String(arr[2]),
-      serviceId: dco_decode_opt_String(arr[3]),
-    );
-  }
-
-  @protected
-  List<String> dco_decode_list_String(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_String).toList();
-  }
-
-  @protected
-  List<ApiSlotView> dco_decode_list_api_slot_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_api_slot_view).toList();
-  }
-
-  @protected
-  List<BtcAddressView> dco_decode_list_btc_address_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_btc_address_view).toList();
-  }
-
-  @protected
-  List<BtcDepositSentView> dco_decode_list_btc_deposit_sent_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_btc_deposit_sent_view)
-        .toList();
-  }
-
-  @protected
-  List<BtcTxPartView> dco_decode_list_btc_tx_part_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_btc_tx_part_view).toList();
-  }
-
-  @protected
-  List<BtcTxView> dco_decode_list_btc_tx_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_btc_tx_view).toList();
-  }
-
-  @protected
-  List<BtcUtxoView> dco_decode_list_btc_utxo_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_btc_utxo_view).toList();
-  }
-
-  @protected
-  List<DeclaredVariableView> dco_decode_list_declared_variable_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_declared_variable_view)
-        .toList();
-  }
-
-  @protected
-  List<DepositSentView> dco_decode_list_deposit_sent_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_deposit_sent_view).toList();
-  }
-
-  @protected
-  List<DescendantFindingView> dco_decode_list_descendant_finding_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_descendant_finding_view)
-        .toList();
-  }
-
-  @protected
-  List<DescendantView> dco_decode_list_descendant_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_descendant_view).toList();
-  }
-
-  @protected
-  List<EnvChoice> dco_decode_list_env_choice(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_env_choice).toList();
-  }
-
-  @protected
-  List<EnvNameView> dco_decode_list_env_name_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_env_name_view).toList();
-  }
-
-  @protected
-  List<InstanceListView> dco_decode_list_instance_list_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_instance_list_view).toList();
-  }
-
-  @protected
-  List<InstanceSpendingView> dco_decode_list_instance_spending_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_instance_spending_view)
-        .toList();
-  }
-
-  @protected
-  List<InviteAddrView> dco_decode_list_invite_addr_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_invite_addr_view).toList();
-  }
-
-  @protected
-  List<InviteAttemptView> dco_decode_list_invite_attempt_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_invite_attempt_view).toList();
-  }
-
-  @protected
-  List<KeyValueView> dco_decode_list_key_value_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_key_value_view).toList();
-  }
-
-  @protected
-  List<KindFlowView> dco_decode_list_kind_flow_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_kind_flow_view).toList();
-  }
-
-  @protected
-  List<KnownNodeView> dco_decode_list_known_node_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_known_node_view).toList();
-  }
-
-  @protected
-  List<LibraryPackageView> dco_decode_list_library_package_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_library_package_view).toList();
-  }
-
-  @protected
-  List<LiveBalanceView> dco_decode_list_live_balance_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_live_balance_view).toList();
-  }
-
-  @protected
-  List<NamedValueView> dco_decode_list_named_value_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_named_value_view).toList();
-  }
-
-  @protected
-  List<NetworkView> dco_decode_list_network_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_network_view).toList();
-  }
-
-  @protected
-  List<NodeAddress> dco_decode_list_node_address(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_node_address).toList();
-  }
-
-  @protected
-  List<NodeComputeView> dco_decode_list_node_compute_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_node_compute_view).toList();
-  }
-
-  @protected
-  List<NodeHealthView> dco_decode_list_node_health_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_node_health_view).toList();
-  }
-
-  @protected
-  List<NodeResourcesView> dco_decode_list_node_resources_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_node_resources_view).toList();
-  }
-
-  @protected
-  List<NodeSpendingView> dco_decode_list_node_spending_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_node_spending_view).toList();
-  }
-
-  @protected
-  List<NodeUriView> dco_decode_list_node_uri_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_node_uri_view).toList();
-  }
-
-  @protected
-  List<ObjectiveServiceView> dco_decode_list_objective_service_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_objective_service_view)
-        .toList();
-  }
-
-  @protected
-  List<ObjectiveView> dco_decode_list_objective_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_objective_view).toList();
-  }
-
-  @protected
-  List<PaymentContractView> dco_decode_list_payment_contract_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_payment_contract_view)
-        .toList();
-  }
-
-  @protected
-  Uint16List dco_decode_list_prim_u_16_strict(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as Uint16List;
-  }
-
-  @protected
-  List<int> dco_decode_list_prim_u_8_loose(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as List<int>;
-  }
-
-  @protected
-  Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as Uint8List;
-  }
-
-  @protected
-  List<ProtocolView> dco_decode_list_protocol_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_protocol_view).toList();
-  }
-
-  @protected
-  List<QuoteFailureView> dco_decode_list_quote_failure_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_quote_failure_view).toList();
-  }
-
-  @protected
-  List<QuoteView> dco_decode_list_quote_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_quote_view).toList();
-  }
-
-  @protected
-  List<ReceiptFaultView> dco_decode_list_receipt_fault_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_receipt_fault_view).toList();
-  }
-
-  @protected
-  List<RunningInstanceView> dco_decode_list_running_instance_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_running_instance_view)
-        .toList();
-  }
-
-  @protected
-  List<SupportMessageView> dco_decode_list_support_message_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_support_message_view).toList();
-  }
-
-  @protected
-  List<WorkloadView> dco_decode_list_workload_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_workload_view).toList();
-  }
-
-  @protected
-  LiveBalanceView dco_decode_live_balance_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return LiveBalanceView(
-      instanceRef: dco_decode_String(arr[0]),
-      balanceMu: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  NamedValueView dco_decode_named_value_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return NamedValueView(
-      key: dco_decode_String(arr[0]),
-      value: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  NanoErgTotalView dco_decode_nano_erg_total_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return NanoErgTotalView(
-      total: dco_decode_opt_String(arr[0]),
-      known: dco_decode_String(arr[1]),
-      unknownNodes: dco_decode_u_32(arr[2]),
-      atLeast: dco_decode_bool(arr[3]),
-    );
-  }
-
-  @protected
-  NetworkChoice dco_decode_network_choice(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return NetworkChoice.values[raw as int];
-  }
-
-  @protected
-  NetworkProxyKind dco_decode_network_proxy_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return NetworkProxyKind.values[raw as int];
-  }
-
-  @protected
-  NetworkProxyView dco_decode_network_proxy_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return NetworkProxyView(
-      kind: dco_decode_network_proxy_kind(arr[0]),
-      host: dco_decode_String(arr[1]),
-      port: dco_decode_u_16(arr[2]),
-      user: dco_decode_String(arr[3]),
-      password: dco_decode_String(arr[4]),
-      reason: dco_decode_String(arr[5]),
-    );
-  }
-
-  @protected
-  NetworkState dco_decode_network_state(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return NetworkState.values[raw as int];
-  }
-
-  @protected
-  NetworkStatusView dco_decode_network_status_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return NetworkStatusView(
-      choice: dco_decode_network_choice(arr[0]),
-      state: dco_decode_network_state(arr[1]),
-      percent: dco_decode_u_8(arr[2]),
-      error: dco_decode_String(arr[3]),
-    );
-  }
-
-  @protected
-  NetworkView dco_decode_network_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return NetworkView(
-      tags: dco_decode_list_String(arr[0]),
-      prose: dco_decode_String(arr[1]),
-      formal: dco_decode_String(arr[2]),
-      protocolStack: dco_decode_list_protocol_view(arr[3]),
-    );
-  }
-
-  @protected
-  NewClientView dco_decode_new_client_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return NewClientView(
-      peerId: dco_decode_String(arr[0]),
-      freeCreditMu: dco_decode_opt_String(arr[1]),
-      earlierClients: dco_decode_u_32(arr[2]),
-    );
-  }
-
-  @protected
-  NodeAddress dco_decode_node_address(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return NodeAddress(
-      host: dco_decode_String(arr[0]),
-      port: dco_decode_u_16(arr[1]),
-    );
-  }
-
-  @protected
-  NodeAvailability dco_decode_node_availability(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return NodeAvailability.values[raw as int];
-  }
-
-  @protected
-  NodeComputeView dco_decode_node_compute_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 15)
-      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
-    return NodeComputeView(
-      peerId: dco_decode_String(arr[0]),
-      address: dco_decode_String(arr[1]),
-      reachable: dco_decode_bool(arr[2]),
-      error: dco_decode_opt_String(arr[3]),
-      cpuCores: dco_decode_opt_box_autoadd_f_64(arr[4]),
-      memBytes: dco_decode_opt_box_autoadd_i_64(arr[5]),
-      diskBytes: dco_decode_opt_box_autoadd_i_64(arr[6]),
-      creditMu: dco_decode_opt_String(arr[7]),
-      muPerNanoErg: dco_decode_opt_String(arr[8]),
-      creditNanoErg: dco_decode_opt_String(arr[9]),
-      paidMu: dco_decode_opt_String(arr[10]),
-      paidNanoErg: dco_decode_opt_String(arr[11]),
-      freeMu: dco_decode_opt_String(arr[12]),
-      freeNanoErg: dco_decode_opt_String(arr[13]),
-      clientUnknown: dco_decode_bool(arr[14]),
-    );
-  }
-
-  @protected
-  NodeHealthView dco_decode_node_health_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
-    return NodeHealthView(
-      peerId: dco_decode_String(arr[0]),
-      address: dco_decode_String(arr[1]),
-      availability: dco_decode_node_availability(arr[2]),
-      latencyMs: dco_decode_opt_box_autoadd_u_32(arr[3]),
-      checkedAt: dco_decode_i_64(arr[4]),
-      lastOkAt: dco_decode_i_64(arr[5]),
-      failures: dco_decode_u_32(arr[6]),
-      errorKind: dco_decode_opt_box_autoadd_celaut_error_kind(arr[7]),
-      error: dco_decode_opt_String(arr[8]),
-      nextCheckAt: dco_decode_i_64(arr[9]),
-    );
-  }
-
-  @protected
-  NodeResourcesView dco_decode_node_resources_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return NodeResourcesView(
-      architecture: dco_decode_String(arr[0]),
-      cpuCores: dco_decode_opt_box_autoadd_f_64(arr[1]),
-      memLimitBytes: dco_decode_opt_box_autoadd_i_64(arr[2]),
-      diskSpaceBytes: dco_decode_opt_box_autoadd_i_64(arr[3]),
-      benchmark: dco_decode_list_key_value_view(arr[4]),
-    );
-  }
-
-  @protected
-  NodeSpendingView dco_decode_node_spending_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-    return NodeSpendingView(
-      peerId: dco_decode_String(arr[0]),
-      address: dco_decode_String(arr[1]),
-      account: dco_decode_account_spending_view(arr[2]),
-      statementsMu: dco_decode_String(arr[3]),
-      startingMu: dco_decode_String(arr[4]),
-      instances: dco_decode_list_instance_spending_view(arr[5]),
-      inInstancesMu: dco_decode_String(arr[6]),
-      liveUnknown: dco_decode_u_32(arr[7]),
-    );
-  }
-
-  @protected
-  NodeUriView dco_decode_node_uri_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return NodeUriView(
-      ip: dco_decode_String(arr[0]),
-      port: dco_decode_u_32(arr[1]),
-      expiryUnixTimestamp: dco_decode_i_64(arr[2]),
-      transport: dco_decode_String(arr[3]),
-      protocols: dco_decode_list_String(arr[4]),
-    );
-  }
-
-  @protected
-  ObjectiveServiceView dco_decode_objective_service_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return ObjectiveServiceView(
-      serviceId: dco_decode_String(arr[0]),
-      score: dco_decode_f_64(arr[1]),
-      direct: dco_decode_bool(arr[2]),
-    );
-  }
-
-  @protected
-  ObjectiveView dco_decode_objective_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-    return ObjectiveView(
-      boxId: dco_decode_String(arr[0]),
-      name: dco_decode_String(arr[1]),
-      prose: dco_decode_String(arr[2]),
-      tags: dco_decode_list_String(arr[3]),
-      domain: dco_decode_String(arr[4]),
-      height: dco_decode_u_32(arr[5]),
-      serviceIds: dco_decode_list_String(arr[6]),
-      publisherReputation: dco_decode_f_64(arr[7]),
-    );
-  }
-
-  @protected
-  OnCloseView dco_decode_on_close_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return OnCloseView.values[raw as int];
-  }
-
-  @protected
-  String? dco_decode_opt_String(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_String(raw);
-  }
-
-  @protected
-  AccountSpendingView? dco_decode_opt_box_autoadd_account_spending_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null
-        ? null
-        : dco_decode_box_autoadd_account_spending_view(raw);
-  }
-
-  @protected
-  AwakeResourcesView? dco_decode_opt_box_autoadd_awake_resources_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null
-        ? null
-        : dco_decode_box_autoadd_awake_resources_view(raw);
-  }
-
-  @protected
-  BtcPaymentRequest? dco_decode_opt_box_autoadd_btc_payment_request(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_btc_payment_request(raw);
-  }
-
-  @protected
-  CelautErrorKind? dco_decode_opt_box_autoadd_celaut_error_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_celaut_error_kind(raw);
-  }
-
-  @protected
-  DescendantRefusalKind? dco_decode_opt_box_autoadd_descendant_refusal_kind(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null
-        ? null
-        : dco_decode_box_autoadd_descendant_refusal_kind(raw);
-  }
-
-  @protected
-  double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
-  }
-
-  @protected
-  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
-  }
-
-  @protected
-  InviteAttemptKind? dco_decode_opt_box_autoadd_invite_attempt_kind(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_invite_attempt_kind(raw);
-  }
-
-  @protected
-  KnownNodeView? dco_decode_opt_box_autoadd_known_node_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_known_node_view(raw);
-  }
-
-  @protected
-  NodeAddress? dco_decode_opt_box_autoadd_node_address(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_node_address(raw);
-  }
-
-  @protected
-  PendingLinkView? dco_decode_opt_box_autoadd_pending_link_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_pending_link_view(raw);
-  }
-
-  @protected
-  ResourceRefusalView? dco_decode_opt_box_autoadd_resource_refusal_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null
-        ? null
-        : dco_decode_box_autoadd_resource_refusal_view(raw);
-  }
-
-  @protected
-  SysresourcesView? dco_decode_opt_box_autoadd_sysresources_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_sysresources_view(raw);
-  }
-
-  @protected
-  int? dco_decode_opt_box_autoadd_u_16(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_u_16(raw);
-  }
-
-  @protected
-  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
-  }
-
-  @protected
-  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
-  }
-
-  @protected
-  List<String>? dco_decode_opt_list_String(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_list_String(raw);
-  }
-
-  @protected
-  List<LiveBalanceView>? dco_decode_opt_list_live_balance_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_list_live_balance_view(raw);
-  }
-
-  @protected
-  PackageView dco_decode_package_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return PackageView(
-      path: dco_decode_String(arr[0]),
-      bytes: dco_decode_u_64(arr[1]),
-      serviceId: dco_decode_opt_String(arr[2]),
-      hasService: dco_decode_bool(arr[3]),
-      nodoExport: dco_decode_bool(arr[4]),
-    );
-  }
-
-  @protected
-  PackagesStorageView dco_decode_packages_storage_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return PackagesStorageView(
-      services: dco_decode_u_32(arr[0]),
-      withoutFilesystem: dco_decode_u_32(arr[1]),
-      libraryBytes: dco_decode_u_64(arr[2]),
-      downloadsBytes: dco_decode_u_64(arr[3]),
-      incomingBytes: dco_decode_u_64(arr[4]),
-    );
-  }
-
-  @protected
-  PaymentContractView dco_decode_payment_contract_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return PaymentContractView(
-      ledger: dco_decode_String(arr[0]),
-      muPerUnit: dco_decode_String(arr[1]),
-      details: dco_decode_list_key_value_view(arr[2]),
-    );
-  }
-
-  @protected
-  PeerInfoView dco_decode_peer_info_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return PeerInfoView(
-      peerId: dco_decode_String(arr[0]),
-      ts: dco_decode_i_64(arr[1]),
-      uris: dco_decode_list_node_uri_view(arr[2]),
-      rates: dco_decode_list_key_value_view(arr[3]),
-      paymentContracts: dco_decode_list_payment_contract_view(arr[4]),
-      resources: dco_decode_list_node_resources_view(arr[5]),
-    );
-  }
-
-  @protected
-  PendingLinkView dco_decode_pending_link_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return PendingLinkView(
-      url: dco_decode_String(arr[0]),
-      bytes: dco_decode_u_64(arr[1]),
-    );
-  }
-
-  @protected
-  ProtocolView dco_decode_protocol_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return ProtocolView(
-      tags: dco_decode_list_String(arr[0]),
-      prose: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  QuoteFailureView dco_decode_quote_failure_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return QuoteFailureView(
-      address: dco_decode_node_address(arr[0]),
-      kind: dco_decode_celaut_error_kind(arr[1]),
-      message: dco_decode_String(arr[2]),
-      opensAt: dco_decode_i_64(arr[3]),
-    );
-  }
-
-  @protected
-  QuoteView dco_decode_quote_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
-    return QuoteView(
-      address: dco_decode_node_address(arr[0]),
-      peerId: dco_decode_String(arr[1]),
-      costMu: dco_decode_String(arr[2]),
-      initMaintenanceMu: dco_decode_String(arr[3]),
-      maxMaintenanceMu: dco_decode_String(arr[4]),
-      maintenanceSecondsLoop: dco_decode_i_32(arr[5]),
-      priceBounded: dco_decode_bool(arr[6]),
-      priceVolatility: dco_decode_f_32(arr[7]),
-      volatilityPeriodSeconds: dco_decode_i_32(arr[8]),
-      closesAt: dco_decode_i_64(arr[9]),
-      onClose: dco_decode_on_close_view(arr[10]),
-      comparedNanoErg: dco_decode_opt_String(arr[11]),
-      clientBalanceMu: dco_decode_String(arr[12]),
-    );
-  }
-
-  @protected
-  QuotesView dco_decode_quotes_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return QuotesView(
-      quotes: dco_decode_list_quote_view(arr[0]),
-      failures: dco_decode_list_quote_failure_view(arr[1]),
-    );
-  }
-
-  @protected
-  ReadQuoteView dco_decode_read_quote_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return ReadQuoteView(
-      instanceRef: dco_decode_String(arr[0]),
-      node: dco_decode_String(arr[1]),
-      remainingHops: dco_decode_u_32(arr[2]),
-      maxMu: dco_decode_String(arr[3]),
-    );
-  }
-
-  @protected
-  ReceiptFaultKind dco_decode_receipt_fault_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return ReceiptFaultKind.values[raw as int];
-  }
-
-  @protected
-  ReceiptFaultView dco_decode_receipt_fault_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return ReceiptFaultView(
-      kind: dco_decode_receipt_fault_kind(arr[0]),
-      detail: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  ReceiptsView dco_decode_receipts_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-    return ReceiptsView(
-      start: dco_decode_start_receipt_state(arr[0]),
-      checkpoints: dco_decode_u_64(arr[1]),
-      streams: dco_decode_u_64(arr[2]),
-      droppedStreams: dco_decode_u_64(arr[3]),
-      closed: dco_decode_u_64(arr[4]),
-      cancelled: dco_decode_u_64(arr[5]),
-      noClose: dco_decode_u_64(arr[6]),
-      faults: dco_decode_list_receipt_fault_view(arr[7]),
-    );
-  }
-
-  @protected
-  ResourceRefusalView dco_decode_resource_refusal_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return ResourceRefusalView.values[raw as int];
-  }
-
-  @protected
-  ResourcesSourceView dco_decode_resources_source_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return ResourcesSourceView.values[raw as int];
-  }
-
-  @protected
-  RunningInstanceView dco_decode_running_instance_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-    return RunningInstanceView(
-      instanceId: dco_decode_String(arr[0]),
-      peerId: dco_decode_String(arr[1]),
-      serviceId: dco_decode_String(arr[2]),
-      startedAt: dco_decode_i_64(arr[3]),
-      balanceMu: dco_decode_opt_String(arr[4]),
-      costSoFarMu: dco_decode_opt_String(arr[5]),
-      costSoFarNanoErg: dco_decode_opt_String(arr[6]),
-      hibernatedAt: dco_decode_opt_box_autoadd_i_64(arr[7]),
-    );
-  }
-
-  @protected
-  ServiceInfoView dco_decode_service_info_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
-    return ServiceInfoView(
-      prose: dco_decode_String(arr[0]),
-      architecture: dco_decode_list_String(arr[1]),
-      filesystemBytes: dco_decode_u_64(arr[2]),
-      entryPath: dco_decode_list_String(arr[3]),
-      resourcesAtInit: dco_decode_opt_box_autoadd_sysresources_view(arr[4]),
-      resourcesAtMost: dco_decode_opt_box_autoadd_sysresources_view(arr[5]),
-      configPath: dco_decode_list_String(arr[6]),
-      nodeProtocols: dco_decode_list_protocol_view(arr[7]),
-      environment: dco_decode_list_declared_variable_view(arr[8]),
-      slots: dco_decode_list_api_slot_view(arr[9]),
-      networks: dco_decode_list_network_view(arr[10]),
-      workloads: dco_decode_list_workload_view(arr[11]),
-      workloadsSkipped: dco_decode_u_32(arr[12]),
-      partsSkipped: dco_decode_u_32(arr[13]),
-      apiSkipped: dco_decode_bool(arr[14]),
-      chat: dco_decode_chat_support_view(arr[15]),
-      chatPort: dco_decode_opt_box_autoadd_u_16(arr[16]),
-      truncated: dco_decode_bool(arr[17]),
-    );
-  }
-
-  @protected
-  SpendingPeriod dco_decode_spending_period(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return SpendingPeriod.values[raw as int];
-  }
-
-  @protected
-  SpendingQuoteView dco_decode_spending_quote_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return SpendingQuoteView(
-      maxMu: dco_decode_opt_String(arr[0]),
-      fromSeq: dco_decode_u_64(arr[1]),
-    );
-  }
-
-  @protected
-  StartReceiptState dco_decode_start_receipt_state(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return StartReceiptState.values[raw as int];
-  }
-
-  @protected
-  StopView dco_decode_stop_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return StopView(
-      refundMu: dco_decode_String(arr[0]),
-      clientBalanceMu: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  SupportMessageView dco_decode_support_message_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return SupportMessageView(
-      sequence: dco_decode_u_64(arr[0]),
-      ts: dco_decode_i_64(arr[1]),
-      fromOperator: dco_decode_bool(arr[2]),
-      body: dco_decode_String(arr[3]),
-    );
-  }
-
-  @protected
-  SupportSendView dco_decode_support_send_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return SupportSendView(
-      supported: dco_decode_bool(arr[0]),
-      stored: dco_decode_bool(arr[1]),
-      reason: dco_decode_String(arr[2]),
-    );
-  }
-
-  @protected
-  SupportThreadView dco_decode_support_thread_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return SupportThreadView(
-      supported: dco_decode_bool(arr[0]),
-      messages: dco_decode_list_support_message_view(arr[1]),
-      latest: dco_decode_u_64(arr[2]),
-    );
-  }
-
-  @protected
-  SysresourcesView dco_decode_sysresources_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return SysresourcesView(
-      cpuCores: dco_decode_opt_box_autoadd_f_64(arr[0]),
-      memBytes: dco_decode_opt_box_autoadd_u_64(arr[1]),
-      diskBytes: dco_decode_opt_box_autoadd_u_64(arr[2]),
-      blkioWeight: dco_decode_opt_box_autoadd_u_64(arr[3]),
-      benchmark: dco_decode_list_named_value_view(arr[4]),
-    );
-  }
-
-  @protected
-  TopUpView dco_decode_top_up_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return TopUpView(
-      instanceBalanceMu: dco_decode_String(arr[0]),
-      clientBalanceMu: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  TransferStage dco_decode_transfer_stage(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return TransferStage.values[raw as int];
-  }
-
-  @protected
-  TransferView dco_decode_transfer_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return TransferView(
-      stage: dco_decode_transfer_stage(arr[0]),
-      bytes: dco_decode_u_64(arr[1]),
-      total: dco_decode_opt_box_autoadd_u_64(arr[2]),
-      chunk: dco_decode_u_32(arr[3]),
-      chunks: dco_decode_u_32(arr[4]),
-      retries: dco_decode_u_32(arr[5]),
-    );
-  }
-
-  @protected
-  TunnelQuoteView dco_decode_tunnel_quote_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return TunnelQuoteView(
-      instanceRef: dco_decode_String(arr[0]),
-      node: dco_decode_String(arr[1]),
-      remainingHops: dco_decode_u_32(arr[2]),
-      openMu: dco_decode_String(arr[3]),
-      maxMuPerStream: dco_decode_String(arr[4]),
-    );
-  }
-
-  @protected
-  int dco_decode_u_16(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as int;
-  }
-
-  @protected
-  int dco_decode_u_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as int;
-  }
-
-  @protected
-  BigInt dco_decode_u_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dcoDecodeU64(raw);
-  }
-
-  @protected
-  int dco_decode_u_8(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as int;
-  }
-
-  @protected
-  void dco_decode_unit(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return;
-  }
-
-  @protected
-  WorkloadView dco_decode_workload_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
-    return WorkloadView(
-      initial: dco_decode_bool(arr[0]),
-      clause: dco_decode_u_32(arr[1]),
-      group: dco_decode_u_32(arr[2]),
-      groups: dco_decode_u_32(arr[3]),
-      count: dco_decode_u_32(arr[4]),
-      resources: dco_decode_opt_box_autoadd_sysresources_view(arr[5]),
-      hasDependency: dco_decode_bool(arr[6]),
-    );
-  }
-
-  @protected
-  String sse_decode_String(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_list_prim_u_8_strict(deserializer);
-    return utf8.decoder.convert(inner);
-  }
-
-  @protected
-  AccountSpendingView sse_decode_account_spending_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_readAt = sse_decode_i_64(deserializer);
-    var var_balanceMu = sse_decode_String(deserializer);
-    var var_spentMu = sse_decode_String(deserializer);
-    var var_receivedMu = sse_decode_String(deserializer);
-    var var_returnedMu = sse_decode_String(deserializer);
-    var var_since = sse_decode_i_64(deserializer);
-    var var_partial = sse_decode_bool(deserializer);
-    var var_incomplete = sse_decode_bool(deserializer);
-    var var_stopped = sse_decode_bool(deserializer);
-    var var_kinds = sse_decode_list_kind_flow_view(deserializer);
-    return AccountSpendingView(
-      readAt: var_readAt,
-      balanceMu: var_balanceMu,
-      spentMu: var_spentMu,
-      receivedMu: var_receivedMu,
-      returnedMu: var_returnedMu,
-      since: var_since,
-      partial: var_partial,
-      incomplete: var_incomplete,
-      stopped: var_stopped,
-      kinds: var_kinds,
-    );
-  }
-
-  @protected
-  ApiSlotView sse_decode_api_slot_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_port = sse_decode_i_32(deserializer);
-    var var_transport = sse_decode_list_String(deserializer);
-    var var_protocolStack = sse_decode_list_protocol_view(deserializer);
-    var var_muPerCall = sse_decode_list_named_value_view(deserializer);
-    var var_chat = sse_decode_bool(deserializer);
-    return ApiSlotView(
-      port: var_port,
-      transport: var_transport,
-      protocolStack: var_protocolStack,
-      muPerCall: var_muPerCall,
-      chat: var_chat,
-    );
-  }
-
-  @protected
-  AwakeResourcesView sse_decode_awake_resources_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_cpuQuota = sse_decode_u_64(deserializer);
-    var var_cpuPeriod = sse_decode_u_64(deserializer);
-    var var_memLimit = sse_decode_u_64(deserializer);
-    var var_source = sse_decode_resources_source_view(deserializer);
-    return AwakeResourcesView(
-      cpuQuota: var_cpuQuota,
-      cpuPeriod: var_cpuPeriod,
-      memLimit: var_memLimit,
-      source: var_source,
-    );
-  }
-
-  @protected
-  BalancerWeightsView sse_decode_balancer_weights_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_price = sse_decode_f_64(deserializer);
-    var var_reputation = sse_decode_f_64(deserializer);
-    var var_onchain = sse_decode_f_64(deserializer);
-    var var_donation = sse_decode_f_64(deserializer);
-    var var_priority = sse_decode_f_64(deserializer);
-    return BalancerWeightsView(
-      price: var_price,
-      reputation: var_reputation,
-      onchain: var_onchain,
-      donation: var_donation,
-      priority: var_priority,
-    );
-  }
-
-  @protected
-  bool sse_decode_bool(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8() != 0;
-  }
-
-  @protected
-  AccountSpendingView sse_decode_box_autoadd_account_spending_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_account_spending_view(deserializer));
-  }
-
-  @protected
-  AwakeResourcesView sse_decode_box_autoadd_awake_resources_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_awake_resources_view(deserializer));
-  }
-
-  @protected
-  BtcDescriptors sse_decode_box_autoadd_btc_descriptors(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_btc_descriptors(deserializer));
-  }
-
-  @protected
-  BtcPaymentRequest sse_decode_box_autoadd_btc_payment_request(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_btc_payment_request(deserializer));
-  }
-
-  @protected
-  CatalogTypeIds sse_decode_box_autoadd_catalog_type_ids(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_catalog_type_ids(deserializer));
-  }
-
-  @protected
-  CelautErrorKind sse_decode_box_autoadd_celaut_error_kind(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_celaut_error_kind(deserializer));
-  }
-
-  @protected
-  DescendantRefusalKind sse_decode_box_autoadd_descendant_refusal_kind(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_descendant_refusal_kind(deserializer));
-  }
-
-  @protected
-  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_f_64(deserializer));
-  }
-
-  @protected
-  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_i_64(deserializer));
-  }
-
-  @protected
-  InviteAttemptKind sse_decode_box_autoadd_invite_attempt_kind(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_invite_attempt_kind(deserializer));
-  }
-
-  @protected
-  KnownNodeView sse_decode_box_autoadd_known_node_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_known_node_view(deserializer));
-  }
-
-  @protected
-  NodeAddress sse_decode_box_autoadd_node_address(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_node_address(deserializer));
-  }
-
-  @protected
-  PendingLinkView sse_decode_box_autoadd_pending_link_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_pending_link_view(deserializer));
-  }
-
-  @protected
-  ResourceRefusalView sse_decode_box_autoadd_resource_refusal_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_resource_refusal_view(deserializer));
-  }
-
-  @protected
-  SysresourcesView sse_decode_box_autoadd_sysresources_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_sysresources_view(deserializer));
-  }
-
-  @protected
-  int sse_decode_box_autoadd_u_16(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_u_16(deserializer));
-  }
-
-  @protected
-  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_u_32(deserializer));
-  }
-
-  @protected
-  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_u_64(deserializer));
-  }
-
-  @protected
-  BtcAddressView sse_decode_btc_address_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_address = sse_decode_String(deserializer);
-    var var_index = sse_decode_u_32(deserializer);
-    var var_change = sse_decode_bool(deserializer);
-    var var_used = sse_decode_bool(deserializer);
-    var var_sat = sse_decode_u_64(deserializer);
-    var var_utxos = sse_decode_u_32(deserializer);
-    return BtcAddressView(
-      address: var_address,
-      index: var_index,
-      change: var_change,
-      used: var_used,
-      sat: var_sat,
-      utxos: var_utxos,
-    );
-  }
-
-  @protected
-  BtcDepositDoneView sse_decode_btc_deposit_done_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_depositId = sse_decode_String(deserializer);
-    var var_txId = sse_decode_String(deserializer);
-    var var_accepted = sse_decode_bool(deserializer);
-    var var_nodeMessage = sse_decode_opt_String(deserializer);
-    var var_clientBalanceMu = sse_decode_String(deserializer);
-    return BtcDepositDoneView(
-      depositId: var_depositId,
-      txId: var_txId,
-      accepted: var_accepted,
-      nodeMessage: var_nodeMessage,
-      clientBalanceMu: var_clientBalanceMu,
-    );
-  }
-
-  @protected
-  BtcDepositNodeView sse_decode_btc_deposit_node_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_networks = sse_decode_list_String(deserializer);
-    var var_accepts = sse_decode_bool(deserializer);
-    var var_reason = sse_decode_String(deserializer);
-    var var_payToAddress = sse_decode_String(deserializer);
-    var var_muPerSat = sse_decode_String(deserializer);
-    var var_confirmations = sse_decode_u_32(deserializer);
-    var var_nodeSaysConfirmations = sse_decode_bool(deserializer);
-    var var_clientBalanceMu = sse_decode_String(deserializer);
-    return BtcDepositNodeView(
-      peerId: var_peerId,
-      networks: var_networks,
-      accepts: var_accepts,
-      reason: var_reason,
-      payToAddress: var_payToAddress,
-      muPerSat: var_muPerSat,
-      confirmations: var_confirmations,
-      nodeSaysConfirmations: var_nodeSaysConfirmations,
-      clientBalanceMu: var_clientBalanceMu,
-    );
-  }
-
-  @protected
-  BtcDepositPreparedView sse_decode_btc_deposit_prepared_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_depositId = sse_decode_String(deserializer);
-    var var_peerId = sse_decode_String(deserializer);
-    var var_payToAddress = sse_decode_String(deserializer);
-    var var_mu = sse_decode_String(deserializer);
-    var var_confirmations = sse_decode_u_32(deserializer);
-    var var_transaction = sse_decode_btc_prepared_view(deserializer);
-    return BtcDepositPreparedView(
-      depositId: var_depositId,
-      peerId: var_peerId,
-      payToAddress: var_payToAddress,
-      mu: var_mu,
-      confirmations: var_confirmations,
-      transaction: var_transaction,
-    );
-  }
-
-  @protected
-  BtcDepositSentView sse_decode_btc_deposit_sent_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_depositId = sse_decode_String(deserializer);
-    var var_peerId = sse_decode_String(deserializer);
-    var var_address = sse_decode_String(deserializer);
-    var var_network = sse_decode_String(deserializer);
-    var var_sat = sse_decode_u_64(deserializer);
-    var var_mu = sse_decode_String(deserializer);
-    var var_txId = sse_decode_String(deserializer);
-    var var_confirmations = sse_decode_u_32(deserializer);
-    var var_madeAt = sse_decode_i_64(deserializer);
-    return BtcDepositSentView(
-      depositId: var_depositId,
-      peerId: var_peerId,
-      address: var_address,
-      network: var_network,
-      sat: var_sat,
-      mu: var_mu,
-      txId: var_txId,
-      confirmations: var_confirmations,
-      madeAt: var_madeAt,
-    );
-  }
-
-  @protected
-  BtcDepositStatusView sse_decode_btc_deposit_status_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_confirmations = sse_decode_u_32(deserializer);
-    var var_needed = sse_decode_u_32(deserializer);
-    var var_known = sse_decode_bool(deserializer);
-    return BtcDepositStatusView(
-      confirmations: var_confirmations,
-      needed: var_needed,
-      known: var_known,
-    );
-  }
-
-  @protected
-  BtcDescriptors sse_decode_btc_descriptors(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_network = sse_decode_String(deserializer);
-    var var_receive = sse_decode_String(deserializer);
-    var var_change = sse_decode_String(deserializer);
-    return BtcDescriptors(
-      network: var_network,
-      receive: var_receive,
-      change: var_change,
-    );
-  }
-
-  @protected
-  BtcError sse_decode_btc_error(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_kind = sse_decode_btc_error_kind(deserializer);
-    var var_message = sse_decode_String(deserializer);
-    return BtcError(kind: var_kind, message: var_message);
-  }
-
-  @protected
-  BtcErrorKind sse_decode_btc_error_kind(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return BtcErrorKind.values[inner];
-  }
-
-  @protected
-  BtcFeeRates sse_decode_btc_fee_rates(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_fast = sse_decode_f_64(deserializer);
-    var var_normal = sse_decode_f_64(deserializer);
-    var var_slow = sse_decode_f_64(deserializer);
-    var var_estimated = sse_decode_bool(deserializer);
-    return BtcFeeRates(
-      fast: var_fast,
-      normal: var_normal,
-      slow: var_slow,
-      estimated: var_estimated,
-    );
-  }
-
-  @protected
-  BtcPaymentRequest sse_decode_btc_payment_request(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_address = sse_decode_String(deserializer);
-    var var_amountSat = sse_decode_u_64(deserializer);
-    var var_label = sse_decode_String(deserializer);
-    var var_message = sse_decode_String(deserializer);
-    return BtcPaymentRequest(
-      address: var_address,
-      amountSat: var_amountSat,
-      label: var_label,
-      message: var_message,
-    );
-  }
-
-  @protected
-  BtcPreparedView sse_decode_btc_prepared_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_id = sse_decode_u_64(deserializer);
-    var var_to = sse_decode_String(deserializer);
-    var var_amountSat = sse_decode_u_64(deserializer);
-    var var_feeSat = sse_decode_u_64(deserializer);
-    var var_feeRate = sse_decode_f_64(deserializer);
-    var var_changeSat = sse_decode_u_64(deserializer);
-    var var_txid = sse_decode_String(deserializer);
-    var var_replaces = sse_decode_String(deserializer);
-    return BtcPreparedView(
-      id: var_id,
-      to: var_to,
-      amountSat: var_amountSat,
-      feeSat: var_feeSat,
-      feeRate: var_feeRate,
-      changeSat: var_changeSat,
-      txid: var_txid,
-      replaces: var_replaces,
-    );
-  }
-
-  @protected
-  BtcTxDetailView sse_decode_btc_tx_detail_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_tx = sse_decode_btc_tx_view(deserializer);
-    var var_inputs = sse_decode_list_btc_tx_part_view(deserializer);
-    var var_outputs = sse_decode_list_btc_tx_part_view(deserializer);
-    var var_vsize = sse_decode_u_64(deserializer);
-    var var_feeRate = sse_decode_f_64(deserializer);
-    var var_canBump = sse_decode_bool(deserializer);
-    return BtcTxDetailView(
-      tx: var_tx,
-      inputs: var_inputs,
-      outputs: var_outputs,
-      vsize: var_vsize,
-      feeRate: var_feeRate,
-      canBump: var_canBump,
-    );
-  }
-
-  @protected
-  BtcTxPartView sse_decode_btc_tx_part_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_address = sse_decode_String(deserializer);
-    var var_sat = sse_decode_u_64(deserializer);
-    var var_satKnown = sse_decode_bool(deserializer);
-    var var_mine = sse_decode_bool(deserializer);
-    var var_data = sse_decode_bool(deserializer);
-    return BtcTxPartView(
-      address: var_address,
-      sat: var_sat,
-      satKnown: var_satKnown,
-      mine: var_mine,
-      data: var_data,
-    );
-  }
-
-  @protected
-  BtcTxView sse_decode_btc_tx_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_txid = sse_decode_String(deserializer);
-    var var_netSat = sse_decode_i_64(deserializer);
-    var var_feeSat = sse_decode_u_64(deserializer);
-    var var_feeKnown = sse_decode_bool(deserializer);
-    var var_confirmations = sse_decode_u_32(deserializer);
-    var var_time = sse_decode_u_64(deserializer);
-    return BtcTxView(
-      txid: var_txid,
-      netSat: var_netSat,
-      feeSat: var_feeSat,
-      feeKnown: var_feeKnown,
-      confirmations: var_confirmations,
-      time: var_time,
-    );
-  }
-
-  @protected
-  BtcUtxoView sse_decode_btc_utxo_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_txid = sse_decode_String(deserializer);
-    var var_vout = sse_decode_u_32(deserializer);
-    var var_sat = sse_decode_u_64(deserializer);
-    var var_address = sse_decode_String(deserializer);
-    var var_change = sse_decode_bool(deserializer);
-    var var_confirmations = sse_decode_u_32(deserializer);
-    return BtcUtxoView(
-      txid: var_txid,
-      vout: var_vout,
-      sat: var_sat,
-      address: var_address,
-      change: var_change,
-      confirmations: var_confirmations,
-    );
-  }
-
-  @protected
-  BtcWalletView sse_decode_btc_wallet_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_network = sse_decode_String(deserializer);
-    var var_server = sse_decode_String(deserializer);
-    var var_receiveAddress = sse_decode_String(deserializer);
-    var var_confirmedSat = sse_decode_u_64(deserializer);
-    var var_pendingSat = sse_decode_u_64(deserializer);
-    var var_immatureSat = sse_decode_u_64(deserializer);
-    var var_tipHeight = sse_decode_u_32(deserializer);
-    return BtcWalletView(
-      network: var_network,
-      server: var_server,
-      receiveAddress: var_receiveAddress,
-      confirmedSat: var_confirmedSat,
-      pendingSat: var_pendingSat,
-      immatureSat: var_immatureSat,
-      tipHeight: var_tipHeight,
-    );
-  }
-
-  @protected
-  BtcWatchView sse_decode_btc_watch_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_wallet = sse_decode_btc_wallet_view(deserializer);
-    var var_transactions = sse_decode_list_btc_tx_view(deserializer);
-    return BtcWatchView(wallet: var_wallet, transactions: var_transactions);
-  }
-
-  @protected
-  BytesTotalView sse_decode_bytes_total_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_total = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_known = sse_decode_i_64(deserializer);
-    var var_unknownNodes = sse_decode_u_32(deserializer);
-    var var_atLeast = sse_decode_bool(deserializer);
-    return BytesTotalView(
-      total: var_total,
-      known: var_known,
-      unknownNodes: var_unknownNodes,
-      atLeast: var_atLeast,
-    );
-  }
-
-  @protected
-  CatalogTypeIds sse_decode_catalog_type_ids(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_objective = sse_decode_String(deserializer);
-    var var_coverage = sse_decode_String(deserializer);
-    var var_benchmark = sse_decode_String(deserializer);
-    var var_result = sse_decode_String(deserializer);
-    return CatalogTypeIds(
-      objective: var_objective,
-      coverage: var_coverage,
-      benchmark: var_benchmark,
-      result: var_result,
-    );
-  }
-
-  @protected
-  CelautDatabaseView sse_decode_celaut_database_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_path = sse_decode_String(deserializer);
-    var var_nodes = sse_decode_u_32(deserializer);
-    var var_instances = sse_decode_u_32(deserializer);
-    var var_deposits = sse_decode_u_32(deserializer);
-    var var_setAsidePath = sse_decode_opt_String(deserializer);
-    return CelautDatabaseView(
-      path: var_path,
-      nodes: var_nodes,
-      instances: var_instances,
-      deposits: var_deposits,
-      setAsidePath: var_setAsidePath,
-    );
-  }
-
-  @protected
-  CelautError sse_decode_celaut_error(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_kind = sse_decode_celaut_error_kind(deserializer);
-    var var_message = sse_decode_String(deserializer);
-    return CelautError(kind: var_kind, message: var_message);
-  }
-
-  @protected
-  CelautErrorKind sse_decode_celaut_error_kind(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return CelautErrorKind.values[inner];
-  }
-
-  @protected
-  ChatSupportView sse_decode_chat_support_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return ChatSupportView.values[inner];
-  }
-
-  @protected
-  CheckReportView sse_decode_check_report_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_descendant = sse_decode_descendant_view(deserializer);
-    var var_newDescendants = sse_decode_list_String(deserializer);
-    var var_tooDeep = sse_decode_u_32(deserializer);
-    var var_tooMany = sse_decode_u_32(deserializer);
-    var var_findings = sse_decode_list_descendant_finding_view(deserializer);
-    return CheckReportView(
-      descendant: var_descendant,
-      newDescendants: var_newDescendants,
-      tooDeep: var_tooDeep,
-      tooMany: var_tooMany,
-      findings: var_findings,
-    );
-  }
-
-  @protected
-  ComputeOverviewView sse_decode_compute_overview_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_nodesCounted = sse_decode_u_32(deserializer);
-    var var_nodesUnreachable = sse_decode_u_32(deserializer);
-    var var_cpuCores = sse_decode_cores_total_view(deserializer);
-    var var_memBytes = sse_decode_bytes_total_view(deserializer);
-    var var_diskBytes = sse_decode_bytes_total_view(deserializer);
-    var var_creditNanoErg = sse_decode_nano_erg_total_view(deserializer);
-    var var_paidNanoErg = sse_decode_nano_erg_total_view(deserializer);
-    var var_freeNanoErg = sse_decode_nano_erg_total_view(deserializer);
-    var var_nodes = sse_decode_list_node_compute_view(deserializer);
-    var var_instances = sse_decode_list_running_instance_view(deserializer);
-    return ComputeOverviewView(
-      nodesCounted: var_nodesCounted,
-      nodesUnreachable: var_nodesUnreachable,
-      cpuCores: var_cpuCores,
-      memBytes: var_memBytes,
-      diskBytes: var_diskBytes,
-      creditNanoErg: var_creditNanoErg,
-      paidNanoErg: var_paidNanoErg,
-      freeNanoErg: var_freeNanoErg,
-      nodes: var_nodes,
-      instances: var_instances,
-    );
-  }
-
-  @protected
-  CoresTotalView sse_decode_cores_total_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_total = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_known = sse_decode_f_64(deserializer);
-    var var_unknownNodes = sse_decode_u_32(deserializer);
-    var var_atLeast = sse_decode_bool(deserializer);
-    return CoresTotalView(
-      total: var_total,
-      known: var_known,
-      unknownNodes: var_unknownNodes,
-      atLeast: var_atLeast,
-    );
-  }
-
-  @protected
-  DeclaredVariableView sse_decode_declared_variable_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_name = sse_decode_String(deserializer);
-    var var_tags = sse_decode_list_String(deserializer);
-    var var_prose = sse_decode_String(deserializer);
-    return DeclaredVariableView(
-      name: var_name,
-      tags: var_tags,
-      prose: var_prose,
-    );
-  }
-
-  @protected
-  DepositDoneView sse_decode_deposit_done_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_depositId = sse_decode_String(deserializer);
-    var var_txId = sse_decode_String(deserializer);
-    var var_boxId = sse_decode_String(deserializer);
-    var var_accepted = sse_decode_bool(deserializer);
-    var var_nodeMessage = sse_decode_opt_String(deserializer);
-    var var_clientBalanceMu = sse_decode_String(deserializer);
-    return DepositDoneView(
-      depositId: var_depositId,
-      txId: var_txId,
-      boxId: var_boxId,
-      accepted: var_accepted,
-      nodeMessage: var_nodeMessage,
-      clientBalanceMu: var_clientBalanceMu,
-    );
-  }
-
-  @protected
-  DepositNodeView sse_decode_deposit_node_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_payToAddress = sse_decode_String(deserializer);
-    var var_muPerNanoErg = sse_decode_String(deserializer);
-    var var_clientBalanceMu = sse_decode_String(deserializer);
-    var var_limitNanoErg = sse_decode_u_64(deserializer);
-    var var_depositedNanoErg = sse_decode_u_64(deserializer);
-    return DepositNodeView(
-      peerId: var_peerId,
-      payToAddress: var_payToAddress,
-      muPerNanoErg: var_muPerNanoErg,
-      clientBalanceMu: var_clientBalanceMu,
-      limitNanoErg: var_limitNanoErg,
-      depositedNanoErg: var_depositedNanoErg,
-    );
-  }
-
-  @protected
-  DepositPreparedView sse_decode_deposit_prepared_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_depositId = sse_decode_String(deserializer);
-    var var_preparationId = sse_decode_u_64(deserializer);
-    var var_peerId = sse_decode_String(deserializer);
-    var var_payToAddress = sse_decode_String(deserializer);
-    var var_amountNanoErg = sse_decode_u_64(deserializer);
-    var var_amountMu = sse_decode_String(deserializer);
-    var var_muPerNanoErg = sse_decode_String(deserializer);
-    var var_minerFeeNanoErg = sse_decode_i_64(deserializer);
-    var var_changeNanoErg = sse_decode_i_64(deserializer);
-    var var_inputCount = sse_decode_u_32(deserializer);
-    var var_txId = sse_decode_String(deserializer);
-    var var_boxId = sse_decode_String(deserializer);
-    var var_limitNanoErg = sse_decode_u_64(deserializer);
-    var var_depositedNanoErg = sse_decode_u_64(deserializer);
-    var var_tokenSeconds = sse_decode_u_32(deserializer);
-    return DepositPreparedView(
-      depositId: var_depositId,
-      preparationId: var_preparationId,
-      peerId: var_peerId,
-      payToAddress: var_payToAddress,
-      amountNanoErg: var_amountNanoErg,
-      amountMu: var_amountMu,
-      muPerNanoErg: var_muPerNanoErg,
-      minerFeeNanoErg: var_minerFeeNanoErg,
-      changeNanoErg: var_changeNanoErg,
-      inputCount: var_inputCount,
-      txId: var_txId,
-      boxId: var_boxId,
-      limitNanoErg: var_limitNanoErg,
-      depositedNanoErg: var_depositedNanoErg,
-      tokenSeconds: var_tokenSeconds,
-    );
-  }
-
-  @protected
-  DepositSentView sse_decode_deposit_sent_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_depositId = sse_decode_String(deserializer);
-    var var_peerId = sse_decode_String(deserializer);
-    var var_address = sse_decode_String(deserializer);
-    var var_txId = sse_decode_String(deserializer);
-    var var_amountNanoErg = sse_decode_u_64(deserializer);
-    var var_amountMu = sse_decode_String(deserializer);
-    var var_madeAt = sse_decode_i_64(deserializer);
-    var var_expired = sse_decode_bool(deserializer);
-    return DepositSentView(
-      depositId: var_depositId,
-      peerId: var_peerId,
-      address: var_address,
-      txId: var_txId,
-      amountNanoErg: var_amountNanoErg,
-      amountMu: var_amountMu,
-      madeAt: var_madeAt,
-      expired: var_expired,
-    );
-  }
-
-  @protected
-  DescendantFindingKind sse_decode_descendant_finding_kind(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return DescendantFindingKind.values[inner];
-  }
-
-  @protected
-  DescendantFindingView sse_decode_descendant_finding_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_kind = sse_decode_descendant_finding_kind(deserializer);
-    var var_instanceRef = sse_decode_String(deserializer);
-    var var_reason = sse_decode_String(deserializer);
-    var var_leftoverMu = sse_decode_opt_String(deserializer);
-    var var_fatherGone = sse_decode_bool(deserializer);
-    var var_refusal = sse_decode_opt_box_autoadd_descendant_refusal_kind(
-      deserializer,
-    );
-    var var_text = sse_decode_String(deserializer);
-    return DescendantFindingView(
-      kind: var_kind,
-      instanceRef: var_instanceRef,
-      reason: var_reason,
-      leftoverMu: var_leftoverMu,
-      fatherGone: var_fatherGone,
-      refusal: var_refusal,
-      text: var_text,
-    );
-  }
-
-  @protected
-  DescendantRefusalKind sse_decode_descendant_refusal_kind(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return DescendantRefusalKind.values[inner];
-  }
-
-  @protected
-  DescendantSlotsView sse_decode_descendant_slots_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_known = sse_decode_bool(deserializer);
-    var var_chatSlots = sse_decode_list_prim_u_16_strict(deserializer);
-    var var_webSlots = sse_decode_list_prim_u_16_strict(deserializer);
-    return DescendantSlotsView(
-      known: var_known,
-      chatSlots: var_chatSlots,
-      webSlots: var_webSlots,
-    );
-  }
-
-  @protected
-  DescendantStateView sse_decode_descendant_state_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return DescendantStateView.values[inner];
-  }
-
-  @protected
-  DescendantView sse_decode_descendant_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceRef = sse_decode_String(deserializer);
-    var var_serviceId = sse_decode_opt_String(deserializer);
-    var var_depth = sse_decode_u_32(deserializer);
-    var var_parentRef = sse_decode_opt_String(deserializer);
-    var var_state = sse_decode_descendant_state_view(deserializer);
-    var var_lastCheckedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_stopReason = sse_decode_opt_String(deserializer);
-    var var_leftoverMu = sse_decode_opt_String(deserializer);
-    var var_fatherGone = sse_decode_bool(deserializer);
-    var var_relayed = sse_decode_bool(deserializer);
-    var var_lastRefusal = sse_decode_opt_String(deserializer);
-    var var_unreadRows = sse_decode_bool(deserializer);
-    return DescendantView(
-      instanceRef: var_instanceRef,
-      serviceId: var_serviceId,
-      depth: var_depth,
-      parentRef: var_parentRef,
-      state: var_state,
-      lastCheckedAt: var_lastCheckedAt,
-      stopReason: var_stopReason,
-      leftoverMu: var_leftoverMu,
-      fatherGone: var_fatherGone,
-      relayed: var_relayed,
-      lastRefusal: var_lastRefusal,
-      unreadRows: var_unreadRows,
-    );
-  }
-
-  @protected
-  DescendantsView sse_decode_descendants_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_root = sse_decode_descendant_view(deserializer);
-    var var_descendants = sse_decode_list_descendant_view(deserializer);
-    return DescendantsView(root: var_root, descendants: var_descendants);
-  }
-
-  @protected
-  EnvChoice sse_decode_env_choice(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_name = sse_decode_String(deserializer);
-    var var_container = sse_decode_opt_String(deserializer);
-    var var_text = sse_decode_opt_String(deserializer);
-    return EnvChoice(name: var_name, container: var_container, text: var_text);
-  }
-
-  @protected
-  EnvNameView sse_decode_env_name_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_name = sse_decode_String(deserializer);
-    var var_changedAt = sse_decode_i_64(deserializer);
-    var var_sensitive = sse_decode_bool(deserializer);
-    return EnvNameView(
-      name: var_name,
-      changedAt: var_changedAt,
-      sensitive: var_sensitive,
-    );
-  }
-
-  @protected
-  double sse_decode_f_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getFloat32();
-  }
-
-  @protected
-  double sse_decode_f_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getFloat64();
-  }
-
-  @protected
-  HibernationView sse_decode_hibernation_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_state = sse_decode_instance_state_view(deserializer);
-    var var_instanceBalanceMu = sse_decode_String(deserializer);
-    var var_resources = sse_decode_opt_box_autoadd_awake_resources_view(
-      deserializer,
-    );
-    var var_refusal = sse_decode_opt_box_autoadd_resource_refusal_view(
-      deserializer,
-    );
-    var var_message = sse_decode_String(deserializer);
-    return HibernationView(
-      state: var_state,
-      instanceBalanceMu: var_instanceBalanceMu,
-      resources: var_resources,
-      refusal: var_refusal,
-      message: var_message,
-    );
-  }
-
-  @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
-  }
-
-  @protected
-  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getPlatformInt64();
-  }
-
-  @protected
-  InstanceListView sse_decode_instance_list_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceId = sse_decode_String(deserializer);
-    var var_peerId = sse_decode_String(deserializer);
-    var var_address = sse_decode_String(deserializer);
-    var var_serviceId = sse_decode_String(deserializer);
-    var var_slots = sse_decode_list_prim_u_16_strict(deserializer);
-    var var_chatSlots = sse_decode_list_prim_u_16_strict(deserializer);
-    var var_cardsSlots = sse_decode_list_prim_u_16_strict(deserializer);
-    var var_webSlots = sse_decode_list_prim_u_16_strict(deserializer);
-    var var_startedAt = sse_decode_i_64(deserializer);
-    var var_startChargeMu = sse_decode_String(deserializer);
-    var var_name = sse_decode_String(deserializer);
-    var var_alias = sse_decode_String(deserializer);
-    var var_title = sse_decode_String(deserializer);
-    var var_stoppedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_refundMu = sse_decode_String(deserializer);
-    var var_hibernatedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_awakeResources = sse_decode_opt_box_autoadd_awake_resources_view(
-      deserializer,
-    );
-    return InstanceListView(
-      instanceId: var_instanceId,
-      peerId: var_peerId,
-      address: var_address,
-      serviceId: var_serviceId,
-      slots: var_slots,
-      chatSlots: var_chatSlots,
-      cardsSlots: var_cardsSlots,
-      webSlots: var_webSlots,
-      startedAt: var_startedAt,
-      startChargeMu: var_startChargeMu,
-      name: var_name,
-      alias: var_alias,
-      title: var_title,
-      stoppedAt: var_stoppedAt,
-      refundMu: var_refundMu,
-      hibernatedAt: var_hibernatedAt,
-      awakeResources: var_awakeResources,
-    );
-  }
-
-  @protected
-  InstancePlanView sse_decode_instance_plan_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_keepAlive = sse_decode_bool(deserializer);
-    var var_budgetMu = sse_decode_String(deserializer);
-    var var_spentMu = sse_decode_String(deserializer);
-    var var_maintenanceMu = sse_decode_String(deserializer);
-    var var_maintenanceSeconds = sse_decode_u_32(deserializer);
-    var var_volatility = sse_decode_f_64(deserializer);
-    var var_volatilityPeriodSeconds = sse_decode_u_32(deserializer);
-    var var_startedAt = sse_decode_i_64(deserializer);
-    var var_hibernated = sse_decode_bool(deserializer);
-    var var_diskOnly = sse_decode_bool(deserializer);
-    var var_wakeFeeMu = sse_decode_String(deserializer);
-    var var_closesAt = sse_decode_i_64(deserializer);
-    var var_onClose = sse_decode_on_close_view(deserializer);
-    return InstancePlanView(
-      keepAlive: var_keepAlive,
-      budgetMu: var_budgetMu,
-      spentMu: var_spentMu,
-      maintenanceMu: var_maintenanceMu,
-      maintenanceSeconds: var_maintenanceSeconds,
-      volatility: var_volatility,
-      volatilityPeriodSeconds: var_volatilityPeriodSeconds,
-      startedAt: var_startedAt,
-      hibernated: var_hibernated,
-      diskOnly: var_diskOnly,
-      wakeFeeMu: var_wakeFeeMu,
-      closesAt: var_closesAt,
-      onClose: var_onClose,
-    );
-  }
-
-  @protected
-  InstanceSpendingView sse_decode_instance_spending_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceRef = sse_decode_String(deserializer);
-    var var_instanceId = sse_decode_String(deserializer);
-    var var_running = sse_decode_bool(deserializer);
-    var var_movedMu = sse_decode_String(deserializer);
-    var var_liveMu = sse_decode_String(deserializer);
-    var var_spentMu = sse_decode_String(deserializer);
-    var var_costs = sse_decode_opt_box_autoadd_account_spending_view(
-      deserializer,
-    );
-    return InstanceSpendingView(
-      instanceRef: var_instanceRef,
-      instanceId: var_instanceId,
-      running: var_running,
-      movedMu: var_movedMu,
-      liveMu: var_liveMu,
-      spentMu: var_spentMu,
-      costs: var_costs,
-    );
-  }
-
-  @protected
-  InstanceStateView sse_decode_instance_state_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return InstanceStateView.values[inner];
-  }
-
-  @protected
-  InstanceStatusView sse_decode_instance_status_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceBalanceMu = sse_decode_String(deserializer);
-    var var_costSoFarMu = sse_decode_String(deserializer);
-    var var_streamsOpened = sse_decode_u_64(deserializer);
-    var var_lastTunnelError = sse_decode_opt_String(deserializer);
-    return InstanceStatusView(
-      instanceBalanceMu: var_instanceBalanceMu,
-      costSoFarMu: var_costSoFarMu,
-      streamsOpened: var_streamsOpened,
-      lastTunnelError: var_lastTunnelError,
-    );
-  }
-
-  @protected
-  InstanceView sse_decode_instance_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceId = sse_decode_String(deserializer);
-    var var_peerId = sse_decode_String(deserializer);
-    var var_slots = sse_decode_list_prim_u_16_strict(deserializer);
-    var var_chatSlots = sse_decode_list_prim_u_16_strict(deserializer);
-    var var_cardsSlots = sse_decode_list_prim_u_16_strict(deserializer);
-    var var_webSlots = sse_decode_list_prim_u_16_strict(deserializer);
-    var var_clientBalanceMu = sse_decode_String(deserializer);
-    return InstanceView(
-      instanceId: var_instanceId,
-      peerId: var_peerId,
-      slots: var_slots,
-      chatSlots: var_chatSlots,
-      cardsSlots: var_cardsSlots,
-      webSlots: var_webSlots,
-      clientBalanceMu: var_clientBalanceMu,
-    );
-  }
-
-  @protected
-  InviteAddrView sse_decode_invite_addr_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_address = sse_decode_String(deserializer);
-    var var_skipped = sse_decode_opt_box_autoadd_invite_attempt_kind(
-      deserializer,
-    );
-    return InviteAddrView(address: var_address, skipped: var_skipped);
-  }
-
-  @protected
-  InviteAttemptKind sse_decode_invite_attempt_kind(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return InviteAttemptKind.values[inner];
-  }
-
-  @protected
-  InviteAttemptView sse_decode_invite_attempt_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_address = sse_decode_String(deserializer);
-    var var_kind = sse_decode_invite_attempt_kind(deserializer);
-    var var_error = sse_decode_opt_box_autoadd_celaut_error_kind(deserializer);
-    var var_message = sse_decode_String(deserializer);
-    return InviteAttemptView(
-      address: var_address,
-      kind: var_kind,
-      error: var_error,
-      message: var_message,
-    );
-  }
-
-  @protected
-  InviteConnectView sse_decode_invite_connect_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_node = sse_decode_opt_box_autoadd_known_node_view(deserializer);
-    var var_attempts = sse_decode_list_invite_attempt_view(deserializer);
-    return InviteConnectView(
-      peerId: var_peerId,
-      node: var_node,
-      attempts: var_attempts,
-    );
-  }
-
-  @protected
-  InviteReadView sse_decode_invite_read_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_addresses = sse_decode_list_invite_addr_view(deserializer);
-    var var_listed = sse_decode_bool(deserializer);
-    return InviteReadView(
-      peerId: var_peerId,
-      addresses: var_addresses,
-      listed: var_listed,
-    );
-  }
-
-  @protected
-  KeyValueView sse_decode_key_value_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_key = sse_decode_String(deserializer);
-    var var_value = sse_decode_String(deserializer);
-    return KeyValueView(key: var_key, value: var_value);
-  }
-
-  @protected
-  KindFlowView sse_decode_kind_flow_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_kind = sse_decode_String(deserializer);
-    var var_outMu = sse_decode_String(deserializer);
-    var var_inMu = sse_decode_String(deserializer);
-    return KindFlowView(kind: var_kind, outMu: var_outMu, inMu: var_inMu);
-  }
-
-  @protected
-  KnownNodeView sse_decode_known_node_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_addresses = sse_decode_list_String(deserializer);
-    var var_depositedNanoErg = sse_decode_u_64(deserializer);
-    var var_trusted = sse_decode_bool(deserializer);
-    var var_priority = sse_decode_u_8(deserializer);
-    var var_setPriority = sse_decode_u_8(deserializer);
-    return KnownNodeView(
-      peerId: var_peerId,
-      addresses: var_addresses,
-      depositedNanoErg: var_depositedNanoErg,
-      trusted: var_trusted,
-      priority: var_priority,
-      setPriority: var_setPriority,
-    );
-  }
-
-  @protected
-  LibraryPackageView sse_decode_library_package_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_serviceId = sse_decode_String(deserializer);
-    var var_name = sse_decode_String(deserializer);
-    var var_path = sse_decode_String(deserializer);
-    var var_bytes = sse_decode_u_64(deserializer);
-    var var_importedAt = sse_decode_i_64(deserializer);
-    var var_nodoExport = sse_decode_bool(deserializer);
-    var var_present = sse_decode_bool(deserializer);
-    var var_filesystemKept = sse_decode_bool(deserializer);
-    return LibraryPackageView(
-      serviceId: var_serviceId,
-      name: var_name,
-      path: var_path,
-      bytes: var_bytes,
-      importedAt: var_importedAt,
-      nodoExport: var_nodoExport,
-      present: var_present,
-      filesystemKept: var_filesystemKept,
-    );
-  }
-
-  @protected
-  LinkView sse_decode_link_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_url = sse_decode_String(deserializer);
-    var var_insecure = sse_decode_bool(deserializer);
-    var var_name = sse_decode_String(deserializer);
-    var var_serviceId = sse_decode_opt_String(deserializer);
-    return LinkView(
-      url: var_url,
-      insecure: var_insecure,
-      name: var_name,
-      serviceId: var_serviceId,
-    );
-  }
-
-  @protected
-  List<String> sse_decode_list_String(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <String>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_String(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<ApiSlotView> sse_decode_list_api_slot_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ApiSlotView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_api_slot_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<BtcAddressView> sse_decode_list_btc_address_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <BtcAddressView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_btc_address_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<BtcDepositSentView> sse_decode_list_btc_deposit_sent_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <BtcDepositSentView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_btc_deposit_sent_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<BtcTxPartView> sse_decode_list_btc_tx_part_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <BtcTxPartView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_btc_tx_part_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<BtcTxView> sse_decode_list_btc_tx_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <BtcTxView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_btc_tx_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<BtcUtxoView> sse_decode_list_btc_utxo_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <BtcUtxoView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_btc_utxo_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<DeclaredVariableView> sse_decode_list_declared_variable_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <DeclaredVariableView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_declared_variable_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<DepositSentView> sse_decode_list_deposit_sent_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <DepositSentView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_deposit_sent_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<DescendantFindingView> sse_decode_list_descendant_finding_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <DescendantFindingView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_descendant_finding_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<DescendantView> sse_decode_list_descendant_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <DescendantView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_descendant_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<EnvChoice> sse_decode_list_env_choice(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <EnvChoice>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_env_choice(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<EnvNameView> sse_decode_list_env_name_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <EnvNameView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_env_name_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<InstanceListView> sse_decode_list_instance_list_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <InstanceListView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_instance_list_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<InstanceSpendingView> sse_decode_list_instance_spending_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <InstanceSpendingView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_instance_spending_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<InviteAddrView> sse_decode_list_invite_addr_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <InviteAddrView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_invite_addr_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<InviteAttemptView> sse_decode_list_invite_attempt_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <InviteAttemptView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_invite_attempt_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<KeyValueView> sse_decode_list_key_value_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <KeyValueView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_key_value_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<KindFlowView> sse_decode_list_kind_flow_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <KindFlowView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_kind_flow_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<KnownNodeView> sse_decode_list_known_node_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <KnownNodeView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_known_node_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<LibraryPackageView> sse_decode_list_library_package_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <LibraryPackageView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_library_package_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<LiveBalanceView> sse_decode_list_live_balance_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <LiveBalanceView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_live_balance_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<NamedValueView> sse_decode_list_named_value_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <NamedValueView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_named_value_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<NetworkView> sse_decode_list_network_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <NetworkView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_network_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<NodeAddress> sse_decode_list_node_address(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <NodeAddress>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_node_address(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<NodeComputeView> sse_decode_list_node_compute_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <NodeComputeView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_node_compute_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<NodeHealthView> sse_decode_list_node_health_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <NodeHealthView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_node_health_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<NodeResourcesView> sse_decode_list_node_resources_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <NodeResourcesView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_node_resources_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<NodeSpendingView> sse_decode_list_node_spending_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <NodeSpendingView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_node_spending_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<NodeUriView> sse_decode_list_node_uri_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <NodeUriView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_node_uri_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<ObjectiveServiceView> sse_decode_list_objective_service_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ObjectiveServiceView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_objective_service_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<ObjectiveView> sse_decode_list_objective_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ObjectiveView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_objective_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<PaymentContractView> sse_decode_list_payment_contract_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <PaymentContractView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_payment_contract_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  Uint16List sse_decode_list_prim_u_16_strict(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var len_ = sse_decode_i_32(deserializer);
-    return deserializer.buffer.getUint16List(len_);
-  }
-
-  @protected
-  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var len_ = sse_decode_i_32(deserializer);
-    return deserializer.buffer.getUint8List(len_);
-  }
-
-  @protected
-  Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var len_ = sse_decode_i_32(deserializer);
-    return deserializer.buffer.getUint8List(len_);
-  }
-
-  @protected
-  List<ProtocolView> sse_decode_list_protocol_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ProtocolView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_protocol_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<QuoteFailureView> sse_decode_list_quote_failure_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <QuoteFailureView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_quote_failure_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<QuoteView> sse_decode_list_quote_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <QuoteView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_quote_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<ReceiptFaultView> sse_decode_list_receipt_fault_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ReceiptFaultView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_receipt_fault_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<RunningInstanceView> sse_decode_list_running_instance_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <RunningInstanceView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_running_instance_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<SupportMessageView> sse_decode_list_support_message_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <SupportMessageView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_support_message_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<WorkloadView> sse_decode_list_workload_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <WorkloadView>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_workload_view(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  LiveBalanceView sse_decode_live_balance_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceRef = sse_decode_String(deserializer);
-    var var_balanceMu = sse_decode_String(deserializer);
-    return LiveBalanceView(
-      instanceRef: var_instanceRef,
-      balanceMu: var_balanceMu,
-    );
-  }
-
-  @protected
-  NamedValueView sse_decode_named_value_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_key = sse_decode_String(deserializer);
-    var var_value = sse_decode_String(deserializer);
-    return NamedValueView(key: var_key, value: var_value);
-  }
-
-  @protected
-  NanoErgTotalView sse_decode_nano_erg_total_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_total = sse_decode_opt_String(deserializer);
-    var var_known = sse_decode_String(deserializer);
-    var var_unknownNodes = sse_decode_u_32(deserializer);
-    var var_atLeast = sse_decode_bool(deserializer);
-    return NanoErgTotalView(
-      total: var_total,
-      known: var_known,
-      unknownNodes: var_unknownNodes,
-      atLeast: var_atLeast,
-    );
-  }
-
-  @protected
-  NetworkChoice sse_decode_network_choice(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return NetworkChoice.values[inner];
-  }
-
-  @protected
-  NetworkProxyKind sse_decode_network_proxy_kind(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return NetworkProxyKind.values[inner];
-  }
-
-  @protected
-  NetworkProxyView sse_decode_network_proxy_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_kind = sse_decode_network_proxy_kind(deserializer);
-    var var_host = sse_decode_String(deserializer);
-    var var_port = sse_decode_u_16(deserializer);
-    var var_user = sse_decode_String(deserializer);
-    var var_password = sse_decode_String(deserializer);
-    var var_reason = sse_decode_String(deserializer);
-    return NetworkProxyView(
-      kind: var_kind,
-      host: var_host,
-      port: var_port,
-      user: var_user,
-      password: var_password,
-      reason: var_reason,
-    );
-  }
-
-  @protected
-  NetworkState sse_decode_network_state(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return NetworkState.values[inner];
-  }
-
-  @protected
-  NetworkStatusView sse_decode_network_status_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_choice = sse_decode_network_choice(deserializer);
-    var var_state = sse_decode_network_state(deserializer);
-    var var_percent = sse_decode_u_8(deserializer);
-    var var_error = sse_decode_String(deserializer);
-    return NetworkStatusView(
-      choice: var_choice,
-      state: var_state,
-      percent: var_percent,
-      error: var_error,
-    );
-  }
-
-  @protected
-  NetworkView sse_decode_network_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_tags = sse_decode_list_String(deserializer);
-    var var_prose = sse_decode_String(deserializer);
-    var var_formal = sse_decode_String(deserializer);
-    var var_protocolStack = sse_decode_list_protocol_view(deserializer);
-    return NetworkView(
-      tags: var_tags,
-      prose: var_prose,
-      formal: var_formal,
-      protocolStack: var_protocolStack,
-    );
-  }
-
-  @protected
-  NewClientView sse_decode_new_client_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_freeCreditMu = sse_decode_opt_String(deserializer);
-    var var_earlierClients = sse_decode_u_32(deserializer);
-    return NewClientView(
-      peerId: var_peerId,
-      freeCreditMu: var_freeCreditMu,
-      earlierClients: var_earlierClients,
-    );
-  }
-
-  @protected
-  NodeAddress sse_decode_node_address(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_host = sse_decode_String(deserializer);
-    var var_port = sse_decode_u_16(deserializer);
-    return NodeAddress(host: var_host, port: var_port);
-  }
-
-  @protected
-  NodeAvailability sse_decode_node_availability(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return NodeAvailability.values[inner];
-  }
-
-  @protected
-  NodeComputeView sse_decode_node_compute_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_address = sse_decode_String(deserializer);
-    var var_reachable = sse_decode_bool(deserializer);
-    var var_error = sse_decode_opt_String(deserializer);
-    var var_cpuCores = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_memBytes = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_diskBytes = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_creditMu = sse_decode_opt_String(deserializer);
-    var var_muPerNanoErg = sse_decode_opt_String(deserializer);
-    var var_creditNanoErg = sse_decode_opt_String(deserializer);
-    var var_paidMu = sse_decode_opt_String(deserializer);
-    var var_paidNanoErg = sse_decode_opt_String(deserializer);
-    var var_freeMu = sse_decode_opt_String(deserializer);
-    var var_freeNanoErg = sse_decode_opt_String(deserializer);
-    var var_clientUnknown = sse_decode_bool(deserializer);
-    return NodeComputeView(
-      peerId: var_peerId,
-      address: var_address,
-      reachable: var_reachable,
-      error: var_error,
-      cpuCores: var_cpuCores,
-      memBytes: var_memBytes,
-      diskBytes: var_diskBytes,
-      creditMu: var_creditMu,
-      muPerNanoErg: var_muPerNanoErg,
-      creditNanoErg: var_creditNanoErg,
-      paidMu: var_paidMu,
-      paidNanoErg: var_paidNanoErg,
-      freeMu: var_freeMu,
-      freeNanoErg: var_freeNanoErg,
-      clientUnknown: var_clientUnknown,
-    );
-  }
-
-  @protected
-  NodeHealthView sse_decode_node_health_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_address = sse_decode_String(deserializer);
-    var var_availability = sse_decode_node_availability(deserializer);
-    var var_latencyMs = sse_decode_opt_box_autoadd_u_32(deserializer);
-    var var_checkedAt = sse_decode_i_64(deserializer);
-    var var_lastOkAt = sse_decode_i_64(deserializer);
-    var var_failures = sse_decode_u_32(deserializer);
-    var var_errorKind = sse_decode_opt_box_autoadd_celaut_error_kind(
-      deserializer,
-    );
-    var var_error = sse_decode_opt_String(deserializer);
-    var var_nextCheckAt = sse_decode_i_64(deserializer);
-    return NodeHealthView(
-      peerId: var_peerId,
-      address: var_address,
-      availability: var_availability,
-      latencyMs: var_latencyMs,
-      checkedAt: var_checkedAt,
-      lastOkAt: var_lastOkAt,
-      failures: var_failures,
-      errorKind: var_errorKind,
-      error: var_error,
-      nextCheckAt: var_nextCheckAt,
-    );
-  }
-
-  @protected
-  NodeResourcesView sse_decode_node_resources_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_architecture = sse_decode_String(deserializer);
-    var var_cpuCores = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_memLimitBytes = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_diskSpaceBytes = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_benchmark = sse_decode_list_key_value_view(deserializer);
-    return NodeResourcesView(
-      architecture: var_architecture,
-      cpuCores: var_cpuCores,
-      memLimitBytes: var_memLimitBytes,
-      diskSpaceBytes: var_diskSpaceBytes,
-      benchmark: var_benchmark,
-    );
-  }
-
-  @protected
-  NodeSpendingView sse_decode_node_spending_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_address = sse_decode_String(deserializer);
-    var var_account = sse_decode_account_spending_view(deserializer);
-    var var_statementsMu = sse_decode_String(deserializer);
-    var var_startingMu = sse_decode_String(deserializer);
-    var var_instances = sse_decode_list_instance_spending_view(deserializer);
-    var var_inInstancesMu = sse_decode_String(deserializer);
-    var var_liveUnknown = sse_decode_u_32(deserializer);
-    return NodeSpendingView(
-      peerId: var_peerId,
-      address: var_address,
-      account: var_account,
-      statementsMu: var_statementsMu,
-      startingMu: var_startingMu,
-      instances: var_instances,
-      inInstancesMu: var_inInstancesMu,
-      liveUnknown: var_liveUnknown,
-    );
-  }
-
-  @protected
-  NodeUriView sse_decode_node_uri_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_ip = sse_decode_String(deserializer);
-    var var_port = sse_decode_u_32(deserializer);
-    var var_expiryUnixTimestamp = sse_decode_i_64(deserializer);
-    var var_transport = sse_decode_String(deserializer);
-    var var_protocols = sse_decode_list_String(deserializer);
-    return NodeUriView(
-      ip: var_ip,
-      port: var_port,
-      expiryUnixTimestamp: var_expiryUnixTimestamp,
-      transport: var_transport,
-      protocols: var_protocols,
-    );
-  }
-
-  @protected
-  ObjectiveServiceView sse_decode_objective_service_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_serviceId = sse_decode_String(deserializer);
-    var var_score = sse_decode_f_64(deserializer);
-    var var_direct = sse_decode_bool(deserializer);
-    return ObjectiveServiceView(
-      serviceId: var_serviceId,
-      score: var_score,
-      direct: var_direct,
-    );
-  }
-
-  @protected
-  ObjectiveView sse_decode_objective_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_boxId = sse_decode_String(deserializer);
-    var var_name = sse_decode_String(deserializer);
-    var var_prose = sse_decode_String(deserializer);
-    var var_tags = sse_decode_list_String(deserializer);
-    var var_domain = sse_decode_String(deserializer);
-    var var_height = sse_decode_u_32(deserializer);
-    var var_serviceIds = sse_decode_list_String(deserializer);
-    var var_publisherReputation = sse_decode_f_64(deserializer);
-    return ObjectiveView(
-      boxId: var_boxId,
-      name: var_name,
-      prose: var_prose,
-      tags: var_tags,
-      domain: var_domain,
-      height: var_height,
-      serviceIds: var_serviceIds,
-      publisherReputation: var_publisherReputation,
-    );
-  }
-
-  @protected
-  OnCloseView sse_decode_on_close_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return OnCloseView.values[inner];
-  }
-
-  @protected
-  String? sse_decode_opt_String(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_String(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  AccountSpendingView? sse_decode_opt_box_autoadd_account_spending_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_account_spending_view(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  AwakeResourcesView? sse_decode_opt_box_autoadd_awake_resources_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_awake_resources_view(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  BtcPaymentRequest? sse_decode_opt_box_autoadd_btc_payment_request(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_btc_payment_request(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  CelautErrorKind? sse_decode_opt_box_autoadd_celaut_error_kind(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_celaut_error_kind(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  DescendantRefusalKind? sse_decode_opt_box_autoadd_descendant_refusal_kind(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_descendant_refusal_kind(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_f_64(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_i_64(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  InviteAttemptKind? sse_decode_opt_box_autoadd_invite_attempt_kind(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_invite_attempt_kind(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  KnownNodeView? sse_decode_opt_box_autoadd_known_node_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_known_node_view(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  NodeAddress? sse_decode_opt_box_autoadd_node_address(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_node_address(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  PendingLinkView? sse_decode_opt_box_autoadd_pending_link_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_pending_link_view(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  ResourceRefusalView? sse_decode_opt_box_autoadd_resource_refusal_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_resource_refusal_view(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  SysresourcesView? sse_decode_opt_box_autoadd_sysresources_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_sysresources_view(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_u_16(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_u_32(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_u_64(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_list_String(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  List<LiveBalanceView>? sse_decode_opt_list_live_balance_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_list_live_balance_view(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  PackageView sse_decode_package_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_path = sse_decode_String(deserializer);
-    var var_bytes = sse_decode_u_64(deserializer);
-    var var_serviceId = sse_decode_opt_String(deserializer);
-    var var_hasService = sse_decode_bool(deserializer);
-    var var_nodoExport = sse_decode_bool(deserializer);
-    return PackageView(
-      path: var_path,
-      bytes: var_bytes,
-      serviceId: var_serviceId,
-      hasService: var_hasService,
-      nodoExport: var_nodoExport,
-    );
-  }
-
-  @protected
-  PackagesStorageView sse_decode_packages_storage_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_services = sse_decode_u_32(deserializer);
-    var var_withoutFilesystem = sse_decode_u_32(deserializer);
-    var var_libraryBytes = sse_decode_u_64(deserializer);
-    var var_downloadsBytes = sse_decode_u_64(deserializer);
-    var var_incomingBytes = sse_decode_u_64(deserializer);
-    return PackagesStorageView(
-      services: var_services,
-      withoutFilesystem: var_withoutFilesystem,
-      libraryBytes: var_libraryBytes,
-      downloadsBytes: var_downloadsBytes,
-      incomingBytes: var_incomingBytes,
-    );
-  }
-
-  @protected
-  PaymentContractView sse_decode_payment_contract_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_ledger = sse_decode_String(deserializer);
-    var var_muPerUnit = sse_decode_String(deserializer);
-    var var_details = sse_decode_list_key_value_view(deserializer);
-    return PaymentContractView(
-      ledger: var_ledger,
-      muPerUnit: var_muPerUnit,
-      details: var_details,
-    );
-  }
-
-  @protected
-  PeerInfoView sse_decode_peer_info_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peerId = sse_decode_String(deserializer);
-    var var_ts = sse_decode_i_64(deserializer);
-    var var_uris = sse_decode_list_node_uri_view(deserializer);
-    var var_rates = sse_decode_list_key_value_view(deserializer);
-    var var_paymentContracts = sse_decode_list_payment_contract_view(
-      deserializer,
-    );
-    var var_resources = sse_decode_list_node_resources_view(deserializer);
-    return PeerInfoView(
-      peerId: var_peerId,
-      ts: var_ts,
-      uris: var_uris,
-      rates: var_rates,
-      paymentContracts: var_paymentContracts,
-      resources: var_resources,
-    );
-  }
-
-  @protected
-  PendingLinkView sse_decode_pending_link_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_url = sse_decode_String(deserializer);
-    var var_bytes = sse_decode_u_64(deserializer);
-    return PendingLinkView(url: var_url, bytes: var_bytes);
-  }
-
-  @protected
-  ProtocolView sse_decode_protocol_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_tags = sse_decode_list_String(deserializer);
-    var var_prose = sse_decode_String(deserializer);
-    return ProtocolView(tags: var_tags, prose: var_prose);
-  }
-
-  @protected
-  QuoteFailureView sse_decode_quote_failure_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_address = sse_decode_node_address(deserializer);
-    var var_kind = sse_decode_celaut_error_kind(deserializer);
-    var var_message = sse_decode_String(deserializer);
-    var var_opensAt = sse_decode_i_64(deserializer);
-    return QuoteFailureView(
-      address: var_address,
-      kind: var_kind,
-      message: var_message,
-      opensAt: var_opensAt,
-    );
-  }
-
-  @protected
-  QuoteView sse_decode_quote_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_address = sse_decode_node_address(deserializer);
-    var var_peerId = sse_decode_String(deserializer);
-    var var_costMu = sse_decode_String(deserializer);
-    var var_initMaintenanceMu = sse_decode_String(deserializer);
-    var var_maxMaintenanceMu = sse_decode_String(deserializer);
-    var var_maintenanceSecondsLoop = sse_decode_i_32(deserializer);
-    var var_priceBounded = sse_decode_bool(deserializer);
-    var var_priceVolatility = sse_decode_f_32(deserializer);
-    var var_volatilityPeriodSeconds = sse_decode_i_32(deserializer);
-    var var_closesAt = sse_decode_i_64(deserializer);
-    var var_onClose = sse_decode_on_close_view(deserializer);
-    var var_comparedNanoErg = sse_decode_opt_String(deserializer);
-    var var_clientBalanceMu = sse_decode_String(deserializer);
-    return QuoteView(
-      address: var_address,
-      peerId: var_peerId,
-      costMu: var_costMu,
-      initMaintenanceMu: var_initMaintenanceMu,
-      maxMaintenanceMu: var_maxMaintenanceMu,
-      maintenanceSecondsLoop: var_maintenanceSecondsLoop,
-      priceBounded: var_priceBounded,
-      priceVolatility: var_priceVolatility,
-      volatilityPeriodSeconds: var_volatilityPeriodSeconds,
-      closesAt: var_closesAt,
-      onClose: var_onClose,
-      comparedNanoErg: var_comparedNanoErg,
-      clientBalanceMu: var_clientBalanceMu,
-    );
-  }
-
-  @protected
-  QuotesView sse_decode_quotes_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_quotes = sse_decode_list_quote_view(deserializer);
-    var var_failures = sse_decode_list_quote_failure_view(deserializer);
-    return QuotesView(quotes: var_quotes, failures: var_failures);
-  }
-
-  @protected
-  ReadQuoteView sse_decode_read_quote_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceRef = sse_decode_String(deserializer);
-    var var_node = sse_decode_String(deserializer);
-    var var_remainingHops = sse_decode_u_32(deserializer);
-    var var_maxMu = sse_decode_String(deserializer);
-    return ReadQuoteView(
-      instanceRef: var_instanceRef,
-      node: var_node,
-      remainingHops: var_remainingHops,
-      maxMu: var_maxMu,
-    );
-  }
-
-  @protected
-  ReceiptFaultKind sse_decode_receipt_fault_kind(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return ReceiptFaultKind.values[inner];
-  }
-
-  @protected
-  ReceiptFaultView sse_decode_receipt_fault_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_kind = sse_decode_receipt_fault_kind(deserializer);
-    var var_detail = sse_decode_String(deserializer);
-    return ReceiptFaultView(kind: var_kind, detail: var_detail);
-  }
-
-  @protected
-  ReceiptsView sse_decode_receipts_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_start = sse_decode_start_receipt_state(deserializer);
-    var var_checkpoints = sse_decode_u_64(deserializer);
-    var var_streams = sse_decode_u_64(deserializer);
-    var var_droppedStreams = sse_decode_u_64(deserializer);
-    var var_closed = sse_decode_u_64(deserializer);
-    var var_cancelled = sse_decode_u_64(deserializer);
-    var var_noClose = sse_decode_u_64(deserializer);
-    var var_faults = sse_decode_list_receipt_fault_view(deserializer);
-    return ReceiptsView(
-      start: var_start,
-      checkpoints: var_checkpoints,
-      streams: var_streams,
-      droppedStreams: var_droppedStreams,
-      closed: var_closed,
-      cancelled: var_cancelled,
-      noClose: var_noClose,
-      faults: var_faults,
-    );
-  }
-
-  @protected
-  ResourceRefusalView sse_decode_resource_refusal_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return ResourceRefusalView.values[inner];
-  }
-
-  @protected
-  ResourcesSourceView sse_decode_resources_source_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return ResourcesSourceView.values[inner];
-  }
-
-  @protected
-  RunningInstanceView sse_decode_running_instance_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceId = sse_decode_String(deserializer);
-    var var_peerId = sse_decode_String(deserializer);
-    var var_serviceId = sse_decode_String(deserializer);
-    var var_startedAt = sse_decode_i_64(deserializer);
-    var var_balanceMu = sse_decode_opt_String(deserializer);
-    var var_costSoFarMu = sse_decode_opt_String(deserializer);
-    var var_costSoFarNanoErg = sse_decode_opt_String(deserializer);
-    var var_hibernatedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
-    return RunningInstanceView(
-      instanceId: var_instanceId,
-      peerId: var_peerId,
-      serviceId: var_serviceId,
-      startedAt: var_startedAt,
-      balanceMu: var_balanceMu,
-      costSoFarMu: var_costSoFarMu,
-      costSoFarNanoErg: var_costSoFarNanoErg,
-      hibernatedAt: var_hibernatedAt,
-    );
-  }
-
-  @protected
-  ServiceInfoView sse_decode_service_info_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_prose = sse_decode_String(deserializer);
-    var var_architecture = sse_decode_list_String(deserializer);
-    var var_filesystemBytes = sse_decode_u_64(deserializer);
-    var var_entryPath = sse_decode_list_String(deserializer);
-    var var_resourcesAtInit = sse_decode_opt_box_autoadd_sysresources_view(
-      deserializer,
-    );
-    var var_resourcesAtMost = sse_decode_opt_box_autoadd_sysresources_view(
-      deserializer,
-    );
-    var var_configPath = sse_decode_list_String(deserializer);
-    var var_nodeProtocols = sse_decode_list_protocol_view(deserializer);
-    var var_environment = sse_decode_list_declared_variable_view(deserializer);
-    var var_slots = sse_decode_list_api_slot_view(deserializer);
-    var var_networks = sse_decode_list_network_view(deserializer);
-    var var_workloads = sse_decode_list_workload_view(deserializer);
-    var var_workloadsSkipped = sse_decode_u_32(deserializer);
-    var var_partsSkipped = sse_decode_u_32(deserializer);
-    var var_apiSkipped = sse_decode_bool(deserializer);
-    var var_chat = sse_decode_chat_support_view(deserializer);
-    var var_chatPort = sse_decode_opt_box_autoadd_u_16(deserializer);
-    var var_truncated = sse_decode_bool(deserializer);
-    return ServiceInfoView(
-      prose: var_prose,
-      architecture: var_architecture,
-      filesystemBytes: var_filesystemBytes,
-      entryPath: var_entryPath,
-      resourcesAtInit: var_resourcesAtInit,
-      resourcesAtMost: var_resourcesAtMost,
-      configPath: var_configPath,
-      nodeProtocols: var_nodeProtocols,
-      environment: var_environment,
-      slots: var_slots,
-      networks: var_networks,
-      workloads: var_workloads,
-      workloadsSkipped: var_workloadsSkipped,
-      partsSkipped: var_partsSkipped,
-      apiSkipped: var_apiSkipped,
-      chat: var_chat,
-      chatPort: var_chatPort,
-      truncated: var_truncated,
-    );
-  }
-
-  @protected
-  SpendingPeriod sse_decode_spending_period(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return SpendingPeriod.values[inner];
-  }
-
-  @protected
-  SpendingQuoteView sse_decode_spending_quote_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_maxMu = sse_decode_opt_String(deserializer);
-    var var_fromSeq = sse_decode_u_64(deserializer);
-    return SpendingQuoteView(maxMu: var_maxMu, fromSeq: var_fromSeq);
-  }
-
-  @protected
-  StartReceiptState sse_decode_start_receipt_state(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return StartReceiptState.values[inner];
-  }
-
-  @protected
-  StopView sse_decode_stop_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_refundMu = sse_decode_String(deserializer);
-    var var_clientBalanceMu = sse_decode_String(deserializer);
-    return StopView(
-      refundMu: var_refundMu,
-      clientBalanceMu: var_clientBalanceMu,
-    );
-  }
-
-  @protected
-  SupportMessageView sse_decode_support_message_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_sequence = sse_decode_u_64(deserializer);
-    var var_ts = sse_decode_i_64(deserializer);
-    var var_fromOperator = sse_decode_bool(deserializer);
-    var var_body = sse_decode_String(deserializer);
-    return SupportMessageView(
-      sequence: var_sequence,
-      ts: var_ts,
-      fromOperator: var_fromOperator,
-      body: var_body,
-    );
-  }
-
-  @protected
-  SupportSendView sse_decode_support_send_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_supported = sse_decode_bool(deserializer);
-    var var_stored = sse_decode_bool(deserializer);
-    var var_reason = sse_decode_String(deserializer);
-    return SupportSendView(
-      supported: var_supported,
-      stored: var_stored,
-      reason: var_reason,
-    );
-  }
-
-  @protected
-  SupportThreadView sse_decode_support_thread_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_supported = sse_decode_bool(deserializer);
-    var var_messages = sse_decode_list_support_message_view(deserializer);
-    var var_latest = sse_decode_u_64(deserializer);
-    return SupportThreadView(
-      supported: var_supported,
-      messages: var_messages,
-      latest: var_latest,
-    );
-  }
-
-  @protected
-  SysresourcesView sse_decode_sysresources_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_cpuCores = sse_decode_opt_box_autoadd_f_64(deserializer);
-    var var_memBytes = sse_decode_opt_box_autoadd_u_64(deserializer);
-    var var_diskBytes = sse_decode_opt_box_autoadd_u_64(deserializer);
-    var var_blkioWeight = sse_decode_opt_box_autoadd_u_64(deserializer);
-    var var_benchmark = sse_decode_list_named_value_view(deserializer);
-    return SysresourcesView(
-      cpuCores: var_cpuCores,
-      memBytes: var_memBytes,
-      diskBytes: var_diskBytes,
-      blkioWeight: var_blkioWeight,
-      benchmark: var_benchmark,
-    );
-  }
-
-  @protected
-  TopUpView sse_decode_top_up_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceBalanceMu = sse_decode_String(deserializer);
-    var var_clientBalanceMu = sse_decode_String(deserializer);
-    return TopUpView(
-      instanceBalanceMu: var_instanceBalanceMu,
-      clientBalanceMu: var_clientBalanceMu,
-    );
-  }
-
-  @protected
-  TransferStage sse_decode_transfer_stage(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return TransferStage.values[inner];
-  }
-
-  @protected
-  TransferView sse_decode_transfer_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_stage = sse_decode_transfer_stage(deserializer);
-    var var_bytes = sse_decode_u_64(deserializer);
-    var var_total = sse_decode_opt_box_autoadd_u_64(deserializer);
-    var var_chunk = sse_decode_u_32(deserializer);
-    var var_chunks = sse_decode_u_32(deserializer);
-    var var_retries = sse_decode_u_32(deserializer);
-    return TransferView(
-      stage: var_stage,
-      bytes: var_bytes,
-      total: var_total,
-      chunk: var_chunk,
-      chunks: var_chunks,
-      retries: var_retries,
-    );
-  }
-
-  @protected
-  TunnelQuoteView sse_decode_tunnel_quote_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_instanceRef = sse_decode_String(deserializer);
-    var var_node = sse_decode_String(deserializer);
-    var var_remainingHops = sse_decode_u_32(deserializer);
-    var var_openMu = sse_decode_String(deserializer);
-    var var_maxMuPerStream = sse_decode_String(deserializer);
-    return TunnelQuoteView(
-      instanceRef: var_instanceRef,
-      node: var_node,
-      remainingHops: var_remainingHops,
-      openMu: var_openMu,
-      maxMuPerStream: var_maxMuPerStream,
-    );
-  }
-
-  @protected
-  int sse_decode_u_16(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint16();
-  }
-
-  @protected
-  int sse_decode_u_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint32();
-  }
-
-  @protected
-  BigInt sse_decode_u_64(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getBigUint64();
-  }
-
-  @protected
-  int sse_decode_u_8(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8();
-  }
-
-  @protected
-  void sse_decode_unit(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-  }
-
-  @protected
-  WorkloadView sse_decode_workload_view(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_initial = sse_decode_bool(deserializer);
-    var var_clause = sse_decode_u_32(deserializer);
-    var var_group = sse_decode_u_32(deserializer);
-    var var_groups = sse_decode_u_32(deserializer);
-    var var_count = sse_decode_u_32(deserializer);
-    var var_resources = sse_decode_opt_box_autoadd_sysresources_view(
-      deserializer,
-    );
-    var var_hasDependency = sse_decode_bool(deserializer);
-    return WorkloadView(
-      initial: var_initial,
-      clause: var_clause,
-      group: var_group,
-      groups: var_groups,
-      count: var_count,
-      resources: var_resources,
-      hasDependency: var_hasDependency,
-    );
-  }
-
-  @protected
-  void sse_encode_String(String self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
-  }
-
-  @protected
-  void sse_encode_account_spending_view(
-    AccountSpendingView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_64(self.readAt, serializer);
-    sse_encode_String(self.balanceMu, serializer);
-    sse_encode_String(self.spentMu, serializer);
-    sse_encode_String(self.receivedMu, serializer);
-    sse_encode_String(self.returnedMu, serializer);
-    sse_encode_i_64(self.since, serializer);
-    sse_encode_bool(self.partial, serializer);
-    sse_encode_bool(self.incomplete, serializer);
-    sse_encode_bool(self.stopped, serializer);
-    sse_encode_list_kind_flow_view(self.kinds, serializer);
-  }
-
-  @protected
-  void sse_encode_api_slot_view(ApiSlotView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.port, serializer);
-    sse_encode_list_String(self.transport, serializer);
-    sse_encode_list_protocol_view(self.protocolStack, serializer);
-    sse_encode_list_named_value_view(self.muPerCall, serializer);
-    sse_encode_bool(self.chat, serializer);
-  }
-
-  @protected
-  void sse_encode_awake_resources_view(
-    AwakeResourcesView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_64(self.cpuQuota, serializer);
-    sse_encode_u_64(self.cpuPeriod, serializer);
-    sse_encode_u_64(self.memLimit, serializer);
-    sse_encode_resources_source_view(self.source, serializer);
-  }
-
-  @protected
-  void sse_encode_balancer_weights_view(
-    BalancerWeightsView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_f_64(self.price, serializer);
-    sse_encode_f_64(self.reputation, serializer);
-    sse_encode_f_64(self.onchain, serializer);
-    sse_encode_f_64(self.donation, serializer);
-    sse_encode_f_64(self.priority, serializer);
-  }
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_account_spending_view(
-    AccountSpendingView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_account_spending_view(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_awake_resources_view(
-    AwakeResourcesView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_awake_resources_view(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_btc_descriptors(
-    BtcDescriptors self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_btc_descriptors(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_btc_payment_request(
-    BtcPaymentRequest self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_btc_payment_request(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_catalog_type_ids(
-    CatalogTypeIds self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_catalog_type_ids(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_celaut_error_kind(
-    CelautErrorKind self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_celaut_error_kind(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_descendant_refusal_kind(
-    DescendantRefusalKind self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_descendant_refusal_kind(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_f_64(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_i_64(
-    PlatformInt64 self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_64(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_invite_attempt_kind(
-    InviteAttemptKind self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_invite_attempt_kind(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_known_node_view(
-    KnownNodeView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_known_node_view(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_node_address(
-    NodeAddress self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_node_address(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_pending_link_view(
-    PendingLinkView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_pending_link_view(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_resource_refusal_view(
-    ResourceRefusalView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_resource_refusal_view(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_sysresources_view(
-    SysresourcesView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_sysresources_view(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_16(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_32(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_64(self, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_address_view(
-    BtcAddressView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.address, serializer);
-    sse_encode_u_32(self.index, serializer);
-    sse_encode_bool(self.change, serializer);
-    sse_encode_bool(self.used, serializer);
-    sse_encode_u_64(self.sat, serializer);
-    sse_encode_u_32(self.utxos, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_deposit_done_view(
-    BtcDepositDoneView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.depositId, serializer);
-    sse_encode_String(self.txId, serializer);
-    sse_encode_bool(self.accepted, serializer);
-    sse_encode_opt_String(self.nodeMessage, serializer);
-    sse_encode_String(self.clientBalanceMu, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_deposit_node_view(
-    BtcDepositNodeView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_list_String(self.networks, serializer);
-    sse_encode_bool(self.accepts, serializer);
-    sse_encode_String(self.reason, serializer);
-    sse_encode_String(self.payToAddress, serializer);
-    sse_encode_String(self.muPerSat, serializer);
-    sse_encode_u_32(self.confirmations, serializer);
-    sse_encode_bool(self.nodeSaysConfirmations, serializer);
-    sse_encode_String(self.clientBalanceMu, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_deposit_prepared_view(
-    BtcDepositPreparedView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.depositId, serializer);
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.payToAddress, serializer);
-    sse_encode_String(self.mu, serializer);
-    sse_encode_u_32(self.confirmations, serializer);
-    sse_encode_btc_prepared_view(self.transaction, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_deposit_sent_view(
-    BtcDepositSentView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.depositId, serializer);
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.address, serializer);
-    sse_encode_String(self.network, serializer);
-    sse_encode_u_64(self.sat, serializer);
-    sse_encode_String(self.mu, serializer);
-    sse_encode_String(self.txId, serializer);
-    sse_encode_u_32(self.confirmations, serializer);
-    sse_encode_i_64(self.madeAt, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_deposit_status_view(
-    BtcDepositStatusView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_32(self.confirmations, serializer);
-    sse_encode_u_32(self.needed, serializer);
-    sse_encode_bool(self.known, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_descriptors(
-    BtcDescriptors self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.network, serializer);
-    sse_encode_String(self.receive, serializer);
-    sse_encode_String(self.change, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_error(BtcError self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_btc_error_kind(self.kind, serializer);
-    sse_encode_String(self.message, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_error_kind(BtcErrorKind self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_fee_rates(BtcFeeRates self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_f_64(self.fast, serializer);
-    sse_encode_f_64(self.normal, serializer);
-    sse_encode_f_64(self.slow, serializer);
-    sse_encode_bool(self.estimated, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_payment_request(
-    BtcPaymentRequest self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.address, serializer);
-    sse_encode_u_64(self.amountSat, serializer);
-    sse_encode_String(self.label, serializer);
-    sse_encode_String(self.message, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_prepared_view(
-    BtcPreparedView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_64(self.id, serializer);
-    sse_encode_String(self.to, serializer);
-    sse_encode_u_64(self.amountSat, serializer);
-    sse_encode_u_64(self.feeSat, serializer);
-    sse_encode_f_64(self.feeRate, serializer);
-    sse_encode_u_64(self.changeSat, serializer);
-    sse_encode_String(self.txid, serializer);
-    sse_encode_String(self.replaces, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_tx_detail_view(
-    BtcTxDetailView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_btc_tx_view(self.tx, serializer);
-    sse_encode_list_btc_tx_part_view(self.inputs, serializer);
-    sse_encode_list_btc_tx_part_view(self.outputs, serializer);
-    sse_encode_u_64(self.vsize, serializer);
-    sse_encode_f_64(self.feeRate, serializer);
-    sse_encode_bool(self.canBump, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_tx_part_view(
-    BtcTxPartView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.address, serializer);
-    sse_encode_u_64(self.sat, serializer);
-    sse_encode_bool(self.satKnown, serializer);
-    sse_encode_bool(self.mine, serializer);
-    sse_encode_bool(self.data, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_tx_view(BtcTxView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.txid, serializer);
-    sse_encode_i_64(self.netSat, serializer);
-    sse_encode_u_64(self.feeSat, serializer);
-    sse_encode_bool(self.feeKnown, serializer);
-    sse_encode_u_32(self.confirmations, serializer);
-    sse_encode_u_64(self.time, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_utxo_view(BtcUtxoView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.txid, serializer);
-    sse_encode_u_32(self.vout, serializer);
-    sse_encode_u_64(self.sat, serializer);
-    sse_encode_String(self.address, serializer);
-    sse_encode_bool(self.change, serializer);
-    sse_encode_u_32(self.confirmations, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_wallet_view(
-    BtcWalletView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.network, serializer);
-    sse_encode_String(self.server, serializer);
-    sse_encode_String(self.receiveAddress, serializer);
-    sse_encode_u_64(self.confirmedSat, serializer);
-    sse_encode_u_64(self.pendingSat, serializer);
-    sse_encode_u_64(self.immatureSat, serializer);
-    sse_encode_u_32(self.tipHeight, serializer);
-  }
-
-  @protected
-  void sse_encode_btc_watch_view(BtcWatchView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_btc_wallet_view(self.wallet, serializer);
-    sse_encode_list_btc_tx_view(self.transactions, serializer);
-  }
-
-  @protected
-  void sse_encode_bytes_total_view(
-    BytesTotalView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_box_autoadd_i_64(self.total, serializer);
-    sse_encode_i_64(self.known, serializer);
-    sse_encode_u_32(self.unknownNodes, serializer);
-    sse_encode_bool(self.atLeast, serializer);
-  }
-
-  @protected
-  void sse_encode_catalog_type_ids(
-    CatalogTypeIds self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.objective, serializer);
-    sse_encode_String(self.coverage, serializer);
-    sse_encode_String(self.benchmark, serializer);
-    sse_encode_String(self.result, serializer);
-  }
-
-  @protected
-  void sse_encode_celaut_database_view(
-    CelautDatabaseView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.path, serializer);
-    sse_encode_u_32(self.nodes, serializer);
-    sse_encode_u_32(self.instances, serializer);
-    sse_encode_u_32(self.deposits, serializer);
-    sse_encode_opt_String(self.setAsidePath, serializer);
-  }
-
-  @protected
-  void sse_encode_celaut_error(CelautError self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_celaut_error_kind(self.kind, serializer);
-    sse_encode_String(self.message, serializer);
-  }
-
-  @protected
-  void sse_encode_celaut_error_kind(
-    CelautErrorKind self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_chat_support_view(
-    ChatSupportView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_check_report_view(
-    CheckReportView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_descendant_view(self.descendant, serializer);
-    sse_encode_list_String(self.newDescendants, serializer);
-    sse_encode_u_32(self.tooDeep, serializer);
-    sse_encode_u_32(self.tooMany, serializer);
-    sse_encode_list_descendant_finding_view(self.findings, serializer);
-  }
-
-  @protected
-  void sse_encode_compute_overview_view(
-    ComputeOverviewView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_32(self.nodesCounted, serializer);
-    sse_encode_u_32(self.nodesUnreachable, serializer);
-    sse_encode_cores_total_view(self.cpuCores, serializer);
-    sse_encode_bytes_total_view(self.memBytes, serializer);
-    sse_encode_bytes_total_view(self.diskBytes, serializer);
-    sse_encode_nano_erg_total_view(self.creditNanoErg, serializer);
-    sse_encode_nano_erg_total_view(self.paidNanoErg, serializer);
-    sse_encode_nano_erg_total_view(self.freeNanoErg, serializer);
-    sse_encode_list_node_compute_view(self.nodes, serializer);
-    sse_encode_list_running_instance_view(self.instances, serializer);
-  }
-
-  @protected
-  void sse_encode_cores_total_view(
-    CoresTotalView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_box_autoadd_f_64(self.total, serializer);
-    sse_encode_f_64(self.known, serializer);
-    sse_encode_u_32(self.unknownNodes, serializer);
-    sse_encode_bool(self.atLeast, serializer);
-  }
-
-  @protected
-  void sse_encode_declared_variable_view(
-    DeclaredVariableView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.name, serializer);
-    sse_encode_list_String(self.tags, serializer);
-    sse_encode_String(self.prose, serializer);
-  }
-
-  @protected
-  void sse_encode_deposit_done_view(
-    DepositDoneView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.depositId, serializer);
-    sse_encode_String(self.txId, serializer);
-    sse_encode_String(self.boxId, serializer);
-    sse_encode_bool(self.accepted, serializer);
-    sse_encode_opt_String(self.nodeMessage, serializer);
-    sse_encode_String(self.clientBalanceMu, serializer);
-  }
-
-  @protected
-  void sse_encode_deposit_node_view(
-    DepositNodeView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.payToAddress, serializer);
-    sse_encode_String(self.muPerNanoErg, serializer);
-    sse_encode_String(self.clientBalanceMu, serializer);
-    sse_encode_u_64(self.limitNanoErg, serializer);
-    sse_encode_u_64(self.depositedNanoErg, serializer);
-  }
-
-  @protected
-  void sse_encode_deposit_prepared_view(
-    DepositPreparedView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.depositId, serializer);
-    sse_encode_u_64(self.preparationId, serializer);
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.payToAddress, serializer);
-    sse_encode_u_64(self.amountNanoErg, serializer);
-    sse_encode_String(self.amountMu, serializer);
-    sse_encode_String(self.muPerNanoErg, serializer);
-    sse_encode_i_64(self.minerFeeNanoErg, serializer);
-    sse_encode_i_64(self.changeNanoErg, serializer);
-    sse_encode_u_32(self.inputCount, serializer);
-    sse_encode_String(self.txId, serializer);
-    sse_encode_String(self.boxId, serializer);
-    sse_encode_u_64(self.limitNanoErg, serializer);
-    sse_encode_u_64(self.depositedNanoErg, serializer);
-    sse_encode_u_32(self.tokenSeconds, serializer);
-  }
-
-  @protected
-  void sse_encode_deposit_sent_view(
-    DepositSentView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.depositId, serializer);
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.address, serializer);
-    sse_encode_String(self.txId, serializer);
-    sse_encode_u_64(self.amountNanoErg, serializer);
-    sse_encode_String(self.amountMu, serializer);
-    sse_encode_i_64(self.madeAt, serializer);
-    sse_encode_bool(self.expired, serializer);
-  }
-
-  @protected
-  void sse_encode_descendant_finding_kind(
-    DescendantFindingKind self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_descendant_finding_view(
-    DescendantFindingView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_descendant_finding_kind(self.kind, serializer);
-    sse_encode_String(self.instanceRef, serializer);
-    sse_encode_String(self.reason, serializer);
-    sse_encode_opt_String(self.leftoverMu, serializer);
-    sse_encode_bool(self.fatherGone, serializer);
-    sse_encode_opt_box_autoadd_descendant_refusal_kind(
-      self.refusal,
-      serializer,
-    );
-    sse_encode_String(self.text, serializer);
-  }
-
-  @protected
-  void sse_encode_descendant_refusal_kind(
-    DescendantRefusalKind self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_descendant_slots_view(
-    DescendantSlotsView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_bool(self.known, serializer);
-    sse_encode_list_prim_u_16_strict(self.chatSlots, serializer);
-    sse_encode_list_prim_u_16_strict(self.webSlots, serializer);
-  }
-
-  @protected
-  void sse_encode_descendant_state_view(
-    DescendantStateView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_descendant_view(
-    DescendantView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceRef, serializer);
-    sse_encode_opt_String(self.serviceId, serializer);
-    sse_encode_u_32(self.depth, serializer);
-    sse_encode_opt_String(self.parentRef, serializer);
-    sse_encode_descendant_state_view(self.state, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.lastCheckedAt, serializer);
-    sse_encode_opt_String(self.stopReason, serializer);
-    sse_encode_opt_String(self.leftoverMu, serializer);
-    sse_encode_bool(self.fatherGone, serializer);
-    sse_encode_bool(self.relayed, serializer);
-    sse_encode_opt_String(self.lastRefusal, serializer);
-    sse_encode_bool(self.unreadRows, serializer);
-  }
-
-  @protected
-  void sse_encode_descendants_view(
-    DescendantsView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_descendant_view(self.root, serializer);
-    sse_encode_list_descendant_view(self.descendants, serializer);
-  }
-
-  @protected
-  void sse_encode_env_choice(EnvChoice self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.name, serializer);
-    sse_encode_opt_String(self.container, serializer);
-    sse_encode_opt_String(self.text, serializer);
-  }
-
-  @protected
-  void sse_encode_env_name_view(EnvNameView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.name, serializer);
-    sse_encode_i_64(self.changedAt, serializer);
-    sse_encode_bool(self.sensitive, serializer);
-  }
-
-  @protected
-  void sse_encode_f_32(double self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putFloat32(self);
-  }
-
-  @protected
-  void sse_encode_f_64(double self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putFloat64(self);
-  }
-
-  @protected
-  void sse_encode_hibernation_view(
-    HibernationView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_instance_state_view(self.state, serializer);
-    sse_encode_String(self.instanceBalanceMu, serializer);
-    sse_encode_opt_box_autoadd_awake_resources_view(self.resources, serializer);
-    sse_encode_opt_box_autoadd_resource_refusal_view(self.refusal, serializer);
-    sse_encode_String(self.message, serializer);
-  }
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
-  }
-
-  @protected
-  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putPlatformInt64(self);
-  }
-
-  @protected
-  void sse_encode_instance_list_view(
-    InstanceListView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceId, serializer);
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.address, serializer);
-    sse_encode_String(self.serviceId, serializer);
-    sse_encode_list_prim_u_16_strict(self.slots, serializer);
-    sse_encode_list_prim_u_16_strict(self.chatSlots, serializer);
-    sse_encode_list_prim_u_16_strict(self.cardsSlots, serializer);
-    sse_encode_list_prim_u_16_strict(self.webSlots, serializer);
-    sse_encode_i_64(self.startedAt, serializer);
-    sse_encode_String(self.startChargeMu, serializer);
-    sse_encode_String(self.name, serializer);
-    sse_encode_String(self.alias, serializer);
-    sse_encode_String(self.title, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.stoppedAt, serializer);
-    sse_encode_String(self.refundMu, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.hibernatedAt, serializer);
-    sse_encode_opt_box_autoadd_awake_resources_view(
-      self.awakeResources,
-      serializer,
-    );
-  }
-
-  @protected
-  void sse_encode_instance_plan_view(
-    InstancePlanView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_bool(self.keepAlive, serializer);
-    sse_encode_String(self.budgetMu, serializer);
-    sse_encode_String(self.spentMu, serializer);
-    sse_encode_String(self.maintenanceMu, serializer);
-    sse_encode_u_32(self.maintenanceSeconds, serializer);
-    sse_encode_f_64(self.volatility, serializer);
-    sse_encode_u_32(self.volatilityPeriodSeconds, serializer);
-    sse_encode_i_64(self.startedAt, serializer);
-    sse_encode_bool(self.hibernated, serializer);
-    sse_encode_bool(self.diskOnly, serializer);
-    sse_encode_String(self.wakeFeeMu, serializer);
-    sse_encode_i_64(self.closesAt, serializer);
-    sse_encode_on_close_view(self.onClose, serializer);
-  }
-
-  @protected
-  void sse_encode_instance_spending_view(
-    InstanceSpendingView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceRef, serializer);
-    sse_encode_String(self.instanceId, serializer);
-    sse_encode_bool(self.running, serializer);
-    sse_encode_String(self.movedMu, serializer);
-    sse_encode_String(self.liveMu, serializer);
-    sse_encode_String(self.spentMu, serializer);
-    sse_encode_opt_box_autoadd_account_spending_view(self.costs, serializer);
-  }
-
-  @protected
-  void sse_encode_instance_state_view(
-    InstanceStateView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_instance_status_view(
-    InstanceStatusView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceBalanceMu, serializer);
-    sse_encode_String(self.costSoFarMu, serializer);
-    sse_encode_u_64(self.streamsOpened, serializer);
-    sse_encode_opt_String(self.lastTunnelError, serializer);
-  }
-
-  @protected
-  void sse_encode_instance_view(InstanceView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceId, serializer);
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_list_prim_u_16_strict(self.slots, serializer);
-    sse_encode_list_prim_u_16_strict(self.chatSlots, serializer);
-    sse_encode_list_prim_u_16_strict(self.cardsSlots, serializer);
-    sse_encode_list_prim_u_16_strict(self.webSlots, serializer);
-    sse_encode_String(self.clientBalanceMu, serializer);
-  }
-
-  @protected
-  void sse_encode_invite_addr_view(
-    InviteAddrView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.address, serializer);
-    sse_encode_opt_box_autoadd_invite_attempt_kind(self.skipped, serializer);
-  }
-
-  @protected
-  void sse_encode_invite_attempt_kind(
-    InviteAttemptKind self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_invite_attempt_view(
-    InviteAttemptView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.address, serializer);
-    sse_encode_invite_attempt_kind(self.kind, serializer);
-    sse_encode_opt_box_autoadd_celaut_error_kind(self.error, serializer);
-    sse_encode_String(self.message, serializer);
-  }
-
-  @protected
-  void sse_encode_invite_connect_view(
-    InviteConnectView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_opt_box_autoadd_known_node_view(self.node, serializer);
-    sse_encode_list_invite_attempt_view(self.attempts, serializer);
-  }
-
-  @protected
-  void sse_encode_invite_read_view(
-    InviteReadView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_list_invite_addr_view(self.addresses, serializer);
-    sse_encode_bool(self.listed, serializer);
-  }
-
-  @protected
-  void sse_encode_key_value_view(KeyValueView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.key, serializer);
-    sse_encode_String(self.value, serializer);
-  }
-
-  @protected
-  void sse_encode_kind_flow_view(KindFlowView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.kind, serializer);
-    sse_encode_String(self.outMu, serializer);
-    sse_encode_String(self.inMu, serializer);
-  }
-
-  @protected
-  void sse_encode_known_node_view(
-    KnownNodeView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_list_String(self.addresses, serializer);
-    sse_encode_u_64(self.depositedNanoErg, serializer);
-    sse_encode_bool(self.trusted, serializer);
-    sse_encode_u_8(self.priority, serializer);
-    sse_encode_u_8(self.setPriority, serializer);
-  }
-
-  @protected
-  void sse_encode_library_package_view(
-    LibraryPackageView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.serviceId, serializer);
-    sse_encode_String(self.name, serializer);
-    sse_encode_String(self.path, serializer);
-    sse_encode_u_64(self.bytes, serializer);
-    sse_encode_i_64(self.importedAt, serializer);
-    sse_encode_bool(self.nodoExport, serializer);
-    sse_encode_bool(self.present, serializer);
-    sse_encode_bool(self.filesystemKept, serializer);
-  }
-
-  @protected
-  void sse_encode_link_view(LinkView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.url, serializer);
-    sse_encode_bool(self.insecure, serializer);
-    sse_encode_String(self.name, serializer);
-    sse_encode_opt_String(self.serviceId, serializer);
-  }
-
-  @protected
-  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_String(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_api_slot_view(
-    List<ApiSlotView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_api_slot_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_btc_address_view(
-    List<BtcAddressView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_btc_address_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_btc_deposit_sent_view(
-    List<BtcDepositSentView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_btc_deposit_sent_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_btc_tx_part_view(
-    List<BtcTxPartView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_btc_tx_part_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_btc_tx_view(
-    List<BtcTxView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_btc_tx_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_btc_utxo_view(
-    List<BtcUtxoView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_btc_utxo_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_declared_variable_view(
-    List<DeclaredVariableView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_declared_variable_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_deposit_sent_view(
-    List<DepositSentView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_deposit_sent_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_descendant_finding_view(
-    List<DescendantFindingView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_descendant_finding_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_descendant_view(
-    List<DescendantView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_descendant_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_env_choice(
-    List<EnvChoice> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_env_choice(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_env_name_view(
-    List<EnvNameView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_env_name_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_instance_list_view(
-    List<InstanceListView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_instance_list_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_instance_spending_view(
-    List<InstanceSpendingView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_instance_spending_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_invite_addr_view(
-    List<InviteAddrView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_invite_addr_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_invite_attempt_view(
-    List<InviteAttemptView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_invite_attempt_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_key_value_view(
-    List<KeyValueView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_key_value_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_kind_flow_view(
-    List<KindFlowView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_kind_flow_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_known_node_view(
-    List<KnownNodeView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_known_node_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_library_package_view(
-    List<LibraryPackageView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_library_package_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_live_balance_view(
-    List<LiveBalanceView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_live_balance_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_named_value_view(
-    List<NamedValueView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_named_value_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_network_view(
-    List<NetworkView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_network_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_node_address(
-    List<NodeAddress> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_node_address(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_node_compute_view(
-    List<NodeComputeView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_node_compute_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_node_health_view(
-    List<NodeHealthView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_node_health_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_node_resources_view(
-    List<NodeResourcesView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_node_resources_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_node_spending_view(
-    List<NodeSpendingView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_node_spending_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_node_uri_view(
-    List<NodeUriView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_node_uri_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_objective_service_view(
-    List<ObjectiveServiceView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_objective_service_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_objective_view(
-    List<ObjectiveView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_objective_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_payment_contract_view(
-    List<PaymentContractView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_payment_contract_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_prim_u_16_strict(
-    Uint16List self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    serializer.buffer.putUint16List(self);
-  }
-
-  @protected
-  void sse_encode_list_prim_u_8_loose(
-    List<int> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    serializer.buffer.putUint8List(
-      self is Uint8List ? self : Uint8List.fromList(self),
-    );
-  }
-
-  @protected
-  void sse_encode_list_prim_u_8_strict(
-    Uint8List self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    serializer.buffer.putUint8List(self);
-  }
-
-  @protected
-  void sse_encode_list_protocol_view(
-    List<ProtocolView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_protocol_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_quote_failure_view(
-    List<QuoteFailureView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_quote_failure_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_quote_view(
-    List<QuoteView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_quote_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_receipt_fault_view(
-    List<ReceiptFaultView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_receipt_fault_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_running_instance_view(
-    List<RunningInstanceView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_running_instance_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_support_message_view(
-    List<SupportMessageView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_support_message_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_workload_view(
-    List<WorkloadView> self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_workload_view(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_live_balance_view(
-    LiveBalanceView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceRef, serializer);
-    sse_encode_String(self.balanceMu, serializer);
-  }
-
-  @protected
-  void sse_encode_named_value_view(
-    NamedValueView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.key, serializer);
-    sse_encode_String(self.value, serializer);
-  }
-
-  @protected
-  void sse_encode_nano_erg_total_view(
-    NanoErgTotalView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_String(self.total, serializer);
-    sse_encode_String(self.known, serializer);
-    sse_encode_u_32(self.unknownNodes, serializer);
-    sse_encode_bool(self.atLeast, serializer);
-  }
-
-  @protected
-  void sse_encode_network_choice(NetworkChoice self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_network_proxy_kind(
-    NetworkProxyKind self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_network_proxy_view(
-    NetworkProxyView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_network_proxy_kind(self.kind, serializer);
-    sse_encode_String(self.host, serializer);
-    sse_encode_u_16(self.port, serializer);
-    sse_encode_String(self.user, serializer);
-    sse_encode_String(self.password, serializer);
-    sse_encode_String(self.reason, serializer);
-  }
-
-  @protected
-  void sse_encode_network_state(NetworkState self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_network_status_view(
-    NetworkStatusView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_network_choice(self.choice, serializer);
-    sse_encode_network_state(self.state, serializer);
-    sse_encode_u_8(self.percent, serializer);
-    sse_encode_String(self.error, serializer);
-  }
-
-  @protected
-  void sse_encode_network_view(NetworkView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_String(self.tags, serializer);
-    sse_encode_String(self.prose, serializer);
-    sse_encode_String(self.formal, serializer);
-    sse_encode_list_protocol_view(self.protocolStack, serializer);
-  }
-
-  @protected
-  void sse_encode_new_client_view(
-    NewClientView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_opt_String(self.freeCreditMu, serializer);
-    sse_encode_u_32(self.earlierClients, serializer);
-  }
-
-  @protected
-  void sse_encode_node_address(NodeAddress self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.host, serializer);
-    sse_encode_u_16(self.port, serializer);
-  }
-
-  @protected
-  void sse_encode_node_availability(
-    NodeAvailability self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_node_compute_view(
-    NodeComputeView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.address, serializer);
-    sse_encode_bool(self.reachable, serializer);
-    sse_encode_opt_String(self.error, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.cpuCores, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.memBytes, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.diskBytes, serializer);
-    sse_encode_opt_String(self.creditMu, serializer);
-    sse_encode_opt_String(self.muPerNanoErg, serializer);
-    sse_encode_opt_String(self.creditNanoErg, serializer);
-    sse_encode_opt_String(self.paidMu, serializer);
-    sse_encode_opt_String(self.paidNanoErg, serializer);
-    sse_encode_opt_String(self.freeMu, serializer);
-    sse_encode_opt_String(self.freeNanoErg, serializer);
-    sse_encode_bool(self.clientUnknown, serializer);
-  }
-
-  @protected
-  void sse_encode_node_health_view(
-    NodeHealthView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.address, serializer);
-    sse_encode_node_availability(self.availability, serializer);
-    sse_encode_opt_box_autoadd_u_32(self.latencyMs, serializer);
-    sse_encode_i_64(self.checkedAt, serializer);
-    sse_encode_i_64(self.lastOkAt, serializer);
-    sse_encode_u_32(self.failures, serializer);
-    sse_encode_opt_box_autoadd_celaut_error_kind(self.errorKind, serializer);
-    sse_encode_opt_String(self.error, serializer);
-    sse_encode_i_64(self.nextCheckAt, serializer);
-  }
-
-  @protected
-  void sse_encode_node_resources_view(
-    NodeResourcesView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.architecture, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.cpuCores, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.memLimitBytes, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.diskSpaceBytes, serializer);
-    sse_encode_list_key_value_view(self.benchmark, serializer);
-  }
-
-  @protected
-  void sse_encode_node_spending_view(
-    NodeSpendingView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.address, serializer);
-    sse_encode_account_spending_view(self.account, serializer);
-    sse_encode_String(self.statementsMu, serializer);
-    sse_encode_String(self.startingMu, serializer);
-    sse_encode_list_instance_spending_view(self.instances, serializer);
-    sse_encode_String(self.inInstancesMu, serializer);
-    sse_encode_u_32(self.liveUnknown, serializer);
-  }
-
-  @protected
-  void sse_encode_node_uri_view(NodeUriView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.ip, serializer);
-    sse_encode_u_32(self.port, serializer);
-    sse_encode_i_64(self.expiryUnixTimestamp, serializer);
-    sse_encode_String(self.transport, serializer);
-    sse_encode_list_String(self.protocols, serializer);
-  }
-
-  @protected
-  void sse_encode_objective_service_view(
-    ObjectiveServiceView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.serviceId, serializer);
-    sse_encode_f_64(self.score, serializer);
-    sse_encode_bool(self.direct, serializer);
-  }
-
-  @protected
-  void sse_encode_objective_view(ObjectiveView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.boxId, serializer);
-    sse_encode_String(self.name, serializer);
-    sse_encode_String(self.prose, serializer);
-    sse_encode_list_String(self.tags, serializer);
-    sse_encode_String(self.domain, serializer);
-    sse_encode_u_32(self.height, serializer);
-    sse_encode_list_String(self.serviceIds, serializer);
-    sse_encode_f_64(self.publisherReputation, serializer);
-  }
-
-  @protected
-  void sse_encode_on_close_view(OnCloseView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_opt_String(String? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_String(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_account_spending_view(
-    AccountSpendingView? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_account_spending_view(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_awake_resources_view(
-    AwakeResourcesView? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_awake_resources_view(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_btc_payment_request(
-    BtcPaymentRequest? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_btc_payment_request(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_celaut_error_kind(
-    CelautErrorKind? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_celaut_error_kind(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_descendant_refusal_kind(
-    DescendantRefusalKind? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_descendant_refusal_kind(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_f_64(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_i_64(
-    PlatformInt64? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_i_64(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_invite_attempt_kind(
-    InviteAttemptKind? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_invite_attempt_kind(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_known_node_view(
-    KnownNodeView? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_known_node_view(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_node_address(
-    NodeAddress? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_node_address(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_pending_link_view(
-    PendingLinkView? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_pending_link_view(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_resource_refusal_view(
-    ResourceRefusalView? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_resource_refusal_view(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_sysresources_view(
-    SysresourcesView? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_sysresources_view(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_u_16(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_u_32(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_u_64(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_list_String(
-    List<String>? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_list_String(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_list_live_balance_view(
-    List<LiveBalanceView>? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_list_live_balance_view(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_package_view(PackageView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.path, serializer);
-    sse_encode_u_64(self.bytes, serializer);
-    sse_encode_opt_String(self.serviceId, serializer);
-    sse_encode_bool(self.hasService, serializer);
-    sse_encode_bool(self.nodoExport, serializer);
-  }
-
-  @protected
-  void sse_encode_packages_storage_view(
-    PackagesStorageView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_32(self.services, serializer);
-    sse_encode_u_32(self.withoutFilesystem, serializer);
-    sse_encode_u_64(self.libraryBytes, serializer);
-    sse_encode_u_64(self.downloadsBytes, serializer);
-    sse_encode_u_64(self.incomingBytes, serializer);
-  }
-
-  @protected
-  void sse_encode_payment_contract_view(
-    PaymentContractView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.ledger, serializer);
-    sse_encode_String(self.muPerUnit, serializer);
-    sse_encode_list_key_value_view(self.details, serializer);
-  }
-
-  @protected
-  void sse_encode_peer_info_view(PeerInfoView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_i_64(self.ts, serializer);
-    sse_encode_list_node_uri_view(self.uris, serializer);
-    sse_encode_list_key_value_view(self.rates, serializer);
-    sse_encode_list_payment_contract_view(self.paymentContracts, serializer);
-    sse_encode_list_node_resources_view(self.resources, serializer);
-  }
-
-  @protected
-  void sse_encode_pending_link_view(
-    PendingLinkView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.url, serializer);
-    sse_encode_u_64(self.bytes, serializer);
-  }
-
-  @protected
-  void sse_encode_protocol_view(ProtocolView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_String(self.tags, serializer);
-    sse_encode_String(self.prose, serializer);
-  }
-
-  @protected
-  void sse_encode_quote_failure_view(
-    QuoteFailureView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_node_address(self.address, serializer);
-    sse_encode_celaut_error_kind(self.kind, serializer);
-    sse_encode_String(self.message, serializer);
-    sse_encode_i_64(self.opensAt, serializer);
-  }
-
-  @protected
-  void sse_encode_quote_view(QuoteView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_node_address(self.address, serializer);
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.costMu, serializer);
-    sse_encode_String(self.initMaintenanceMu, serializer);
-    sse_encode_String(self.maxMaintenanceMu, serializer);
-    sse_encode_i_32(self.maintenanceSecondsLoop, serializer);
-    sse_encode_bool(self.priceBounded, serializer);
-    sse_encode_f_32(self.priceVolatility, serializer);
-    sse_encode_i_32(self.volatilityPeriodSeconds, serializer);
-    sse_encode_i_64(self.closesAt, serializer);
-    sse_encode_on_close_view(self.onClose, serializer);
-    sse_encode_opt_String(self.comparedNanoErg, serializer);
-    sse_encode_String(self.clientBalanceMu, serializer);
-  }
-
-  @protected
-  void sse_encode_quotes_view(QuotesView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_quote_view(self.quotes, serializer);
-    sse_encode_list_quote_failure_view(self.failures, serializer);
-  }
-
-  @protected
-  void sse_encode_read_quote_view(
-    ReadQuoteView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceRef, serializer);
-    sse_encode_String(self.node, serializer);
-    sse_encode_u_32(self.remainingHops, serializer);
-    sse_encode_String(self.maxMu, serializer);
-  }
-
-  @protected
-  void sse_encode_receipt_fault_kind(
-    ReceiptFaultKind self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_receipt_fault_view(
-    ReceiptFaultView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_receipt_fault_kind(self.kind, serializer);
-    sse_encode_String(self.detail, serializer);
-  }
-
-  @protected
-  void sse_encode_receipts_view(ReceiptsView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_start_receipt_state(self.start, serializer);
-    sse_encode_u_64(self.checkpoints, serializer);
-    sse_encode_u_64(self.streams, serializer);
-    sse_encode_u_64(self.droppedStreams, serializer);
-    sse_encode_u_64(self.closed, serializer);
-    sse_encode_u_64(self.cancelled, serializer);
-    sse_encode_u_64(self.noClose, serializer);
-    sse_encode_list_receipt_fault_view(self.faults, serializer);
-  }
-
-  @protected
-  void sse_encode_resource_refusal_view(
-    ResourceRefusalView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_resources_source_view(
-    ResourcesSourceView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_running_instance_view(
-    RunningInstanceView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceId, serializer);
-    sse_encode_String(self.peerId, serializer);
-    sse_encode_String(self.serviceId, serializer);
-    sse_encode_i_64(self.startedAt, serializer);
-    sse_encode_opt_String(self.balanceMu, serializer);
-    sse_encode_opt_String(self.costSoFarMu, serializer);
-    sse_encode_opt_String(self.costSoFarNanoErg, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.hibernatedAt, serializer);
-  }
-
-  @protected
-  void sse_encode_service_info_view(
-    ServiceInfoView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.prose, serializer);
-    sse_encode_list_String(self.architecture, serializer);
-    sse_encode_u_64(self.filesystemBytes, serializer);
-    sse_encode_list_String(self.entryPath, serializer);
-    sse_encode_opt_box_autoadd_sysresources_view(
-      self.resourcesAtInit,
-      serializer,
-    );
-    sse_encode_opt_box_autoadd_sysresources_view(
-      self.resourcesAtMost,
-      serializer,
-    );
-    sse_encode_list_String(self.configPath, serializer);
-    sse_encode_list_protocol_view(self.nodeProtocols, serializer);
-    sse_encode_list_declared_variable_view(self.environment, serializer);
-    sse_encode_list_api_slot_view(self.slots, serializer);
-    sse_encode_list_network_view(self.networks, serializer);
-    sse_encode_list_workload_view(self.workloads, serializer);
-    sse_encode_u_32(self.workloadsSkipped, serializer);
-    sse_encode_u_32(self.partsSkipped, serializer);
-    sse_encode_bool(self.apiSkipped, serializer);
-    sse_encode_chat_support_view(self.chat, serializer);
-    sse_encode_opt_box_autoadd_u_16(self.chatPort, serializer);
-    sse_encode_bool(self.truncated, serializer);
-  }
-
-  @protected
-  void sse_encode_spending_period(
-    SpendingPeriod self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_spending_quote_view(
-    SpendingQuoteView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_String(self.maxMu, serializer);
-    sse_encode_u_64(self.fromSeq, serializer);
-  }
-
-  @protected
-  void sse_encode_start_receipt_state(
-    StartReceiptState self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_stop_view(StopView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.refundMu, serializer);
-    sse_encode_String(self.clientBalanceMu, serializer);
-  }
-
-  @protected
-  void sse_encode_support_message_view(
-    SupportMessageView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_64(self.sequence, serializer);
-    sse_encode_i_64(self.ts, serializer);
-    sse_encode_bool(self.fromOperator, serializer);
-    sse_encode_String(self.body, serializer);
-  }
-
-  @protected
-  void sse_encode_support_send_view(
-    SupportSendView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_bool(self.supported, serializer);
-    sse_encode_bool(self.stored, serializer);
-    sse_encode_String(self.reason, serializer);
-  }
-
-  @protected
-  void sse_encode_support_thread_view(
-    SupportThreadView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_bool(self.supported, serializer);
-    sse_encode_list_support_message_view(self.messages, serializer);
-    sse_encode_u_64(self.latest, serializer);
-  }
-
-  @protected
-  void sse_encode_sysresources_view(
-    SysresourcesView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_box_autoadd_f_64(self.cpuCores, serializer);
-    sse_encode_opt_box_autoadd_u_64(self.memBytes, serializer);
-    sse_encode_opt_box_autoadd_u_64(self.diskBytes, serializer);
-    sse_encode_opt_box_autoadd_u_64(self.blkioWeight, serializer);
-    sse_encode_list_named_value_view(self.benchmark, serializer);
-  }
-
-  @protected
-  void sse_encode_top_up_view(TopUpView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceBalanceMu, serializer);
-    sse_encode_String(self.clientBalanceMu, serializer);
-  }
-
-  @protected
-  void sse_encode_transfer_stage(TransferStage self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_transfer_view(TransferView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_transfer_stage(self.stage, serializer);
-    sse_encode_u_64(self.bytes, serializer);
-    sse_encode_opt_box_autoadd_u_64(self.total, serializer);
-    sse_encode_u_32(self.chunk, serializer);
-    sse_encode_u_32(self.chunks, serializer);
-    sse_encode_u_32(self.retries, serializer);
-  }
-
-  @protected
-  void sse_encode_tunnel_quote_view(
-    TunnelQuoteView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.instanceRef, serializer);
-    sse_encode_String(self.node, serializer);
-    sse_encode_u_32(self.remainingHops, serializer);
-    sse_encode_String(self.openMu, serializer);
-    sse_encode_String(self.maxMuPerStream, serializer);
-  }
-
-  @protected
-  void sse_encode_u_16(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint16(self);
-  }
-
-  @protected
-  void sse_encode_u_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint32(self);
-  }
-
-  @protected
-  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putBigUint64(self);
-  }
-
-  @protected
-  void sse_encode_u_8(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self);
-  }
-
-  @protected
-  void sse_encode_unit(void self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-  }
-
-  @protected
-  void sse_encode_workload_view(WorkloadView self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_bool(self.initial, serializer);
-    sse_encode_u_32(self.clause, serializer);
-    sse_encode_u_32(self.group, serializer);
-    sse_encode_u_32(self.groups, serializer);
-    sse_encode_u_32(self.count, serializer);
-    sse_encode_opt_box_autoadd_sysresources_view(self.resources, serializer);
-    sse_encode_bool(self.hasDependency, serializer);
-  }
-}
+        )
+        ,
+            constMeta: kCrateApiWrapKeyWithPinConstMeta,
+            argValues: [wrapKeyHex, pin],
+            apiImpl: this,
+        )); }
+
+
+        TaskConstMeta get kCrateApiWrapKeyWithPinConstMeta => const TaskConstMeta(
+            debugName: "wrap_key_with_pin",
+            argNames: ["wrapKeyHex", "pin"],
+        );
+        
+
+
+
+                  @protected String dco_decode_String(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as String; }
+
+@protected AccountSpendingView dco_decode_account_spending_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 10) throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+                return AccountSpendingView(readAt: dco_decode_i_64(arr[0]),
+balanceMu: dco_decode_String(arr[1]),
+spentMu: dco_decode_String(arr[2]),
+receivedMu: dco_decode_String(arr[3]),
+returnedMu: dco_decode_String(arr[4]),
+since: dco_decode_i_64(arr[5]),
+partial: dco_decode_bool(arr[6]),
+incomplete: dco_decode_bool(arr[7]),
+stopped: dco_decode_bool(arr[8]),
+kinds: dco_decode_list_kind_flow_view(arr[9]),); }
+
+@protected ApiSlotView dco_decode_api_slot_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return ApiSlotView(port: dco_decode_u_32(arr[0]),
+protocol: dco_decode_list_layer_view(arr[1]),
+rates: dco_decode_list_rate_view(arr[2]),
+chat: dco_decode_bool(arr[3]),); }
+
+@protected AwakeResourcesView dco_decode_awake_resources_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return AwakeResourcesView(cpuQuota: dco_decode_u_64(arr[0]),
+cpuPeriod: dco_decode_u_64(arr[1]),
+memLimit: dco_decode_u_64(arr[2]),
+source: dco_decode_resources_source_view(arr[3]),); }
+
+@protected BalancerWeightsView dco_decode_balancer_weights_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return BalancerWeightsView(price: dco_decode_f_64(arr[0]),
+reputation: dco_decode_f_64(arr[1]),
+onchain: dco_decode_f_64(arr[2]),
+donation: dco_decode_f_64(arr[3]),
+priority: dco_decode_f_64(arr[4]),); }
+
+@protected bool dco_decode_bool(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as bool; }
+
+@protected AccountSpendingView dco_decode_box_autoadd_account_spending_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_account_spending_view(raw); }
+
+@protected AwakeResourcesView dco_decode_box_autoadd_awake_resources_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_awake_resources_view(raw); }
+
+@protected BtcDescriptors dco_decode_box_autoadd_btc_descriptors(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_btc_descriptors(raw); }
+
+@protected BtcPaymentRequest dco_decode_box_autoadd_btc_payment_request(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_btc_payment_request(raw); }
+
+@protected CatalogTypeIds dco_decode_box_autoadd_catalog_type_ids(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_catalog_type_ids(raw); }
+
+@protected CelautErrorKind dco_decode_box_autoadd_celaut_error_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_celaut_error_kind(raw); }
+
+@protected DescendantRefusalKind dco_decode_box_autoadd_descendant_refusal_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_descendant_refusal_kind(raw); }
+
+@protected double dco_decode_box_autoadd_f_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as double; }
+
+@protected PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_i_64(raw); }
+
+@protected InviteAttemptKind dco_decode_box_autoadd_invite_attempt_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_invite_attempt_kind(raw); }
+
+@protected KnownNodeView dco_decode_box_autoadd_known_node_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_known_node_view(raw); }
+
+@protected NodeAddress dco_decode_box_autoadd_node_address(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_node_address(raw); }
+
+@protected PendingLinkView dco_decode_box_autoadd_pending_link_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_pending_link_view(raw); }
+
+@protected ProtocolView dco_decode_box_autoadd_protocol_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_protocol_view(raw); }
+
+@protected ResourceRefusalView dco_decode_box_autoadd_resource_refusal_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_resource_refusal_view(raw); }
+
+@protected SysresourcesView dco_decode_box_autoadd_sysresources_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_sysresources_view(raw); }
+
+@protected int dco_decode_box_autoadd_u_16(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as int; }
+
+@protected int dco_decode_box_autoadd_u_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as int; }
+
+@protected BigInt dco_decode_box_autoadd_u_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dco_decode_u_64(raw); }
+
+@protected BtcAddressView dco_decode_btc_address_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return BtcAddressView(address: dco_decode_String(arr[0]),
+index: dco_decode_u_32(arr[1]),
+change: dco_decode_bool(arr[2]),
+used: dco_decode_bool(arr[3]),
+sat: dco_decode_u_64(arr[4]),
+utxos: dco_decode_u_32(arr[5]),); }
+
+@protected BtcDepositDoneView dco_decode_btc_deposit_done_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return BtcDepositDoneView(depositId: dco_decode_String(arr[0]),
+txId: dco_decode_String(arr[1]),
+accepted: dco_decode_bool(arr[2]),
+nodeMessage: dco_decode_opt_String(arr[3]),
+clientBalanceMu: dco_decode_String(arr[4]),); }
+
+@protected BtcDepositNodeView dco_decode_btc_deposit_node_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+                return BtcDepositNodeView(peerId: dco_decode_String(arr[0]),
+networks: dco_decode_list_String(arr[1]),
+accepts: dco_decode_bool(arr[2]),
+reason: dco_decode_String(arr[3]),
+payToAddress: dco_decode_String(arr[4]),
+muPerSat: dco_decode_String(arr[5]),
+confirmations: dco_decode_u_32(arr[6]),
+nodeSaysConfirmations: dco_decode_bool(arr[7]),
+clientBalanceMu: dco_decode_String(arr[8]),); }
+
+@protected BtcDepositPreparedView dco_decode_btc_deposit_prepared_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return BtcDepositPreparedView(depositId: dco_decode_String(arr[0]),
+peerId: dco_decode_String(arr[1]),
+payToAddress: dco_decode_String(arr[2]),
+mu: dco_decode_String(arr[3]),
+confirmations: dco_decode_u_32(arr[4]),
+transaction: dco_decode_btc_prepared_view(arr[5]),); }
+
+@protected BtcDepositSentView dco_decode_btc_deposit_sent_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+                return BtcDepositSentView(depositId: dco_decode_String(arr[0]),
+peerId: dco_decode_String(arr[1]),
+address: dco_decode_String(arr[2]),
+network: dco_decode_String(arr[3]),
+sat: dco_decode_u_64(arr[4]),
+mu: dco_decode_String(arr[5]),
+txId: dco_decode_String(arr[6]),
+confirmations: dco_decode_u_32(arr[7]),
+madeAt: dco_decode_i_64(arr[8]),); }
+
+@protected BtcDepositStatusView dco_decode_btc_deposit_status_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return BtcDepositStatusView(confirmations: dco_decode_u_32(arr[0]),
+needed: dco_decode_u_32(arr[1]),
+known: dco_decode_bool(arr[2]),); }
+
+@protected BtcDescriptors dco_decode_btc_descriptors(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return BtcDescriptors(network: dco_decode_String(arr[0]),
+receive: dco_decode_String(arr[1]),
+change: dco_decode_String(arr[2]),); }
+
+@protected BtcError dco_decode_btc_error(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return BtcError(kind: dco_decode_btc_error_kind(arr[0]),
+message: dco_decode_String(arr[1]),); }
+
+@protected BtcErrorKind dco_decode_btc_error_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return BtcErrorKind.values[raw as int]; }
+
+@protected BtcFeeRates dco_decode_btc_fee_rates(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return BtcFeeRates(fast: dco_decode_f_64(arr[0]),
+normal: dco_decode_f_64(arr[1]),
+slow: dco_decode_f_64(arr[2]),
+estimated: dco_decode_bool(arr[3]),); }
+
+@protected BtcPaymentRequest dco_decode_btc_payment_request(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return BtcPaymentRequest(address: dco_decode_String(arr[0]),
+amountSat: dco_decode_u_64(arr[1]),
+label: dco_decode_String(arr[2]),
+message: dco_decode_String(arr[3]),); }
+
+@protected BtcPreparedView dco_decode_btc_prepared_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+                return BtcPreparedView(id: dco_decode_u_64(arr[0]),
+to: dco_decode_String(arr[1]),
+amountSat: dco_decode_u_64(arr[2]),
+feeSat: dco_decode_u_64(arr[3]),
+feeRate: dco_decode_f_64(arr[4]),
+changeSat: dco_decode_u_64(arr[5]),
+txid: dco_decode_String(arr[6]),
+replaces: dco_decode_String(arr[7]),); }
+
+@protected BtcTxDetailView dco_decode_btc_tx_detail_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return BtcTxDetailView(tx: dco_decode_btc_tx_view(arr[0]),
+inputs: dco_decode_list_btc_tx_part_view(arr[1]),
+outputs: dco_decode_list_btc_tx_part_view(arr[2]),
+vsize: dco_decode_u_64(arr[3]),
+feeRate: dco_decode_f_64(arr[4]),
+canBump: dco_decode_bool(arr[5]),); }
+
+@protected BtcTxPartView dco_decode_btc_tx_part_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return BtcTxPartView(address: dco_decode_String(arr[0]),
+sat: dco_decode_u_64(arr[1]),
+satKnown: dco_decode_bool(arr[2]),
+mine: dco_decode_bool(arr[3]),
+data: dco_decode_bool(arr[4]),); }
+
+@protected BtcTxView dco_decode_btc_tx_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return BtcTxView(txid: dco_decode_String(arr[0]),
+netSat: dco_decode_i_64(arr[1]),
+feeSat: dco_decode_u_64(arr[2]),
+feeKnown: dco_decode_bool(arr[3]),
+confirmations: dco_decode_u_32(arr[4]),
+time: dco_decode_u_64(arr[5]),); }
+
+@protected BtcUtxoView dco_decode_btc_utxo_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return BtcUtxoView(txid: dco_decode_String(arr[0]),
+vout: dco_decode_u_32(arr[1]),
+sat: dco_decode_u_64(arr[2]),
+address: dco_decode_String(arr[3]),
+change: dco_decode_bool(arr[4]),
+confirmations: dco_decode_u_32(arr[5]),); }
+
+@protected BtcWalletView dco_decode_btc_wallet_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+                return BtcWalletView(network: dco_decode_String(arr[0]),
+server: dco_decode_String(arr[1]),
+receiveAddress: dco_decode_String(arr[2]),
+confirmedSat: dco_decode_u_64(arr[3]),
+pendingSat: dco_decode_u_64(arr[4]),
+immatureSat: dco_decode_u_64(arr[5]),
+tipHeight: dco_decode_u_32(arr[6]),); }
+
+@protected BtcWatchView dco_decode_btc_watch_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return BtcWatchView(wallet: dco_decode_btc_wallet_view(arr[0]),
+transactions: dco_decode_list_btc_tx_view(arr[1]),); }
+
+@protected BytesTotalView dco_decode_bytes_total_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return BytesTotalView(total: dco_decode_opt_box_autoadd_i_64(arr[0]),
+known: dco_decode_i_64(arr[1]),
+unknownNodes: dco_decode_u_32(arr[2]),
+atLeast: dco_decode_bool(arr[3]),); }
+
+@protected CatalogTypeIds dco_decode_catalog_type_ids(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return CatalogTypeIds(objective: dco_decode_String(arr[0]),
+coverage: dco_decode_String(arr[1]),
+benchmark: dco_decode_String(arr[2]),
+result: dco_decode_String(arr[3]),); }
+
+@protected CelautDatabaseView dco_decode_celaut_database_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return CelautDatabaseView(path: dco_decode_String(arr[0]),
+nodes: dco_decode_u_32(arr[1]),
+instances: dco_decode_u_32(arr[2]),
+deposits: dco_decode_u_32(arr[3]),
+setAsidePath: dco_decode_opt_String(arr[4]),); }
+
+@protected CelautError dco_decode_celaut_error(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return CelautError(kind: dco_decode_celaut_error_kind(arr[0]),
+message: dco_decode_String(arr[1]),); }
+
+@protected CelautErrorKind dco_decode_celaut_error_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return CelautErrorKind.values[raw as int]; }
+
+@protected ChatSupportView dco_decode_chat_support_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return ChatSupportView.values[raw as int]; }
+
+@protected CheckReportView dco_decode_check_report_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return CheckReportView(descendant: dco_decode_descendant_view(arr[0]),
+newDescendants: dco_decode_list_String(arr[1]),
+tooDeep: dco_decode_u_32(arr[2]),
+tooMany: dco_decode_u_32(arr[3]),
+findings: dco_decode_list_descendant_finding_view(arr[4]),); }
+
+@protected ComputeOverviewView dco_decode_compute_overview_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 10) throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+                return ComputeOverviewView(nodesCounted: dco_decode_u_32(arr[0]),
+nodesUnreachable: dco_decode_u_32(arr[1]),
+cpuCores: dco_decode_cores_total_view(arr[2]),
+memBytes: dco_decode_bytes_total_view(arr[3]),
+diskBytes: dco_decode_bytes_total_view(arr[4]),
+creditNanoErg: dco_decode_nano_erg_total_view(arr[5]),
+paidNanoErg: dco_decode_nano_erg_total_view(arr[6]),
+freeNanoErg: dco_decode_nano_erg_total_view(arr[7]),
+nodes: dco_decode_list_node_compute_view(arr[8]),
+instances: dco_decode_list_running_instance_view(arr[9]),); }
+
+@protected CoresTotalView dco_decode_cores_total_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return CoresTotalView(total: dco_decode_opt_box_autoadd_f_64(arr[0]),
+known: dco_decode_f_64(arr[1]),
+unknownNodes: dco_decode_u_32(arr[2]),
+atLeast: dco_decode_bool(arr[3]),); }
+
+@protected DeclaredVariableView dco_decode_declared_variable_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return DeclaredVariableView(name: dco_decode_String(arr[0]),
+tags: dco_decode_list_String(arr[1]),
+prose: dco_decode_String(arr[2]),); }
+
+@protected DepositDoneView dco_decode_deposit_done_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return DepositDoneView(depositId: dco_decode_String(arr[0]),
+txId: dco_decode_String(arr[1]),
+boxId: dco_decode_String(arr[2]),
+accepted: dco_decode_bool(arr[3]),
+nodeMessage: dco_decode_opt_String(arr[4]),
+clientBalanceMu: dco_decode_String(arr[5]),); }
+
+@protected DepositNodeView dco_decode_deposit_node_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return DepositNodeView(peerId: dco_decode_String(arr[0]),
+payToAddress: dco_decode_String(arr[1]),
+muPerNanoErg: dco_decode_String(arr[2]),
+clientBalanceMu: dco_decode_String(arr[3]),
+limitNanoErg: dco_decode_u_64(arr[4]),
+depositedNanoErg: dco_decode_u_64(arr[5]),); }
+
+@protected DepositPreparedView dco_decode_deposit_prepared_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 15) throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+                return DepositPreparedView(depositId: dco_decode_String(arr[0]),
+preparationId: dco_decode_u_64(arr[1]),
+peerId: dco_decode_String(arr[2]),
+payToAddress: dco_decode_String(arr[3]),
+amountNanoErg: dco_decode_u_64(arr[4]),
+amountMu: dco_decode_String(arr[5]),
+muPerNanoErg: dco_decode_String(arr[6]),
+minerFeeNanoErg: dco_decode_i_64(arr[7]),
+changeNanoErg: dco_decode_i_64(arr[8]),
+inputCount: dco_decode_u_32(arr[9]),
+txId: dco_decode_String(arr[10]),
+boxId: dco_decode_String(arr[11]),
+limitNanoErg: dco_decode_u_64(arr[12]),
+depositedNanoErg: dco_decode_u_64(arr[13]),
+tokenSeconds: dco_decode_u_32(arr[14]),); }
+
+@protected DepositSentView dco_decode_deposit_sent_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+                return DepositSentView(depositId: dco_decode_String(arr[0]),
+peerId: dco_decode_String(arr[1]),
+address: dco_decode_String(arr[2]),
+txId: dco_decode_String(arr[3]),
+amountNanoErg: dco_decode_u_64(arr[4]),
+amountMu: dco_decode_String(arr[5]),
+madeAt: dco_decode_i_64(arr[6]),
+expired: dco_decode_bool(arr[7]),); }
+
+@protected DescendantFindingKind dco_decode_descendant_finding_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return DescendantFindingKind.values[raw as int]; }
+
+@protected DescendantFindingView dco_decode_descendant_finding_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+                return DescendantFindingView(kind: dco_decode_descendant_finding_kind(arr[0]),
+instanceRef: dco_decode_String(arr[1]),
+reason: dco_decode_String(arr[2]),
+leftoverMu: dco_decode_opt_String(arr[3]),
+fatherGone: dco_decode_bool(arr[4]),
+refusal: dco_decode_opt_box_autoadd_descendant_refusal_kind(arr[5]),
+text: dco_decode_String(arr[6]),); }
+
+@protected DescendantRefusalKind dco_decode_descendant_refusal_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return DescendantRefusalKind.values[raw as int]; }
+
+@protected DescendantSlotsView dco_decode_descendant_slots_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return DescendantSlotsView(known: dco_decode_bool(arr[0]),
+chatSlots: dco_decode_list_prim_u_16_strict(arr[1]),
+webSlots: dco_decode_list_prim_u_16_strict(arr[2]),); }
+
+@protected DescendantStateView dco_decode_descendant_state_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return DescendantStateView.values[raw as int]; }
+
+@protected DescendantView dco_decode_descendant_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 12) throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+                return DescendantView(instanceRef: dco_decode_String(arr[0]),
+serviceId: dco_decode_opt_String(arr[1]),
+depth: dco_decode_u_32(arr[2]),
+parentRef: dco_decode_opt_String(arr[3]),
+state: dco_decode_descendant_state_view(arr[4]),
+lastCheckedAt: dco_decode_opt_box_autoadd_i_64(arr[5]),
+stopReason: dco_decode_opt_String(arr[6]),
+leftoverMu: dco_decode_opt_String(arr[7]),
+fatherGone: dco_decode_bool(arr[8]),
+relayed: dco_decode_bool(arr[9]),
+lastRefusal: dco_decode_opt_String(arr[10]),
+unreadRows: dco_decode_bool(arr[11]),); }
+
+@protected DescendantsView dco_decode_descendants_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return DescendantsView(root: dco_decode_descendant_view(arr[0]),
+descendants: dco_decode_list_descendant_view(arr[1]),); }
+
+@protected EnvChoice dco_decode_env_choice(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return EnvChoice(name: dco_decode_String(arr[0]),
+container: dco_decode_opt_String(arr[1]),
+text: dco_decode_opt_String(arr[2]),); }
+
+@protected EnvNameView dco_decode_env_name_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return EnvNameView(name: dco_decode_String(arr[0]),
+changedAt: dco_decode_i_64(arr[1]),
+sensitive: dco_decode_bool(arr[2]),); }
+
+@protected double dco_decode_f_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as double; }
+
+@protected double dco_decode_f_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as double; }
+
+@protected HibernationView dco_decode_hibernation_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return HibernationView(state: dco_decode_instance_state_view(arr[0]),
+instanceBalanceMu: dco_decode_String(arr[1]),
+resources: dco_decode_opt_box_autoadd_awake_resources_view(arr[2]),
+refusal: dco_decode_opt_box_autoadd_resource_refusal_view(arr[3]),
+message: dco_decode_String(arr[4]),); }
+
+@protected int dco_decode_i_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as int; }
+
+@protected PlatformInt64 dco_decode_i_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dcoDecodeI64(raw); }
+
+@protected InstanceListView dco_decode_instance_list_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 17) throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+                return InstanceListView(instanceId: dco_decode_String(arr[0]),
+peerId: dco_decode_String(arr[1]),
+address: dco_decode_String(arr[2]),
+serviceId: dco_decode_String(arr[3]),
+slots: dco_decode_list_prim_u_16_strict(arr[4]),
+chatSlots: dco_decode_list_prim_u_16_strict(arr[5]),
+cardsSlots: dco_decode_list_prim_u_16_strict(arr[6]),
+webSlots: dco_decode_list_prim_u_16_strict(arr[7]),
+startedAt: dco_decode_i_64(arr[8]),
+startChargeMu: dco_decode_String(arr[9]),
+name: dco_decode_String(arr[10]),
+alias: dco_decode_String(arr[11]),
+title: dco_decode_String(arr[12]),
+stoppedAt: dco_decode_opt_box_autoadd_i_64(arr[13]),
+refundMu: dco_decode_String(arr[14]),
+hibernatedAt: dco_decode_opt_box_autoadd_i_64(arr[15]),
+awakeResources: dco_decode_opt_box_autoadd_awake_resources_view(arr[16]),); }
+
+@protected InstancePlanView dco_decode_instance_plan_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+                return InstancePlanView(keepAlive: dco_decode_bool(arr[0]),
+budgetMu: dco_decode_String(arr[1]),
+spentMu: dco_decode_String(arr[2]),
+maintenanceMu: dco_decode_String(arr[3]),
+maintenanceSeconds: dco_decode_u_32(arr[4]),
+volatility: dco_decode_f_64(arr[5]),
+volatilityPeriodSeconds: dco_decode_u_32(arr[6]),
+startedAt: dco_decode_i_64(arr[7]),
+hibernated: dco_decode_bool(arr[8]),
+diskOnly: dco_decode_bool(arr[9]),
+wakeFeeMu: dco_decode_String(arr[10]),
+closesAt: dco_decode_i_64(arr[11]),
+onClose: dco_decode_on_close_view(arr[12]),); }
+
+@protected InstanceSpendingView dco_decode_instance_spending_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+                return InstanceSpendingView(instanceRef: dco_decode_String(arr[0]),
+instanceId: dco_decode_String(arr[1]),
+running: dco_decode_bool(arr[2]),
+movedMu: dco_decode_String(arr[3]),
+liveMu: dco_decode_String(arr[4]),
+spentMu: dco_decode_String(arr[5]),
+costs: dco_decode_opt_box_autoadd_account_spending_view(arr[6]),); }
+
+@protected InstanceStateView dco_decode_instance_state_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return InstanceStateView.values[raw as int]; }
+
+@protected InstanceStatusView dco_decode_instance_status_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return InstanceStatusView(instanceBalanceMu: dco_decode_String(arr[0]),
+costSoFarMu: dco_decode_String(arr[1]),
+streamsOpened: dco_decode_u_64(arr[2]),
+lastTunnelError: dco_decode_opt_String(arr[3]),); }
+
+@protected InstanceView dco_decode_instance_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+                return InstanceView(instanceId: dco_decode_String(arr[0]),
+peerId: dco_decode_String(arr[1]),
+slots: dco_decode_list_prim_u_16_strict(arr[2]),
+chatSlots: dco_decode_list_prim_u_16_strict(arr[3]),
+cardsSlots: dco_decode_list_prim_u_16_strict(arr[4]),
+webSlots: dco_decode_list_prim_u_16_strict(arr[5]),
+clientBalanceMu: dco_decode_String(arr[6]),); }
+
+@protected InviteAddrView dco_decode_invite_addr_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return InviteAddrView(address: dco_decode_String(arr[0]),
+skipped: dco_decode_opt_box_autoadd_invite_attempt_kind(arr[1]),); }
+
+@protected InviteAttemptKind dco_decode_invite_attempt_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return InviteAttemptKind.values[raw as int]; }
+
+@protected InviteAttemptView dco_decode_invite_attempt_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return InviteAttemptView(address: dco_decode_String(arr[0]),
+kind: dco_decode_invite_attempt_kind(arr[1]),
+error: dco_decode_opt_box_autoadd_celaut_error_kind(arr[2]),
+message: dco_decode_String(arr[3]),); }
+
+@protected InviteConnectView dco_decode_invite_connect_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return InviteConnectView(peerId: dco_decode_String(arr[0]),
+node: dco_decode_opt_box_autoadd_known_node_view(arr[1]),
+attempts: dco_decode_list_invite_attempt_view(arr[2]),); }
+
+@protected InviteReadView dco_decode_invite_read_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return InviteReadView(peerId: dco_decode_String(arr[0]),
+addresses: dco_decode_list_invite_addr_view(arr[1]),
+listed: dco_decode_bool(arr[2]),); }
+
+@protected KeyValueView dco_decode_key_value_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return KeyValueView(key: dco_decode_String(arr[0]),
+value: dco_decode_String(arr[1]),); }
+
+@protected KindFlowView dco_decode_kind_flow_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return KindFlowView(kind: dco_decode_String(arr[0]),
+outMu: dco_decode_String(arr[1]),
+inMu: dco_decode_String(arr[2]),); }
+
+@protected KnownNodeView dco_decode_known_node_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return KnownNodeView(peerId: dco_decode_String(arr[0]),
+addresses: dco_decode_list_String(arr[1]),
+depositedNanoErg: dco_decode_u_64(arr[2]),
+trusted: dco_decode_bool(arr[3]),
+priority: dco_decode_u_8(arr[4]),
+setPriority: dco_decode_u_8(arr[5]),); }
+
+@protected LayerView dco_decode_layer_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return LayerView(protocol: dco_decode_opt_box_autoadd_protocol_view(arr[0]),
+above: dco_decode_list_layer_view(arr[1]),); }
+
+@protected LibraryPackageView dco_decode_library_package_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+                return LibraryPackageView(serviceId: dco_decode_String(arr[0]),
+name: dco_decode_String(arr[1]),
+path: dco_decode_String(arr[2]),
+bytes: dco_decode_u_64(arr[3]),
+importedAt: dco_decode_i_64(arr[4]),
+nodoExport: dco_decode_bool(arr[5]),
+present: dco_decode_bool(arr[6]),
+filesystemKept: dco_decode_bool(arr[7]),); }
+
+@protected LinkView dco_decode_link_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return LinkView(url: dco_decode_String(arr[0]),
+insecure: dco_decode_bool(arr[1]),
+name: dco_decode_String(arr[2]),
+serviceId: dco_decode_opt_String(arr[3]),); }
+
+@protected List<String> dco_decode_list_String(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_String).toList(); }
+
+@protected List<ApiSlotView> dco_decode_list_api_slot_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_api_slot_view).toList(); }
+
+@protected List<BtcAddressView> dco_decode_list_btc_address_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_btc_address_view).toList(); }
+
+@protected List<BtcDepositSentView> dco_decode_list_btc_deposit_sent_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_btc_deposit_sent_view).toList(); }
+
+@protected List<BtcTxPartView> dco_decode_list_btc_tx_part_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_btc_tx_part_view).toList(); }
+
+@protected List<BtcTxView> dco_decode_list_btc_tx_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_btc_tx_view).toList(); }
+
+@protected List<BtcUtxoView> dco_decode_list_btc_utxo_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_btc_utxo_view).toList(); }
+
+@protected List<DeclaredVariableView> dco_decode_list_declared_variable_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_declared_variable_view).toList(); }
+
+@protected List<DepositSentView> dco_decode_list_deposit_sent_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_deposit_sent_view).toList(); }
+
+@protected List<DescendantFindingView> dco_decode_list_descendant_finding_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_descendant_finding_view).toList(); }
+
+@protected List<DescendantView> dco_decode_list_descendant_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_descendant_view).toList(); }
+
+@protected List<EnvChoice> dco_decode_list_env_choice(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_env_choice).toList(); }
+
+@protected List<EnvNameView> dco_decode_list_env_name_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_env_name_view).toList(); }
+
+@protected List<InstanceListView> dco_decode_list_instance_list_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_instance_list_view).toList(); }
+
+@protected List<InstanceSpendingView> dco_decode_list_instance_spending_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_instance_spending_view).toList(); }
+
+@protected List<InviteAddrView> dco_decode_list_invite_addr_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_invite_addr_view).toList(); }
+
+@protected List<InviteAttemptView> dco_decode_list_invite_attempt_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_invite_attempt_view).toList(); }
+
+@protected List<KeyValueView> dco_decode_list_key_value_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_key_value_view).toList(); }
+
+@protected List<KindFlowView> dco_decode_list_kind_flow_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_kind_flow_view).toList(); }
+
+@protected List<KnownNodeView> dco_decode_list_known_node_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_known_node_view).toList(); }
+
+@protected List<LayerView> dco_decode_list_layer_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_layer_view).toList(); }
+
+@protected List<LibraryPackageView> dco_decode_list_library_package_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_library_package_view).toList(); }
+
+@protected List<LiveBalanceView> dco_decode_list_live_balance_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_live_balance_view).toList(); }
+
+@protected List<NamedValueView> dco_decode_list_named_value_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_named_value_view).toList(); }
+
+@protected List<NetworkView> dco_decode_list_network_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_network_view).toList(); }
+
+@protected List<NodeAddress> dco_decode_list_node_address(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_node_address).toList(); }
+
+@protected List<NodeComputeView> dco_decode_list_node_compute_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_node_compute_view).toList(); }
+
+@protected List<NodeHealthView> dco_decode_list_node_health_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_node_health_view).toList(); }
+
+@protected List<NodeResourcesView> dco_decode_list_node_resources_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_node_resources_view).toList(); }
+
+@protected List<NodeSpendingView> dco_decode_list_node_spending_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_node_spending_view).toList(); }
+
+@protected List<NodeUriView> dco_decode_list_node_uri_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_node_uri_view).toList(); }
+
+@protected List<ObjectiveServiceView> dco_decode_list_objective_service_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_objective_service_view).toList(); }
+
+@protected List<ObjectiveView> dco_decode_list_objective_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_objective_view).toList(); }
+
+@protected List<PaymentContractView> dco_decode_list_payment_contract_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_payment_contract_view).toList(); }
+
+@protected Uint16List dco_decode_list_prim_u_16_strict(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as Uint16List; }
+
+@protected List<int> dco_decode_list_prim_u_8_loose(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as List<int>; }
+
+@protected Uint8List dco_decode_list_prim_u_8_strict(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as Uint8List; }
+
+@protected List<ProtocolView> dco_decode_list_protocol_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_protocol_view).toList(); }
+
+@protected List<QuoteFailureView> dco_decode_list_quote_failure_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_quote_failure_view).toList(); }
+
+@protected List<QuoteView> dco_decode_list_quote_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_quote_view).toList(); }
+
+@protected List<RateView> dco_decode_list_rate_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_rate_view).toList(); }
+
+@protected List<ReceiptFaultView> dco_decode_list_receipt_fault_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_receipt_fault_view).toList(); }
+
+@protected List<RunningInstanceView> dco_decode_list_running_instance_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_running_instance_view).toList(); }
+
+@protected List<SupportMessageView> dco_decode_list_support_message_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_support_message_view).toList(); }
+
+@protected List<WorkloadView> dco_decode_list_workload_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return (raw as List<dynamic>).map(dco_decode_workload_view).toList(); }
+
+@protected LiveBalanceView dco_decode_live_balance_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return LiveBalanceView(instanceRef: dco_decode_String(arr[0]),
+balanceMu: dco_decode_String(arr[1]),); }
+
+@protected NamedValueView dco_decode_named_value_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return NamedValueView(key: dco_decode_String(arr[0]),
+value: dco_decode_String(arr[1]),); }
+
+@protected NanoErgTotalView dco_decode_nano_erg_total_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return NanoErgTotalView(total: dco_decode_opt_String(arr[0]),
+known: dco_decode_String(arr[1]),
+unknownNodes: dco_decode_u_32(arr[2]),
+atLeast: dco_decode_bool(arr[3]),); }
+
+@protected NetworkChoice dco_decode_network_choice(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return NetworkChoice.values[raw as int]; }
+
+@protected NetworkProxyKind dco_decode_network_proxy_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return NetworkProxyKind.values[raw as int]; }
+
+@protected NetworkProxyView dco_decode_network_proxy_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return NetworkProxyView(kind: dco_decode_network_proxy_kind(arr[0]),
+host: dco_decode_String(arr[1]),
+port: dco_decode_u_16(arr[2]),
+user: dco_decode_String(arr[3]),
+password: dco_decode_String(arr[4]),
+reason: dco_decode_String(arr[5]),); }
+
+@protected NetworkState dco_decode_network_state(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return NetworkState.values[raw as int]; }
+
+@protected NetworkStatusView dco_decode_network_status_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return NetworkStatusView(choice: dco_decode_network_choice(arr[0]),
+state: dco_decode_network_state(arr[1]),
+percent: dco_decode_u_8(arr[2]),
+error: dco_decode_String(arr[3]),); }
+
+@protected NetworkView dco_decode_network_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return NetworkView(tags: dco_decode_list_String(arr[0]),
+prose: dco_decode_String(arr[1]),
+formal: dco_decode_String(arr[2]),
+protocol: dco_decode_list_layer_view(arr[3]),); }
+
+@protected NewClientView dco_decode_new_client_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return NewClientView(peerId: dco_decode_String(arr[0]),
+freeCreditMu: dco_decode_opt_String(arr[1]),
+earlierClients: dco_decode_u_32(arr[2]),); }
+
+@protected NodeAddress dco_decode_node_address(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return NodeAddress(host: dco_decode_String(arr[0]),
+port: dco_decode_u_16(arr[1]),); }
+
+@protected NodeAvailability dco_decode_node_availability(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return NodeAvailability.values[raw as int]; }
+
+@protected NodeComputeView dco_decode_node_compute_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 15) throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+                return NodeComputeView(peerId: dco_decode_String(arr[0]),
+address: dco_decode_String(arr[1]),
+reachable: dco_decode_bool(arr[2]),
+error: dco_decode_opt_String(arr[3]),
+cpuCores: dco_decode_opt_box_autoadd_f_64(arr[4]),
+memBytes: dco_decode_opt_box_autoadd_i_64(arr[5]),
+diskBytes: dco_decode_opt_box_autoadd_i_64(arr[6]),
+creditMu: dco_decode_opt_String(arr[7]),
+muPerNanoErg: dco_decode_opt_String(arr[8]),
+creditNanoErg: dco_decode_opt_String(arr[9]),
+paidMu: dco_decode_opt_String(arr[10]),
+paidNanoErg: dco_decode_opt_String(arr[11]),
+freeMu: dco_decode_opt_String(arr[12]),
+freeNanoErg: dco_decode_opt_String(arr[13]),
+clientUnknown: dco_decode_bool(arr[14]),); }
+
+@protected NodeHealthView dco_decode_node_health_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 10) throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+                return NodeHealthView(peerId: dco_decode_String(arr[0]),
+address: dco_decode_String(arr[1]),
+availability: dco_decode_node_availability(arr[2]),
+latencyMs: dco_decode_opt_box_autoadd_u_32(arr[3]),
+checkedAt: dco_decode_i_64(arr[4]),
+lastOkAt: dco_decode_i_64(arr[5]),
+failures: dco_decode_u_32(arr[6]),
+errorKind: dco_decode_opt_box_autoadd_celaut_error_kind(arr[7]),
+error: dco_decode_opt_String(arr[8]),
+nextCheckAt: dco_decode_i_64(arr[9]),); }
+
+@protected NodeResourcesView dco_decode_node_resources_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return NodeResourcesView(architecture: dco_decode_String(arr[0]),
+cpuCores: dco_decode_opt_box_autoadd_f_64(arr[1]),
+memLimitBytes: dco_decode_opt_box_autoadd_i_64(arr[2]),
+diskSpaceBytes: dco_decode_opt_box_autoadd_i_64(arr[3]),
+benchmark: dco_decode_list_key_value_view(arr[4]),); }
+
+@protected NodeSpendingView dco_decode_node_spending_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+                return NodeSpendingView(peerId: dco_decode_String(arr[0]),
+address: dco_decode_String(arr[1]),
+account: dco_decode_account_spending_view(arr[2]),
+statementsMu: dco_decode_String(arr[3]),
+startingMu: dco_decode_String(arr[4]),
+instances: dco_decode_list_instance_spending_view(arr[5]),
+inInstancesMu: dco_decode_String(arr[6]),
+liveUnknown: dco_decode_u_32(arr[7]),); }
+
+@protected NodeUriView dco_decode_node_uri_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return NodeUriView(ip: dco_decode_String(arr[0]),
+port: dco_decode_u_32(arr[1]),
+expiryUnixTimestamp: dco_decode_i_64(arr[2]),
+transport: dco_decode_String(arr[3]),
+protocols: dco_decode_list_String(arr[4]),); }
+
+@protected ObjectiveServiceView dco_decode_objective_service_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return ObjectiveServiceView(serviceId: dco_decode_String(arr[0]),
+score: dco_decode_f_64(arr[1]),
+direct: dco_decode_bool(arr[2]),); }
+
+@protected ObjectiveView dco_decode_objective_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+                return ObjectiveView(boxId: dco_decode_String(arr[0]),
+name: dco_decode_String(arr[1]),
+prose: dco_decode_String(arr[2]),
+tags: dco_decode_list_String(arr[3]),
+domain: dco_decode_String(arr[4]),
+height: dco_decode_u_32(arr[5]),
+serviceIds: dco_decode_list_String(arr[6]),
+publisherReputation: dco_decode_f_64(arr[7]),); }
+
+@protected OnCloseView dco_decode_on_close_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return OnCloseView.values[raw as int]; }
+
+@protected String? dco_decode_opt_String(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_String(raw); }
+
+@protected AccountSpendingView? dco_decode_opt_box_autoadd_account_spending_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_account_spending_view(raw); }
+
+@protected AwakeResourcesView? dco_decode_opt_box_autoadd_awake_resources_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_awake_resources_view(raw); }
+
+@protected BtcPaymentRequest? dco_decode_opt_box_autoadd_btc_payment_request(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_btc_payment_request(raw); }
+
+@protected CelautErrorKind? dco_decode_opt_box_autoadd_celaut_error_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_celaut_error_kind(raw); }
+
+@protected DescendantRefusalKind? dco_decode_opt_box_autoadd_descendant_refusal_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_descendant_refusal_kind(raw); }
+
+@protected double? dco_decode_opt_box_autoadd_f_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_f_64(raw); }
+
+@protected PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_i_64(raw); }
+
+@protected InviteAttemptKind? dco_decode_opt_box_autoadd_invite_attempt_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_invite_attempt_kind(raw); }
+
+@protected KnownNodeView? dco_decode_opt_box_autoadd_known_node_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_known_node_view(raw); }
+
+@protected NodeAddress? dco_decode_opt_box_autoadd_node_address(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_node_address(raw); }
+
+@protected PendingLinkView? dco_decode_opt_box_autoadd_pending_link_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_pending_link_view(raw); }
+
+@protected ProtocolView? dco_decode_opt_box_autoadd_protocol_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_protocol_view(raw); }
+
+@protected ResourceRefusalView? dco_decode_opt_box_autoadd_resource_refusal_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_resource_refusal_view(raw); }
+
+@protected SysresourcesView? dco_decode_opt_box_autoadd_sysresources_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_sysresources_view(raw); }
+
+@protected int? dco_decode_opt_box_autoadd_u_16(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_u_16(raw); }
+
+@protected int? dco_decode_opt_box_autoadd_u_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_u_32(raw); }
+
+@protected BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_box_autoadd_u_64(raw); }
+
+@protected List<String>? dco_decode_opt_list_String(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_list_String(raw); }
+
+@protected List<LiveBalanceView>? dco_decode_opt_list_live_balance_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw == null ? null : dco_decode_list_live_balance_view(raw); }
+
+@protected PackageView dco_decode_package_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return PackageView(path: dco_decode_String(arr[0]),
+bytes: dco_decode_u_64(arr[1]),
+serviceId: dco_decode_opt_String(arr[2]),
+hasService: dco_decode_bool(arr[3]),
+nodoExport: dco_decode_bool(arr[4]),); }
+
+@protected PackagesStorageView dco_decode_packages_storage_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return PackagesStorageView(services: dco_decode_u_32(arr[0]),
+withoutFilesystem: dco_decode_u_32(arr[1]),
+libraryBytes: dco_decode_u_64(arr[2]),
+downloadsBytes: dco_decode_u_64(arr[3]),
+incomingBytes: dco_decode_u_64(arr[4]),); }
+
+@protected PaymentContractView dco_decode_payment_contract_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return PaymentContractView(ledger: dco_decode_String(arr[0]),
+muPerUnit: dco_decode_String(arr[1]),
+details: dco_decode_list_key_value_view(arr[2]),); }
+
+@protected PeerInfoView dco_decode_peer_info_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return PeerInfoView(peerId: dco_decode_String(arr[0]),
+ts: dco_decode_i_64(arr[1]),
+uris: dco_decode_list_node_uri_view(arr[2]),
+rates: dco_decode_list_key_value_view(arr[3]),
+paymentContracts: dco_decode_list_payment_contract_view(arr[4]),
+resources: dco_decode_list_node_resources_view(arr[5]),); }
+
+@protected PendingLinkView dco_decode_pending_link_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return PendingLinkView(url: dco_decode_String(arr[0]),
+bytes: dco_decode_u_64(arr[1]),); }
+
+@protected ProtocolView dco_decode_protocol_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return ProtocolView(tags: dco_decode_list_String(arr[0]),
+prose: dco_decode_String(arr[1]),); }
+
+@protected QuoteFailureView dco_decode_quote_failure_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return QuoteFailureView(address: dco_decode_node_address(arr[0]),
+kind: dco_decode_celaut_error_kind(arr[1]),
+message: dco_decode_String(arr[2]),
+opensAt: dco_decode_i_64(arr[3]),); }
+
+@protected QuoteView dco_decode_quote_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+                return QuoteView(address: dco_decode_node_address(arr[0]),
+peerId: dco_decode_String(arr[1]),
+costMu: dco_decode_String(arr[2]),
+initMaintenanceMu: dco_decode_String(arr[3]),
+maxMaintenanceMu: dco_decode_String(arr[4]),
+maintenanceSecondsLoop: dco_decode_i_32(arr[5]),
+priceBounded: dco_decode_bool(arr[6]),
+priceVolatility: dco_decode_f_32(arr[7]),
+volatilityPeriodSeconds: dco_decode_i_32(arr[8]),
+closesAt: dco_decode_i_64(arr[9]),
+onClose: dco_decode_on_close_view(arr[10]),
+comparedNanoErg: dco_decode_opt_String(arr[11]),
+clientBalanceMu: dco_decode_String(arr[12]),); }
+
+@protected QuotesView dco_decode_quotes_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return QuotesView(quotes: dco_decode_list_quote_view(arr[0]),
+failures: dco_decode_list_quote_failure_view(arr[1]),); }
+
+@protected RateView dco_decode_rate_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return RateView(descriptor: dco_decode_opt_box_autoadd_protocol_view(arr[0]),
+target: dco_decode_list_protocol_view(arr[1]),
+scope: dco_decode_String(arr[2]),
+value: dco_decode_String(arr[3]),); }
+
+@protected ReadQuoteView dco_decode_read_quote_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return ReadQuoteView(instanceRef: dco_decode_String(arr[0]),
+node: dco_decode_String(arr[1]),
+remainingHops: dco_decode_u_32(arr[2]),
+maxMu: dco_decode_String(arr[3]),); }
+
+@protected ReceiptFaultKind dco_decode_receipt_fault_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return ReceiptFaultKind.values[raw as int]; }
+
+@protected ReceiptFaultView dco_decode_receipt_fault_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return ReceiptFaultView(kind: dco_decode_receipt_fault_kind(arr[0]),
+detail: dco_decode_String(arr[1]),); }
+
+@protected ReceiptsView dco_decode_receipts_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+                return ReceiptsView(start: dco_decode_start_receipt_state(arr[0]),
+checkpoints: dco_decode_u_64(arr[1]),
+streams: dco_decode_u_64(arr[2]),
+droppedStreams: dco_decode_u_64(arr[3]),
+closed: dco_decode_u_64(arr[4]),
+cancelled: dco_decode_u_64(arr[5]),
+noClose: dco_decode_u_64(arr[6]),
+faults: dco_decode_list_receipt_fault_view(arr[7]),); }
+
+@protected ResourceRefusalView dco_decode_resource_refusal_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return ResourceRefusalView.values[raw as int]; }
+
+@protected ResourcesSourceView dco_decode_resources_source_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return ResourcesSourceView.values[raw as int]; }
+
+@protected RunningInstanceView dco_decode_running_instance_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+                return RunningInstanceView(instanceId: dco_decode_String(arr[0]),
+peerId: dco_decode_String(arr[1]),
+serviceId: dco_decode_String(arr[2]),
+startedAt: dco_decode_i_64(arr[3]),
+balanceMu: dco_decode_opt_String(arr[4]),
+costSoFarMu: dco_decode_opt_String(arr[5]),
+costSoFarNanoErg: dco_decode_opt_String(arr[6]),
+hibernatedAt: dco_decode_opt_box_autoadd_i_64(arr[7]),); }
+
+@protected ServiceInfoView dco_decode_service_info_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 17) throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+                return ServiceInfoView(prose: dco_decode_String(arr[0]),
+architecture: dco_decode_list_String(arr[1]),
+filesystemBytes: dco_decode_u_64(arr[2]),
+entryPath: dco_decode_list_String(arr[3]),
+resourcesAtInit: dco_decode_opt_box_autoadd_sysresources_view(arr[4]),
+resourcesAtMost: dco_decode_opt_box_autoadd_sysresources_view(arr[5]),
+nodeProtocols: dco_decode_list_layer_view(arr[6]),
+environment: dco_decode_list_declared_variable_view(arr[7]),
+slots: dco_decode_list_api_slot_view(arr[8]),
+networks: dco_decode_list_network_view(arr[9]),
+workloads: dco_decode_list_workload_view(arr[10]),
+workloadsSkipped: dco_decode_u_32(arr[11]),
+partsSkipped: dco_decode_u_32(arr[12]),
+apiSkipped: dco_decode_bool(arr[13]),
+chat: dco_decode_chat_support_view(arr[14]),
+chatPort: dco_decode_opt_box_autoadd_u_16(arr[15]),
+truncated: dco_decode_bool(arr[16]),); }
+
+@protected SpendingPeriod dco_decode_spending_period(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return SpendingPeriod.values[raw as int]; }
+
+@protected SpendingQuoteView dco_decode_spending_quote_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return SpendingQuoteView(maxMu: dco_decode_opt_String(arr[0]),
+fromSeq: dco_decode_u_64(arr[1]),); }
+
+@protected StartReceiptState dco_decode_start_receipt_state(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return StartReceiptState.values[raw as int]; }
+
+@protected StopView dco_decode_stop_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return StopView(refundMu: dco_decode_String(arr[0]),
+clientBalanceMu: dco_decode_String(arr[1]),); }
+
+@protected SupportMessageView dco_decode_support_message_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+                return SupportMessageView(sequence: dco_decode_u_64(arr[0]),
+ts: dco_decode_i_64(arr[1]),
+fromOperator: dco_decode_bool(arr[2]),
+body: dco_decode_String(arr[3]),); }
+
+@protected SupportSendView dco_decode_support_send_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return SupportSendView(supported: dco_decode_bool(arr[0]),
+stored: dco_decode_bool(arr[1]),
+reason: dco_decode_String(arr[2]),); }
+
+@protected SupportThreadView dco_decode_support_thread_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+                return SupportThreadView(supported: dco_decode_bool(arr[0]),
+messages: dco_decode_list_support_message_view(arr[1]),
+latest: dco_decode_u_64(arr[2]),); }
+
+@protected SysresourcesView dco_decode_sysresources_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return SysresourcesView(cpuCores: dco_decode_opt_box_autoadd_f_64(arr[0]),
+memBytes: dco_decode_opt_box_autoadd_u_64(arr[1]),
+diskBytes: dco_decode_opt_box_autoadd_u_64(arr[2]),
+blkioWeight: dco_decode_opt_box_autoadd_u_64(arr[3]),
+benchmark: dco_decode_list_named_value_view(arr[4]),); }
+
+@protected TopUpView dco_decode_top_up_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+                return TopUpView(instanceBalanceMu: dco_decode_String(arr[0]),
+clientBalanceMu: dco_decode_String(arr[1]),); }
+
+@protected TransferStage dco_decode_transfer_stage(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return TransferStage.values[raw as int]; }
+
+@protected TransferView dco_decode_transfer_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+                return TransferView(stage: dco_decode_transfer_stage(arr[0]),
+bytes: dco_decode_u_64(arr[1]),
+total: dco_decode_opt_box_autoadd_u_64(arr[2]),
+chunk: dco_decode_u_32(arr[3]),
+chunks: dco_decode_u_32(arr[4]),
+retries: dco_decode_u_32(arr[5]),); }
+
+@protected TunnelQuoteView dco_decode_tunnel_quote_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+                return TunnelQuoteView(instanceRef: dco_decode_String(arr[0]),
+node: dco_decode_String(arr[1]),
+remainingHops: dco_decode_u_32(arr[2]),
+openMu: dco_decode_String(arr[3]),
+maxMuPerStream: dco_decode_String(arr[4]),); }
+
+@protected int dco_decode_u_16(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as int; }
+
+@protected int dco_decode_u_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as int; }
+
+@protected BigInt dco_decode_u_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return dcoDecodeU64(raw); }
+
+@protected int dco_decode_u_8(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return raw as int; }
+
+@protected void dco_decode_unit(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+return; }
+
+@protected WorkloadView dco_decode_workload_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
+final arr = raw as List<dynamic>;
+                if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+                return WorkloadView(initial: dco_decode_bool(arr[0]),
+clause: dco_decode_u_32(arr[1]),
+group: dco_decode_u_32(arr[2]),
+groups: dco_decode_u_32(arr[3]),
+count: dco_decode_u_32(arr[4]),
+resources: dco_decode_opt_box_autoadd_sysresources_view(arr[5]),
+hasDependency: dco_decode_bool(arr[6]),); }
+
+@protected String sse_decode_String(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_list_prim_u_8_strict(deserializer);
+        return utf8.decoder.convert(inner); }
+
+@protected AccountSpendingView sse_decode_account_spending_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_readAt = sse_decode_i_64(deserializer);
+var var_balanceMu = sse_decode_String(deserializer);
+var var_spentMu = sse_decode_String(deserializer);
+var var_receivedMu = sse_decode_String(deserializer);
+var var_returnedMu = sse_decode_String(deserializer);
+var var_since = sse_decode_i_64(deserializer);
+var var_partial = sse_decode_bool(deserializer);
+var var_incomplete = sse_decode_bool(deserializer);
+var var_stopped = sse_decode_bool(deserializer);
+var var_kinds = sse_decode_list_kind_flow_view(deserializer);
+return AccountSpendingView(readAt: var_readAt, balanceMu: var_balanceMu, spentMu: var_spentMu, receivedMu: var_receivedMu, returnedMu: var_returnedMu, since: var_since, partial: var_partial, incomplete: var_incomplete, stopped: var_stopped, kinds: var_kinds); }
+
+@protected ApiSlotView sse_decode_api_slot_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_port = sse_decode_u_32(deserializer);
+var var_protocol = sse_decode_list_layer_view(deserializer);
+var var_rates = sse_decode_list_rate_view(deserializer);
+var var_chat = sse_decode_bool(deserializer);
+return ApiSlotView(port: var_port, protocol: var_protocol, rates: var_rates, chat: var_chat); }
+
+@protected AwakeResourcesView sse_decode_awake_resources_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_cpuQuota = sse_decode_u_64(deserializer);
+var var_cpuPeriod = sse_decode_u_64(deserializer);
+var var_memLimit = sse_decode_u_64(deserializer);
+var var_source = sse_decode_resources_source_view(deserializer);
+return AwakeResourcesView(cpuQuota: var_cpuQuota, cpuPeriod: var_cpuPeriod, memLimit: var_memLimit, source: var_source); }
+
+@protected BalancerWeightsView sse_decode_balancer_weights_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_price = sse_decode_f_64(deserializer);
+var var_reputation = sse_decode_f_64(deserializer);
+var var_onchain = sse_decode_f_64(deserializer);
+var var_donation = sse_decode_f_64(deserializer);
+var var_priority = sse_decode_f_64(deserializer);
+return BalancerWeightsView(price: var_price, reputation: var_reputation, onchain: var_onchain, donation: var_donation, priority: var_priority); }
+
+@protected bool sse_decode_bool(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return deserializer.buffer.getUint8() != 0; }
+
+@protected AccountSpendingView sse_decode_box_autoadd_account_spending_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_account_spending_view(deserializer)); }
+
+@protected AwakeResourcesView sse_decode_box_autoadd_awake_resources_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_awake_resources_view(deserializer)); }
+
+@protected BtcDescriptors sse_decode_box_autoadd_btc_descriptors(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_btc_descriptors(deserializer)); }
+
+@protected BtcPaymentRequest sse_decode_box_autoadd_btc_payment_request(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_btc_payment_request(deserializer)); }
+
+@protected CatalogTypeIds sse_decode_box_autoadd_catalog_type_ids(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_catalog_type_ids(deserializer)); }
+
+@protected CelautErrorKind sse_decode_box_autoadd_celaut_error_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_celaut_error_kind(deserializer)); }
+
+@protected DescendantRefusalKind sse_decode_box_autoadd_descendant_refusal_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_descendant_refusal_kind(deserializer)); }
+
+@protected double sse_decode_box_autoadd_f_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_f_64(deserializer)); }
+
+@protected PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_i_64(deserializer)); }
+
+@protected InviteAttemptKind sse_decode_box_autoadd_invite_attempt_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_invite_attempt_kind(deserializer)); }
+
+@protected KnownNodeView sse_decode_box_autoadd_known_node_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_known_node_view(deserializer)); }
+
+@protected NodeAddress sse_decode_box_autoadd_node_address(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_node_address(deserializer)); }
+
+@protected PendingLinkView sse_decode_box_autoadd_pending_link_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_pending_link_view(deserializer)); }
+
+@protected ProtocolView sse_decode_box_autoadd_protocol_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_protocol_view(deserializer)); }
+
+@protected ResourceRefusalView sse_decode_box_autoadd_resource_refusal_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_resource_refusal_view(deserializer)); }
+
+@protected SysresourcesView sse_decode_box_autoadd_sysresources_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_sysresources_view(deserializer)); }
+
+@protected int sse_decode_box_autoadd_u_16(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_u_16(deserializer)); }
+
+@protected int sse_decode_box_autoadd_u_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_u_32(deserializer)); }
+
+@protected BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return (sse_decode_u_64(deserializer)); }
+
+@protected BtcAddressView sse_decode_btc_address_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_address = sse_decode_String(deserializer);
+var var_index = sse_decode_u_32(deserializer);
+var var_change = sse_decode_bool(deserializer);
+var var_used = sse_decode_bool(deserializer);
+var var_sat = sse_decode_u_64(deserializer);
+var var_utxos = sse_decode_u_32(deserializer);
+return BtcAddressView(address: var_address, index: var_index, change: var_change, used: var_used, sat: var_sat, utxos: var_utxos); }
+
+@protected BtcDepositDoneView sse_decode_btc_deposit_done_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_depositId = sse_decode_String(deserializer);
+var var_txId = sse_decode_String(deserializer);
+var var_accepted = sse_decode_bool(deserializer);
+var var_nodeMessage = sse_decode_opt_String(deserializer);
+var var_clientBalanceMu = sse_decode_String(deserializer);
+return BtcDepositDoneView(depositId: var_depositId, txId: var_txId, accepted: var_accepted, nodeMessage: var_nodeMessage, clientBalanceMu: var_clientBalanceMu); }
+
+@protected BtcDepositNodeView sse_decode_btc_deposit_node_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_networks = sse_decode_list_String(deserializer);
+var var_accepts = sse_decode_bool(deserializer);
+var var_reason = sse_decode_String(deserializer);
+var var_payToAddress = sse_decode_String(deserializer);
+var var_muPerSat = sse_decode_String(deserializer);
+var var_confirmations = sse_decode_u_32(deserializer);
+var var_nodeSaysConfirmations = sse_decode_bool(deserializer);
+var var_clientBalanceMu = sse_decode_String(deserializer);
+return BtcDepositNodeView(peerId: var_peerId, networks: var_networks, accepts: var_accepts, reason: var_reason, payToAddress: var_payToAddress, muPerSat: var_muPerSat, confirmations: var_confirmations, nodeSaysConfirmations: var_nodeSaysConfirmations, clientBalanceMu: var_clientBalanceMu); }
+
+@protected BtcDepositPreparedView sse_decode_btc_deposit_prepared_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_depositId = sse_decode_String(deserializer);
+var var_peerId = sse_decode_String(deserializer);
+var var_payToAddress = sse_decode_String(deserializer);
+var var_mu = sse_decode_String(deserializer);
+var var_confirmations = sse_decode_u_32(deserializer);
+var var_transaction = sse_decode_btc_prepared_view(deserializer);
+return BtcDepositPreparedView(depositId: var_depositId, peerId: var_peerId, payToAddress: var_payToAddress, mu: var_mu, confirmations: var_confirmations, transaction: var_transaction); }
+
+@protected BtcDepositSentView sse_decode_btc_deposit_sent_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_depositId = sse_decode_String(deserializer);
+var var_peerId = sse_decode_String(deserializer);
+var var_address = sse_decode_String(deserializer);
+var var_network = sse_decode_String(deserializer);
+var var_sat = sse_decode_u_64(deserializer);
+var var_mu = sse_decode_String(deserializer);
+var var_txId = sse_decode_String(deserializer);
+var var_confirmations = sse_decode_u_32(deserializer);
+var var_madeAt = sse_decode_i_64(deserializer);
+return BtcDepositSentView(depositId: var_depositId, peerId: var_peerId, address: var_address, network: var_network, sat: var_sat, mu: var_mu, txId: var_txId, confirmations: var_confirmations, madeAt: var_madeAt); }
+
+@protected BtcDepositStatusView sse_decode_btc_deposit_status_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_confirmations = sse_decode_u_32(deserializer);
+var var_needed = sse_decode_u_32(deserializer);
+var var_known = sse_decode_bool(deserializer);
+return BtcDepositStatusView(confirmations: var_confirmations, needed: var_needed, known: var_known); }
+
+@protected BtcDescriptors sse_decode_btc_descriptors(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_network = sse_decode_String(deserializer);
+var var_receive = sse_decode_String(deserializer);
+var var_change = sse_decode_String(deserializer);
+return BtcDescriptors(network: var_network, receive: var_receive, change: var_change); }
+
+@protected BtcError sse_decode_btc_error(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_kind = sse_decode_btc_error_kind(deserializer);
+var var_message = sse_decode_String(deserializer);
+return BtcError(kind: var_kind, message: var_message); }
+
+@protected BtcErrorKind sse_decode_btc_error_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return BtcErrorKind.values[inner]; }
+
+@protected BtcFeeRates sse_decode_btc_fee_rates(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_fast = sse_decode_f_64(deserializer);
+var var_normal = sse_decode_f_64(deserializer);
+var var_slow = sse_decode_f_64(deserializer);
+var var_estimated = sse_decode_bool(deserializer);
+return BtcFeeRates(fast: var_fast, normal: var_normal, slow: var_slow, estimated: var_estimated); }
+
+@protected BtcPaymentRequest sse_decode_btc_payment_request(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_address = sse_decode_String(deserializer);
+var var_amountSat = sse_decode_u_64(deserializer);
+var var_label = sse_decode_String(deserializer);
+var var_message = sse_decode_String(deserializer);
+return BtcPaymentRequest(address: var_address, amountSat: var_amountSat, label: var_label, message: var_message); }
+
+@protected BtcPreparedView sse_decode_btc_prepared_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_id = sse_decode_u_64(deserializer);
+var var_to = sse_decode_String(deserializer);
+var var_amountSat = sse_decode_u_64(deserializer);
+var var_feeSat = sse_decode_u_64(deserializer);
+var var_feeRate = sse_decode_f_64(deserializer);
+var var_changeSat = sse_decode_u_64(deserializer);
+var var_txid = sse_decode_String(deserializer);
+var var_replaces = sse_decode_String(deserializer);
+return BtcPreparedView(id: var_id, to: var_to, amountSat: var_amountSat, feeSat: var_feeSat, feeRate: var_feeRate, changeSat: var_changeSat, txid: var_txid, replaces: var_replaces); }
+
+@protected BtcTxDetailView sse_decode_btc_tx_detail_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_tx = sse_decode_btc_tx_view(deserializer);
+var var_inputs = sse_decode_list_btc_tx_part_view(deserializer);
+var var_outputs = sse_decode_list_btc_tx_part_view(deserializer);
+var var_vsize = sse_decode_u_64(deserializer);
+var var_feeRate = sse_decode_f_64(deserializer);
+var var_canBump = sse_decode_bool(deserializer);
+return BtcTxDetailView(tx: var_tx, inputs: var_inputs, outputs: var_outputs, vsize: var_vsize, feeRate: var_feeRate, canBump: var_canBump); }
+
+@protected BtcTxPartView sse_decode_btc_tx_part_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_address = sse_decode_String(deserializer);
+var var_sat = sse_decode_u_64(deserializer);
+var var_satKnown = sse_decode_bool(deserializer);
+var var_mine = sse_decode_bool(deserializer);
+var var_data = sse_decode_bool(deserializer);
+return BtcTxPartView(address: var_address, sat: var_sat, satKnown: var_satKnown, mine: var_mine, data: var_data); }
+
+@protected BtcTxView sse_decode_btc_tx_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_txid = sse_decode_String(deserializer);
+var var_netSat = sse_decode_i_64(deserializer);
+var var_feeSat = sse_decode_u_64(deserializer);
+var var_feeKnown = sse_decode_bool(deserializer);
+var var_confirmations = sse_decode_u_32(deserializer);
+var var_time = sse_decode_u_64(deserializer);
+return BtcTxView(txid: var_txid, netSat: var_netSat, feeSat: var_feeSat, feeKnown: var_feeKnown, confirmations: var_confirmations, time: var_time); }
+
+@protected BtcUtxoView sse_decode_btc_utxo_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_txid = sse_decode_String(deserializer);
+var var_vout = sse_decode_u_32(deserializer);
+var var_sat = sse_decode_u_64(deserializer);
+var var_address = sse_decode_String(deserializer);
+var var_change = sse_decode_bool(deserializer);
+var var_confirmations = sse_decode_u_32(deserializer);
+return BtcUtxoView(txid: var_txid, vout: var_vout, sat: var_sat, address: var_address, change: var_change, confirmations: var_confirmations); }
+
+@protected BtcWalletView sse_decode_btc_wallet_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_network = sse_decode_String(deserializer);
+var var_server = sse_decode_String(deserializer);
+var var_receiveAddress = sse_decode_String(deserializer);
+var var_confirmedSat = sse_decode_u_64(deserializer);
+var var_pendingSat = sse_decode_u_64(deserializer);
+var var_immatureSat = sse_decode_u_64(deserializer);
+var var_tipHeight = sse_decode_u_32(deserializer);
+return BtcWalletView(network: var_network, server: var_server, receiveAddress: var_receiveAddress, confirmedSat: var_confirmedSat, pendingSat: var_pendingSat, immatureSat: var_immatureSat, tipHeight: var_tipHeight); }
+
+@protected BtcWatchView sse_decode_btc_watch_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_wallet = sse_decode_btc_wallet_view(deserializer);
+var var_transactions = sse_decode_list_btc_tx_view(deserializer);
+return BtcWatchView(wallet: var_wallet, transactions: var_transactions); }
+
+@protected BytesTotalView sse_decode_bytes_total_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_total = sse_decode_opt_box_autoadd_i_64(deserializer);
+var var_known = sse_decode_i_64(deserializer);
+var var_unknownNodes = sse_decode_u_32(deserializer);
+var var_atLeast = sse_decode_bool(deserializer);
+return BytesTotalView(total: var_total, known: var_known, unknownNodes: var_unknownNodes, atLeast: var_atLeast); }
+
+@protected CatalogTypeIds sse_decode_catalog_type_ids(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_objective = sse_decode_String(deserializer);
+var var_coverage = sse_decode_String(deserializer);
+var var_benchmark = sse_decode_String(deserializer);
+var var_result = sse_decode_String(deserializer);
+return CatalogTypeIds(objective: var_objective, coverage: var_coverage, benchmark: var_benchmark, result: var_result); }
+
+@protected CelautDatabaseView sse_decode_celaut_database_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_path = sse_decode_String(deserializer);
+var var_nodes = sse_decode_u_32(deserializer);
+var var_instances = sse_decode_u_32(deserializer);
+var var_deposits = sse_decode_u_32(deserializer);
+var var_setAsidePath = sse_decode_opt_String(deserializer);
+return CelautDatabaseView(path: var_path, nodes: var_nodes, instances: var_instances, deposits: var_deposits, setAsidePath: var_setAsidePath); }
+
+@protected CelautError sse_decode_celaut_error(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_kind = sse_decode_celaut_error_kind(deserializer);
+var var_message = sse_decode_String(deserializer);
+return CelautError(kind: var_kind, message: var_message); }
+
+@protected CelautErrorKind sse_decode_celaut_error_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return CelautErrorKind.values[inner]; }
+
+@protected ChatSupportView sse_decode_chat_support_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return ChatSupportView.values[inner]; }
+
+@protected CheckReportView sse_decode_check_report_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_descendant = sse_decode_descendant_view(deserializer);
+var var_newDescendants = sse_decode_list_String(deserializer);
+var var_tooDeep = sse_decode_u_32(deserializer);
+var var_tooMany = sse_decode_u_32(deserializer);
+var var_findings = sse_decode_list_descendant_finding_view(deserializer);
+return CheckReportView(descendant: var_descendant, newDescendants: var_newDescendants, tooDeep: var_tooDeep, tooMany: var_tooMany, findings: var_findings); }
+
+@protected ComputeOverviewView sse_decode_compute_overview_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_nodesCounted = sse_decode_u_32(deserializer);
+var var_nodesUnreachable = sse_decode_u_32(deserializer);
+var var_cpuCores = sse_decode_cores_total_view(deserializer);
+var var_memBytes = sse_decode_bytes_total_view(deserializer);
+var var_diskBytes = sse_decode_bytes_total_view(deserializer);
+var var_creditNanoErg = sse_decode_nano_erg_total_view(deserializer);
+var var_paidNanoErg = sse_decode_nano_erg_total_view(deserializer);
+var var_freeNanoErg = sse_decode_nano_erg_total_view(deserializer);
+var var_nodes = sse_decode_list_node_compute_view(deserializer);
+var var_instances = sse_decode_list_running_instance_view(deserializer);
+return ComputeOverviewView(nodesCounted: var_nodesCounted, nodesUnreachable: var_nodesUnreachable, cpuCores: var_cpuCores, memBytes: var_memBytes, diskBytes: var_diskBytes, creditNanoErg: var_creditNanoErg, paidNanoErg: var_paidNanoErg, freeNanoErg: var_freeNanoErg, nodes: var_nodes, instances: var_instances); }
+
+@protected CoresTotalView sse_decode_cores_total_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_total = sse_decode_opt_box_autoadd_f_64(deserializer);
+var var_known = sse_decode_f_64(deserializer);
+var var_unknownNodes = sse_decode_u_32(deserializer);
+var var_atLeast = sse_decode_bool(deserializer);
+return CoresTotalView(total: var_total, known: var_known, unknownNodes: var_unknownNodes, atLeast: var_atLeast); }
+
+@protected DeclaredVariableView sse_decode_declared_variable_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_name = sse_decode_String(deserializer);
+var var_tags = sse_decode_list_String(deserializer);
+var var_prose = sse_decode_String(deserializer);
+return DeclaredVariableView(name: var_name, tags: var_tags, prose: var_prose); }
+
+@protected DepositDoneView sse_decode_deposit_done_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_depositId = sse_decode_String(deserializer);
+var var_txId = sse_decode_String(deserializer);
+var var_boxId = sse_decode_String(deserializer);
+var var_accepted = sse_decode_bool(deserializer);
+var var_nodeMessage = sse_decode_opt_String(deserializer);
+var var_clientBalanceMu = sse_decode_String(deserializer);
+return DepositDoneView(depositId: var_depositId, txId: var_txId, boxId: var_boxId, accepted: var_accepted, nodeMessage: var_nodeMessage, clientBalanceMu: var_clientBalanceMu); }
+
+@protected DepositNodeView sse_decode_deposit_node_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_payToAddress = sse_decode_String(deserializer);
+var var_muPerNanoErg = sse_decode_String(deserializer);
+var var_clientBalanceMu = sse_decode_String(deserializer);
+var var_limitNanoErg = sse_decode_u_64(deserializer);
+var var_depositedNanoErg = sse_decode_u_64(deserializer);
+return DepositNodeView(peerId: var_peerId, payToAddress: var_payToAddress, muPerNanoErg: var_muPerNanoErg, clientBalanceMu: var_clientBalanceMu, limitNanoErg: var_limitNanoErg, depositedNanoErg: var_depositedNanoErg); }
+
+@protected DepositPreparedView sse_decode_deposit_prepared_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_depositId = sse_decode_String(deserializer);
+var var_preparationId = sse_decode_u_64(deserializer);
+var var_peerId = sse_decode_String(deserializer);
+var var_payToAddress = sse_decode_String(deserializer);
+var var_amountNanoErg = sse_decode_u_64(deserializer);
+var var_amountMu = sse_decode_String(deserializer);
+var var_muPerNanoErg = sse_decode_String(deserializer);
+var var_minerFeeNanoErg = sse_decode_i_64(deserializer);
+var var_changeNanoErg = sse_decode_i_64(deserializer);
+var var_inputCount = sse_decode_u_32(deserializer);
+var var_txId = sse_decode_String(deserializer);
+var var_boxId = sse_decode_String(deserializer);
+var var_limitNanoErg = sse_decode_u_64(deserializer);
+var var_depositedNanoErg = sse_decode_u_64(deserializer);
+var var_tokenSeconds = sse_decode_u_32(deserializer);
+return DepositPreparedView(depositId: var_depositId, preparationId: var_preparationId, peerId: var_peerId, payToAddress: var_payToAddress, amountNanoErg: var_amountNanoErg, amountMu: var_amountMu, muPerNanoErg: var_muPerNanoErg, minerFeeNanoErg: var_minerFeeNanoErg, changeNanoErg: var_changeNanoErg, inputCount: var_inputCount, txId: var_txId, boxId: var_boxId, limitNanoErg: var_limitNanoErg, depositedNanoErg: var_depositedNanoErg, tokenSeconds: var_tokenSeconds); }
+
+@protected DepositSentView sse_decode_deposit_sent_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_depositId = sse_decode_String(deserializer);
+var var_peerId = sse_decode_String(deserializer);
+var var_address = sse_decode_String(deserializer);
+var var_txId = sse_decode_String(deserializer);
+var var_amountNanoErg = sse_decode_u_64(deserializer);
+var var_amountMu = sse_decode_String(deserializer);
+var var_madeAt = sse_decode_i_64(deserializer);
+var var_expired = sse_decode_bool(deserializer);
+return DepositSentView(depositId: var_depositId, peerId: var_peerId, address: var_address, txId: var_txId, amountNanoErg: var_amountNanoErg, amountMu: var_amountMu, madeAt: var_madeAt, expired: var_expired); }
+
+@protected DescendantFindingKind sse_decode_descendant_finding_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return DescendantFindingKind.values[inner]; }
+
+@protected DescendantFindingView sse_decode_descendant_finding_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_kind = sse_decode_descendant_finding_kind(deserializer);
+var var_instanceRef = sse_decode_String(deserializer);
+var var_reason = sse_decode_String(deserializer);
+var var_leftoverMu = sse_decode_opt_String(deserializer);
+var var_fatherGone = sse_decode_bool(deserializer);
+var var_refusal = sse_decode_opt_box_autoadd_descendant_refusal_kind(deserializer);
+var var_text = sse_decode_String(deserializer);
+return DescendantFindingView(kind: var_kind, instanceRef: var_instanceRef, reason: var_reason, leftoverMu: var_leftoverMu, fatherGone: var_fatherGone, refusal: var_refusal, text: var_text); }
+
+@protected DescendantRefusalKind sse_decode_descendant_refusal_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return DescendantRefusalKind.values[inner]; }
+
+@protected DescendantSlotsView sse_decode_descendant_slots_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_known = sse_decode_bool(deserializer);
+var var_chatSlots = sse_decode_list_prim_u_16_strict(deserializer);
+var var_webSlots = sse_decode_list_prim_u_16_strict(deserializer);
+return DescendantSlotsView(known: var_known, chatSlots: var_chatSlots, webSlots: var_webSlots); }
+
+@protected DescendantStateView sse_decode_descendant_state_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return DescendantStateView.values[inner]; }
+
+@protected DescendantView sse_decode_descendant_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceRef = sse_decode_String(deserializer);
+var var_serviceId = sse_decode_opt_String(deserializer);
+var var_depth = sse_decode_u_32(deserializer);
+var var_parentRef = sse_decode_opt_String(deserializer);
+var var_state = sse_decode_descendant_state_view(deserializer);
+var var_lastCheckedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
+var var_stopReason = sse_decode_opt_String(deserializer);
+var var_leftoverMu = sse_decode_opt_String(deserializer);
+var var_fatherGone = sse_decode_bool(deserializer);
+var var_relayed = sse_decode_bool(deserializer);
+var var_lastRefusal = sse_decode_opt_String(deserializer);
+var var_unreadRows = sse_decode_bool(deserializer);
+return DescendantView(instanceRef: var_instanceRef, serviceId: var_serviceId, depth: var_depth, parentRef: var_parentRef, state: var_state, lastCheckedAt: var_lastCheckedAt, stopReason: var_stopReason, leftoverMu: var_leftoverMu, fatherGone: var_fatherGone, relayed: var_relayed, lastRefusal: var_lastRefusal, unreadRows: var_unreadRows); }
+
+@protected DescendantsView sse_decode_descendants_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_root = sse_decode_descendant_view(deserializer);
+var var_descendants = sse_decode_list_descendant_view(deserializer);
+return DescendantsView(root: var_root, descendants: var_descendants); }
+
+@protected EnvChoice sse_decode_env_choice(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_name = sse_decode_String(deserializer);
+var var_container = sse_decode_opt_String(deserializer);
+var var_text = sse_decode_opt_String(deserializer);
+return EnvChoice(name: var_name, container: var_container, text: var_text); }
+
+@protected EnvNameView sse_decode_env_name_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_name = sse_decode_String(deserializer);
+var var_changedAt = sse_decode_i_64(deserializer);
+var var_sensitive = sse_decode_bool(deserializer);
+return EnvNameView(name: var_name, changedAt: var_changedAt, sensitive: var_sensitive); }
+
+@protected double sse_decode_f_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return deserializer.buffer.getFloat32(); }
+
+@protected double sse_decode_f_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return deserializer.buffer.getFloat64(); }
+
+@protected HibernationView sse_decode_hibernation_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_state = sse_decode_instance_state_view(deserializer);
+var var_instanceBalanceMu = sse_decode_String(deserializer);
+var var_resources = sse_decode_opt_box_autoadd_awake_resources_view(deserializer);
+var var_refusal = sse_decode_opt_box_autoadd_resource_refusal_view(deserializer);
+var var_message = sse_decode_String(deserializer);
+return HibernationView(state: var_state, instanceBalanceMu: var_instanceBalanceMu, resources: var_resources, refusal: var_refusal, message: var_message); }
+
+@protected int sse_decode_i_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return deserializer.buffer.getInt32(); }
+
+@protected PlatformInt64 sse_decode_i_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return deserializer.buffer.getPlatformInt64(); }
+
+@protected InstanceListView sse_decode_instance_list_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceId = sse_decode_String(deserializer);
+var var_peerId = sse_decode_String(deserializer);
+var var_address = sse_decode_String(deserializer);
+var var_serviceId = sse_decode_String(deserializer);
+var var_slots = sse_decode_list_prim_u_16_strict(deserializer);
+var var_chatSlots = sse_decode_list_prim_u_16_strict(deserializer);
+var var_cardsSlots = sse_decode_list_prim_u_16_strict(deserializer);
+var var_webSlots = sse_decode_list_prim_u_16_strict(deserializer);
+var var_startedAt = sse_decode_i_64(deserializer);
+var var_startChargeMu = sse_decode_String(deserializer);
+var var_name = sse_decode_String(deserializer);
+var var_alias = sse_decode_String(deserializer);
+var var_title = sse_decode_String(deserializer);
+var var_stoppedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
+var var_refundMu = sse_decode_String(deserializer);
+var var_hibernatedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
+var var_awakeResources = sse_decode_opt_box_autoadd_awake_resources_view(deserializer);
+return InstanceListView(instanceId: var_instanceId, peerId: var_peerId, address: var_address, serviceId: var_serviceId, slots: var_slots, chatSlots: var_chatSlots, cardsSlots: var_cardsSlots, webSlots: var_webSlots, startedAt: var_startedAt, startChargeMu: var_startChargeMu, name: var_name, alias: var_alias, title: var_title, stoppedAt: var_stoppedAt, refundMu: var_refundMu, hibernatedAt: var_hibernatedAt, awakeResources: var_awakeResources); }
+
+@protected InstancePlanView sse_decode_instance_plan_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_keepAlive = sse_decode_bool(deserializer);
+var var_budgetMu = sse_decode_String(deserializer);
+var var_spentMu = sse_decode_String(deserializer);
+var var_maintenanceMu = sse_decode_String(deserializer);
+var var_maintenanceSeconds = sse_decode_u_32(deserializer);
+var var_volatility = sse_decode_f_64(deserializer);
+var var_volatilityPeriodSeconds = sse_decode_u_32(deserializer);
+var var_startedAt = sse_decode_i_64(deserializer);
+var var_hibernated = sse_decode_bool(deserializer);
+var var_diskOnly = sse_decode_bool(deserializer);
+var var_wakeFeeMu = sse_decode_String(deserializer);
+var var_closesAt = sse_decode_i_64(deserializer);
+var var_onClose = sse_decode_on_close_view(deserializer);
+return InstancePlanView(keepAlive: var_keepAlive, budgetMu: var_budgetMu, spentMu: var_spentMu, maintenanceMu: var_maintenanceMu, maintenanceSeconds: var_maintenanceSeconds, volatility: var_volatility, volatilityPeriodSeconds: var_volatilityPeriodSeconds, startedAt: var_startedAt, hibernated: var_hibernated, diskOnly: var_diskOnly, wakeFeeMu: var_wakeFeeMu, closesAt: var_closesAt, onClose: var_onClose); }
+
+@protected InstanceSpendingView sse_decode_instance_spending_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceRef = sse_decode_String(deserializer);
+var var_instanceId = sse_decode_String(deserializer);
+var var_running = sse_decode_bool(deserializer);
+var var_movedMu = sse_decode_String(deserializer);
+var var_liveMu = sse_decode_String(deserializer);
+var var_spentMu = sse_decode_String(deserializer);
+var var_costs = sse_decode_opt_box_autoadd_account_spending_view(deserializer);
+return InstanceSpendingView(instanceRef: var_instanceRef, instanceId: var_instanceId, running: var_running, movedMu: var_movedMu, liveMu: var_liveMu, spentMu: var_spentMu, costs: var_costs); }
+
+@protected InstanceStateView sse_decode_instance_state_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return InstanceStateView.values[inner]; }
+
+@protected InstanceStatusView sse_decode_instance_status_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceBalanceMu = sse_decode_String(deserializer);
+var var_costSoFarMu = sse_decode_String(deserializer);
+var var_streamsOpened = sse_decode_u_64(deserializer);
+var var_lastTunnelError = sse_decode_opt_String(deserializer);
+return InstanceStatusView(instanceBalanceMu: var_instanceBalanceMu, costSoFarMu: var_costSoFarMu, streamsOpened: var_streamsOpened, lastTunnelError: var_lastTunnelError); }
+
+@protected InstanceView sse_decode_instance_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceId = sse_decode_String(deserializer);
+var var_peerId = sse_decode_String(deserializer);
+var var_slots = sse_decode_list_prim_u_16_strict(deserializer);
+var var_chatSlots = sse_decode_list_prim_u_16_strict(deserializer);
+var var_cardsSlots = sse_decode_list_prim_u_16_strict(deserializer);
+var var_webSlots = sse_decode_list_prim_u_16_strict(deserializer);
+var var_clientBalanceMu = sse_decode_String(deserializer);
+return InstanceView(instanceId: var_instanceId, peerId: var_peerId, slots: var_slots, chatSlots: var_chatSlots, cardsSlots: var_cardsSlots, webSlots: var_webSlots, clientBalanceMu: var_clientBalanceMu); }
+
+@protected InviteAddrView sse_decode_invite_addr_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_address = sse_decode_String(deserializer);
+var var_skipped = sse_decode_opt_box_autoadd_invite_attempt_kind(deserializer);
+return InviteAddrView(address: var_address, skipped: var_skipped); }
+
+@protected InviteAttemptKind sse_decode_invite_attempt_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return InviteAttemptKind.values[inner]; }
+
+@protected InviteAttemptView sse_decode_invite_attempt_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_address = sse_decode_String(deserializer);
+var var_kind = sse_decode_invite_attempt_kind(deserializer);
+var var_error = sse_decode_opt_box_autoadd_celaut_error_kind(deserializer);
+var var_message = sse_decode_String(deserializer);
+return InviteAttemptView(address: var_address, kind: var_kind, error: var_error, message: var_message); }
+
+@protected InviteConnectView sse_decode_invite_connect_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_node = sse_decode_opt_box_autoadd_known_node_view(deserializer);
+var var_attempts = sse_decode_list_invite_attempt_view(deserializer);
+return InviteConnectView(peerId: var_peerId, node: var_node, attempts: var_attempts); }
+
+@protected InviteReadView sse_decode_invite_read_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_addresses = sse_decode_list_invite_addr_view(deserializer);
+var var_listed = sse_decode_bool(deserializer);
+return InviteReadView(peerId: var_peerId, addresses: var_addresses, listed: var_listed); }
+
+@protected KeyValueView sse_decode_key_value_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_key = sse_decode_String(deserializer);
+var var_value = sse_decode_String(deserializer);
+return KeyValueView(key: var_key, value: var_value); }
+
+@protected KindFlowView sse_decode_kind_flow_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_kind = sse_decode_String(deserializer);
+var var_outMu = sse_decode_String(deserializer);
+var var_inMu = sse_decode_String(deserializer);
+return KindFlowView(kind: var_kind, outMu: var_outMu, inMu: var_inMu); }
+
+@protected KnownNodeView sse_decode_known_node_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_addresses = sse_decode_list_String(deserializer);
+var var_depositedNanoErg = sse_decode_u_64(deserializer);
+var var_trusted = sse_decode_bool(deserializer);
+var var_priority = sse_decode_u_8(deserializer);
+var var_setPriority = sse_decode_u_8(deserializer);
+return KnownNodeView(peerId: var_peerId, addresses: var_addresses, depositedNanoErg: var_depositedNanoErg, trusted: var_trusted, priority: var_priority, setPriority: var_setPriority); }
+
+@protected LayerView sse_decode_layer_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_protocol = sse_decode_opt_box_autoadd_protocol_view(deserializer);
+var var_above = sse_decode_list_layer_view(deserializer);
+return LayerView(protocol: var_protocol, above: var_above); }
+
+@protected LibraryPackageView sse_decode_library_package_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_serviceId = sse_decode_String(deserializer);
+var var_name = sse_decode_String(deserializer);
+var var_path = sse_decode_String(deserializer);
+var var_bytes = sse_decode_u_64(deserializer);
+var var_importedAt = sse_decode_i_64(deserializer);
+var var_nodoExport = sse_decode_bool(deserializer);
+var var_present = sse_decode_bool(deserializer);
+var var_filesystemKept = sse_decode_bool(deserializer);
+return LibraryPackageView(serviceId: var_serviceId, name: var_name, path: var_path, bytes: var_bytes, importedAt: var_importedAt, nodoExport: var_nodoExport, present: var_present, filesystemKept: var_filesystemKept); }
+
+@protected LinkView sse_decode_link_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_url = sse_decode_String(deserializer);
+var var_insecure = sse_decode_bool(deserializer);
+var var_name = sse_decode_String(deserializer);
+var var_serviceId = sse_decode_opt_String(deserializer);
+return LinkView(url: var_url, insecure: var_insecure, name: var_name, serviceId: var_serviceId); }
+
+@protected List<String> sse_decode_list_String(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <String>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_String(deserializer)); }
+        return ans_;
+         }
+
+@protected List<ApiSlotView> sse_decode_list_api_slot_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <ApiSlotView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_api_slot_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<BtcAddressView> sse_decode_list_btc_address_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <BtcAddressView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_btc_address_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<BtcDepositSentView> sse_decode_list_btc_deposit_sent_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <BtcDepositSentView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_btc_deposit_sent_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<BtcTxPartView> sse_decode_list_btc_tx_part_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <BtcTxPartView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_btc_tx_part_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<BtcTxView> sse_decode_list_btc_tx_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <BtcTxView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_btc_tx_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<BtcUtxoView> sse_decode_list_btc_utxo_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <BtcUtxoView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_btc_utxo_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<DeclaredVariableView> sse_decode_list_declared_variable_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <DeclaredVariableView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_declared_variable_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<DepositSentView> sse_decode_list_deposit_sent_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <DepositSentView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_deposit_sent_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<DescendantFindingView> sse_decode_list_descendant_finding_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <DescendantFindingView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_descendant_finding_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<DescendantView> sse_decode_list_descendant_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <DescendantView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_descendant_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<EnvChoice> sse_decode_list_env_choice(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <EnvChoice>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_env_choice(deserializer)); }
+        return ans_;
+         }
+
+@protected List<EnvNameView> sse_decode_list_env_name_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <EnvNameView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_env_name_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<InstanceListView> sse_decode_list_instance_list_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <InstanceListView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_instance_list_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<InstanceSpendingView> sse_decode_list_instance_spending_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <InstanceSpendingView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_instance_spending_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<InviteAddrView> sse_decode_list_invite_addr_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <InviteAddrView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_invite_addr_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<InviteAttemptView> sse_decode_list_invite_attempt_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <InviteAttemptView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_invite_attempt_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<KeyValueView> sse_decode_list_key_value_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <KeyValueView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_key_value_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<KindFlowView> sse_decode_list_kind_flow_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <KindFlowView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_kind_flow_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<KnownNodeView> sse_decode_list_known_node_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <KnownNodeView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_known_node_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<LayerView> sse_decode_list_layer_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <LayerView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_layer_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<LibraryPackageView> sse_decode_list_library_package_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <LibraryPackageView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_library_package_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<LiveBalanceView> sse_decode_list_live_balance_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <LiveBalanceView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_live_balance_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<NamedValueView> sse_decode_list_named_value_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <NamedValueView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_named_value_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<NetworkView> sse_decode_list_network_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <NetworkView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_network_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<NodeAddress> sse_decode_list_node_address(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <NodeAddress>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_node_address(deserializer)); }
+        return ans_;
+         }
+
+@protected List<NodeComputeView> sse_decode_list_node_compute_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <NodeComputeView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_node_compute_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<NodeHealthView> sse_decode_list_node_health_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <NodeHealthView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_node_health_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<NodeResourcesView> sse_decode_list_node_resources_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <NodeResourcesView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_node_resources_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<NodeSpendingView> sse_decode_list_node_spending_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <NodeSpendingView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_node_spending_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<NodeUriView> sse_decode_list_node_uri_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <NodeUriView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_node_uri_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<ObjectiveServiceView> sse_decode_list_objective_service_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <ObjectiveServiceView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_objective_service_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<ObjectiveView> sse_decode_list_objective_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <ObjectiveView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_objective_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<PaymentContractView> sse_decode_list_payment_contract_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <PaymentContractView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_payment_contract_view(deserializer)); }
+        return ans_;
+         }
+
+@protected Uint16List sse_decode_list_prim_u_16_strict(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var len_ = sse_decode_i_32(deserializer);
+                return deserializer.buffer.getUint16List(len_); }
+
+@protected List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var len_ = sse_decode_i_32(deserializer);
+                return deserializer.buffer.getUint8List(len_); }
+
+@protected Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var len_ = sse_decode_i_32(deserializer);
+                return deserializer.buffer.getUint8List(len_); }
+
+@protected List<ProtocolView> sse_decode_list_protocol_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <ProtocolView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_protocol_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<QuoteFailureView> sse_decode_list_quote_failure_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <QuoteFailureView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_quote_failure_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<QuoteView> sse_decode_list_quote_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <QuoteView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_quote_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<RateView> sse_decode_list_rate_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <RateView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_rate_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<ReceiptFaultView> sse_decode_list_receipt_fault_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <ReceiptFaultView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_receipt_fault_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<RunningInstanceView> sse_decode_list_running_instance_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <RunningInstanceView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_running_instance_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<SupportMessageView> sse_decode_list_support_message_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <SupportMessageView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_support_message_view(deserializer)); }
+        return ans_;
+         }
+
+@protected List<WorkloadView> sse_decode_list_workload_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+        var len_ = sse_decode_i_32(deserializer);
+        var ans_ = <WorkloadView>[];
+        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_workload_view(deserializer)); }
+        return ans_;
+         }
+
+@protected LiveBalanceView sse_decode_live_balance_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceRef = sse_decode_String(deserializer);
+var var_balanceMu = sse_decode_String(deserializer);
+return LiveBalanceView(instanceRef: var_instanceRef, balanceMu: var_balanceMu); }
+
+@protected NamedValueView sse_decode_named_value_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_key = sse_decode_String(deserializer);
+var var_value = sse_decode_String(deserializer);
+return NamedValueView(key: var_key, value: var_value); }
+
+@protected NanoErgTotalView sse_decode_nano_erg_total_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_total = sse_decode_opt_String(deserializer);
+var var_known = sse_decode_String(deserializer);
+var var_unknownNodes = sse_decode_u_32(deserializer);
+var var_atLeast = sse_decode_bool(deserializer);
+return NanoErgTotalView(total: var_total, known: var_known, unknownNodes: var_unknownNodes, atLeast: var_atLeast); }
+
+@protected NetworkChoice sse_decode_network_choice(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return NetworkChoice.values[inner]; }
+
+@protected NetworkProxyKind sse_decode_network_proxy_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return NetworkProxyKind.values[inner]; }
+
+@protected NetworkProxyView sse_decode_network_proxy_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_kind = sse_decode_network_proxy_kind(deserializer);
+var var_host = sse_decode_String(deserializer);
+var var_port = sse_decode_u_16(deserializer);
+var var_user = sse_decode_String(deserializer);
+var var_password = sse_decode_String(deserializer);
+var var_reason = sse_decode_String(deserializer);
+return NetworkProxyView(kind: var_kind, host: var_host, port: var_port, user: var_user, password: var_password, reason: var_reason); }
+
+@protected NetworkState sse_decode_network_state(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return NetworkState.values[inner]; }
+
+@protected NetworkStatusView sse_decode_network_status_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_choice = sse_decode_network_choice(deserializer);
+var var_state = sse_decode_network_state(deserializer);
+var var_percent = sse_decode_u_8(deserializer);
+var var_error = sse_decode_String(deserializer);
+return NetworkStatusView(choice: var_choice, state: var_state, percent: var_percent, error: var_error); }
+
+@protected NetworkView sse_decode_network_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_tags = sse_decode_list_String(deserializer);
+var var_prose = sse_decode_String(deserializer);
+var var_formal = sse_decode_String(deserializer);
+var var_protocol = sse_decode_list_layer_view(deserializer);
+return NetworkView(tags: var_tags, prose: var_prose, formal: var_formal, protocol: var_protocol); }
+
+@protected NewClientView sse_decode_new_client_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_freeCreditMu = sse_decode_opt_String(deserializer);
+var var_earlierClients = sse_decode_u_32(deserializer);
+return NewClientView(peerId: var_peerId, freeCreditMu: var_freeCreditMu, earlierClients: var_earlierClients); }
+
+@protected NodeAddress sse_decode_node_address(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_host = sse_decode_String(deserializer);
+var var_port = sse_decode_u_16(deserializer);
+return NodeAddress(host: var_host, port: var_port); }
+
+@protected NodeAvailability sse_decode_node_availability(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return NodeAvailability.values[inner]; }
+
+@protected NodeComputeView sse_decode_node_compute_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_address = sse_decode_String(deserializer);
+var var_reachable = sse_decode_bool(deserializer);
+var var_error = sse_decode_opt_String(deserializer);
+var var_cpuCores = sse_decode_opt_box_autoadd_f_64(deserializer);
+var var_memBytes = sse_decode_opt_box_autoadd_i_64(deserializer);
+var var_diskBytes = sse_decode_opt_box_autoadd_i_64(deserializer);
+var var_creditMu = sse_decode_opt_String(deserializer);
+var var_muPerNanoErg = sse_decode_opt_String(deserializer);
+var var_creditNanoErg = sse_decode_opt_String(deserializer);
+var var_paidMu = sse_decode_opt_String(deserializer);
+var var_paidNanoErg = sse_decode_opt_String(deserializer);
+var var_freeMu = sse_decode_opt_String(deserializer);
+var var_freeNanoErg = sse_decode_opt_String(deserializer);
+var var_clientUnknown = sse_decode_bool(deserializer);
+return NodeComputeView(peerId: var_peerId, address: var_address, reachable: var_reachable, error: var_error, cpuCores: var_cpuCores, memBytes: var_memBytes, diskBytes: var_diskBytes, creditMu: var_creditMu, muPerNanoErg: var_muPerNanoErg, creditNanoErg: var_creditNanoErg, paidMu: var_paidMu, paidNanoErg: var_paidNanoErg, freeMu: var_freeMu, freeNanoErg: var_freeNanoErg, clientUnknown: var_clientUnknown); }
+
+@protected NodeHealthView sse_decode_node_health_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_address = sse_decode_String(deserializer);
+var var_availability = sse_decode_node_availability(deserializer);
+var var_latencyMs = sse_decode_opt_box_autoadd_u_32(deserializer);
+var var_checkedAt = sse_decode_i_64(deserializer);
+var var_lastOkAt = sse_decode_i_64(deserializer);
+var var_failures = sse_decode_u_32(deserializer);
+var var_errorKind = sse_decode_opt_box_autoadd_celaut_error_kind(deserializer);
+var var_error = sse_decode_opt_String(deserializer);
+var var_nextCheckAt = sse_decode_i_64(deserializer);
+return NodeHealthView(peerId: var_peerId, address: var_address, availability: var_availability, latencyMs: var_latencyMs, checkedAt: var_checkedAt, lastOkAt: var_lastOkAt, failures: var_failures, errorKind: var_errorKind, error: var_error, nextCheckAt: var_nextCheckAt); }
+
+@protected NodeResourcesView sse_decode_node_resources_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_architecture = sse_decode_String(deserializer);
+var var_cpuCores = sse_decode_opt_box_autoadd_f_64(deserializer);
+var var_memLimitBytes = sse_decode_opt_box_autoadd_i_64(deserializer);
+var var_diskSpaceBytes = sse_decode_opt_box_autoadd_i_64(deserializer);
+var var_benchmark = sse_decode_list_key_value_view(deserializer);
+return NodeResourcesView(architecture: var_architecture, cpuCores: var_cpuCores, memLimitBytes: var_memLimitBytes, diskSpaceBytes: var_diskSpaceBytes, benchmark: var_benchmark); }
+
+@protected NodeSpendingView sse_decode_node_spending_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_address = sse_decode_String(deserializer);
+var var_account = sse_decode_account_spending_view(deserializer);
+var var_statementsMu = sse_decode_String(deserializer);
+var var_startingMu = sse_decode_String(deserializer);
+var var_instances = sse_decode_list_instance_spending_view(deserializer);
+var var_inInstancesMu = sse_decode_String(deserializer);
+var var_liveUnknown = sse_decode_u_32(deserializer);
+return NodeSpendingView(peerId: var_peerId, address: var_address, account: var_account, statementsMu: var_statementsMu, startingMu: var_startingMu, instances: var_instances, inInstancesMu: var_inInstancesMu, liveUnknown: var_liveUnknown); }
+
+@protected NodeUriView sse_decode_node_uri_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_ip = sse_decode_String(deserializer);
+var var_port = sse_decode_u_32(deserializer);
+var var_expiryUnixTimestamp = sse_decode_i_64(deserializer);
+var var_transport = sse_decode_String(deserializer);
+var var_protocols = sse_decode_list_String(deserializer);
+return NodeUriView(ip: var_ip, port: var_port, expiryUnixTimestamp: var_expiryUnixTimestamp, transport: var_transport, protocols: var_protocols); }
+
+@protected ObjectiveServiceView sse_decode_objective_service_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_serviceId = sse_decode_String(deserializer);
+var var_score = sse_decode_f_64(deserializer);
+var var_direct = sse_decode_bool(deserializer);
+return ObjectiveServiceView(serviceId: var_serviceId, score: var_score, direct: var_direct); }
+
+@protected ObjectiveView sse_decode_objective_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_boxId = sse_decode_String(deserializer);
+var var_name = sse_decode_String(deserializer);
+var var_prose = sse_decode_String(deserializer);
+var var_tags = sse_decode_list_String(deserializer);
+var var_domain = sse_decode_String(deserializer);
+var var_height = sse_decode_u_32(deserializer);
+var var_serviceIds = sse_decode_list_String(deserializer);
+var var_publisherReputation = sse_decode_f_64(deserializer);
+return ObjectiveView(boxId: var_boxId, name: var_name, prose: var_prose, tags: var_tags, domain: var_domain, height: var_height, serviceIds: var_serviceIds, publisherReputation: var_publisherReputation); }
+
+@protected OnCloseView sse_decode_on_close_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return OnCloseView.values[inner]; }
+
+@protected String? sse_decode_opt_String(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_String(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected AccountSpendingView? sse_decode_opt_box_autoadd_account_spending_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_account_spending_view(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected AwakeResourcesView? sse_decode_opt_box_autoadd_awake_resources_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_awake_resources_view(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected BtcPaymentRequest? sse_decode_opt_box_autoadd_btc_payment_request(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_btc_payment_request(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected CelautErrorKind? sse_decode_opt_box_autoadd_celaut_error_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_celaut_error_kind(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected DescendantRefusalKind? sse_decode_opt_box_autoadd_descendant_refusal_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_descendant_refusal_kind(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_f_64(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_i_64(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected InviteAttemptKind? sse_decode_opt_box_autoadd_invite_attempt_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_invite_attempt_kind(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected KnownNodeView? sse_decode_opt_box_autoadd_known_node_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_known_node_view(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected NodeAddress? sse_decode_opt_box_autoadd_node_address(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_node_address(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected PendingLinkView? sse_decode_opt_box_autoadd_pending_link_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_pending_link_view(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected ProtocolView? sse_decode_opt_box_autoadd_protocol_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_protocol_view(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected ResourceRefusalView? sse_decode_opt_box_autoadd_resource_refusal_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_resource_refusal_view(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected SysresourcesView? sse_decode_opt_box_autoadd_sysresources_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_sysresources_view(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_u_16(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_u_32(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_box_autoadd_u_64(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected List<String>? sse_decode_opt_list_String(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_list_String(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected List<LiveBalanceView>? sse_decode_opt_list_live_balance_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+            if (sse_decode_bool(deserializer)) {
+                return (sse_decode_list_live_balance_view(deserializer));
+            } else {
+                return null;
+            }
+             }
+
+@protected PackageView sse_decode_package_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_path = sse_decode_String(deserializer);
+var var_bytes = sse_decode_u_64(deserializer);
+var var_serviceId = sse_decode_opt_String(deserializer);
+var var_hasService = sse_decode_bool(deserializer);
+var var_nodoExport = sse_decode_bool(deserializer);
+return PackageView(path: var_path, bytes: var_bytes, serviceId: var_serviceId, hasService: var_hasService, nodoExport: var_nodoExport); }
+
+@protected PackagesStorageView sse_decode_packages_storage_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_services = sse_decode_u_32(deserializer);
+var var_withoutFilesystem = sse_decode_u_32(deserializer);
+var var_libraryBytes = sse_decode_u_64(deserializer);
+var var_downloadsBytes = sse_decode_u_64(deserializer);
+var var_incomingBytes = sse_decode_u_64(deserializer);
+return PackagesStorageView(services: var_services, withoutFilesystem: var_withoutFilesystem, libraryBytes: var_libraryBytes, downloadsBytes: var_downloadsBytes, incomingBytes: var_incomingBytes); }
+
+@protected PaymentContractView sse_decode_payment_contract_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_ledger = sse_decode_String(deserializer);
+var var_muPerUnit = sse_decode_String(deserializer);
+var var_details = sse_decode_list_key_value_view(deserializer);
+return PaymentContractView(ledger: var_ledger, muPerUnit: var_muPerUnit, details: var_details); }
+
+@protected PeerInfoView sse_decode_peer_info_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_peerId = sse_decode_String(deserializer);
+var var_ts = sse_decode_i_64(deserializer);
+var var_uris = sse_decode_list_node_uri_view(deserializer);
+var var_rates = sse_decode_list_key_value_view(deserializer);
+var var_paymentContracts = sse_decode_list_payment_contract_view(deserializer);
+var var_resources = sse_decode_list_node_resources_view(deserializer);
+return PeerInfoView(peerId: var_peerId, ts: var_ts, uris: var_uris, rates: var_rates, paymentContracts: var_paymentContracts, resources: var_resources); }
+
+@protected PendingLinkView sse_decode_pending_link_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_url = sse_decode_String(deserializer);
+var var_bytes = sse_decode_u_64(deserializer);
+return PendingLinkView(url: var_url, bytes: var_bytes); }
+
+@protected ProtocolView sse_decode_protocol_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_tags = sse_decode_list_String(deserializer);
+var var_prose = sse_decode_String(deserializer);
+return ProtocolView(tags: var_tags, prose: var_prose); }
+
+@protected QuoteFailureView sse_decode_quote_failure_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_address = sse_decode_node_address(deserializer);
+var var_kind = sse_decode_celaut_error_kind(deserializer);
+var var_message = sse_decode_String(deserializer);
+var var_opensAt = sse_decode_i_64(deserializer);
+return QuoteFailureView(address: var_address, kind: var_kind, message: var_message, opensAt: var_opensAt); }
+
+@protected QuoteView sse_decode_quote_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_address = sse_decode_node_address(deserializer);
+var var_peerId = sse_decode_String(deserializer);
+var var_costMu = sse_decode_String(deserializer);
+var var_initMaintenanceMu = sse_decode_String(deserializer);
+var var_maxMaintenanceMu = sse_decode_String(deserializer);
+var var_maintenanceSecondsLoop = sse_decode_i_32(deserializer);
+var var_priceBounded = sse_decode_bool(deserializer);
+var var_priceVolatility = sse_decode_f_32(deserializer);
+var var_volatilityPeriodSeconds = sse_decode_i_32(deserializer);
+var var_closesAt = sse_decode_i_64(deserializer);
+var var_onClose = sse_decode_on_close_view(deserializer);
+var var_comparedNanoErg = sse_decode_opt_String(deserializer);
+var var_clientBalanceMu = sse_decode_String(deserializer);
+return QuoteView(address: var_address, peerId: var_peerId, costMu: var_costMu, initMaintenanceMu: var_initMaintenanceMu, maxMaintenanceMu: var_maxMaintenanceMu, maintenanceSecondsLoop: var_maintenanceSecondsLoop, priceBounded: var_priceBounded, priceVolatility: var_priceVolatility, volatilityPeriodSeconds: var_volatilityPeriodSeconds, closesAt: var_closesAt, onClose: var_onClose, comparedNanoErg: var_comparedNanoErg, clientBalanceMu: var_clientBalanceMu); }
+
+@protected QuotesView sse_decode_quotes_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_quotes = sse_decode_list_quote_view(deserializer);
+var var_failures = sse_decode_list_quote_failure_view(deserializer);
+return QuotesView(quotes: var_quotes, failures: var_failures); }
+
+@protected RateView sse_decode_rate_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_descriptor = sse_decode_opt_box_autoadd_protocol_view(deserializer);
+var var_target = sse_decode_list_protocol_view(deserializer);
+var var_scope = sse_decode_String(deserializer);
+var var_value = sse_decode_String(deserializer);
+return RateView(descriptor: var_descriptor, target: var_target, scope: var_scope, value: var_value); }
+
+@protected ReadQuoteView sse_decode_read_quote_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceRef = sse_decode_String(deserializer);
+var var_node = sse_decode_String(deserializer);
+var var_remainingHops = sse_decode_u_32(deserializer);
+var var_maxMu = sse_decode_String(deserializer);
+return ReadQuoteView(instanceRef: var_instanceRef, node: var_node, remainingHops: var_remainingHops, maxMu: var_maxMu); }
+
+@protected ReceiptFaultKind sse_decode_receipt_fault_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return ReceiptFaultKind.values[inner]; }
+
+@protected ReceiptFaultView sse_decode_receipt_fault_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_kind = sse_decode_receipt_fault_kind(deserializer);
+var var_detail = sse_decode_String(deserializer);
+return ReceiptFaultView(kind: var_kind, detail: var_detail); }
+
+@protected ReceiptsView sse_decode_receipts_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_start = sse_decode_start_receipt_state(deserializer);
+var var_checkpoints = sse_decode_u_64(deserializer);
+var var_streams = sse_decode_u_64(deserializer);
+var var_droppedStreams = sse_decode_u_64(deserializer);
+var var_closed = sse_decode_u_64(deserializer);
+var var_cancelled = sse_decode_u_64(deserializer);
+var var_noClose = sse_decode_u_64(deserializer);
+var var_faults = sse_decode_list_receipt_fault_view(deserializer);
+return ReceiptsView(start: var_start, checkpoints: var_checkpoints, streams: var_streams, droppedStreams: var_droppedStreams, closed: var_closed, cancelled: var_cancelled, noClose: var_noClose, faults: var_faults); }
+
+@protected ResourceRefusalView sse_decode_resource_refusal_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return ResourceRefusalView.values[inner]; }
+
+@protected ResourcesSourceView sse_decode_resources_source_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return ResourcesSourceView.values[inner]; }
+
+@protected RunningInstanceView sse_decode_running_instance_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceId = sse_decode_String(deserializer);
+var var_peerId = sse_decode_String(deserializer);
+var var_serviceId = sse_decode_String(deserializer);
+var var_startedAt = sse_decode_i_64(deserializer);
+var var_balanceMu = sse_decode_opt_String(deserializer);
+var var_costSoFarMu = sse_decode_opt_String(deserializer);
+var var_costSoFarNanoErg = sse_decode_opt_String(deserializer);
+var var_hibernatedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
+return RunningInstanceView(instanceId: var_instanceId, peerId: var_peerId, serviceId: var_serviceId, startedAt: var_startedAt, balanceMu: var_balanceMu, costSoFarMu: var_costSoFarMu, costSoFarNanoErg: var_costSoFarNanoErg, hibernatedAt: var_hibernatedAt); }
+
+@protected ServiceInfoView sse_decode_service_info_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_prose = sse_decode_String(deserializer);
+var var_architecture = sse_decode_list_String(deserializer);
+var var_filesystemBytes = sse_decode_u_64(deserializer);
+var var_entryPath = sse_decode_list_String(deserializer);
+var var_resourcesAtInit = sse_decode_opt_box_autoadd_sysresources_view(deserializer);
+var var_resourcesAtMost = sse_decode_opt_box_autoadd_sysresources_view(deserializer);
+var var_nodeProtocols = sse_decode_list_layer_view(deserializer);
+var var_environment = sse_decode_list_declared_variable_view(deserializer);
+var var_slots = sse_decode_list_api_slot_view(deserializer);
+var var_networks = sse_decode_list_network_view(deserializer);
+var var_workloads = sse_decode_list_workload_view(deserializer);
+var var_workloadsSkipped = sse_decode_u_32(deserializer);
+var var_partsSkipped = sse_decode_u_32(deserializer);
+var var_apiSkipped = sse_decode_bool(deserializer);
+var var_chat = sse_decode_chat_support_view(deserializer);
+var var_chatPort = sse_decode_opt_box_autoadd_u_16(deserializer);
+var var_truncated = sse_decode_bool(deserializer);
+return ServiceInfoView(prose: var_prose, architecture: var_architecture, filesystemBytes: var_filesystemBytes, entryPath: var_entryPath, resourcesAtInit: var_resourcesAtInit, resourcesAtMost: var_resourcesAtMost, nodeProtocols: var_nodeProtocols, environment: var_environment, slots: var_slots, networks: var_networks, workloads: var_workloads, workloadsSkipped: var_workloadsSkipped, partsSkipped: var_partsSkipped, apiSkipped: var_apiSkipped, chat: var_chat, chatPort: var_chatPort, truncated: var_truncated); }
+
+@protected SpendingPeriod sse_decode_spending_period(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return SpendingPeriod.values[inner]; }
+
+@protected SpendingQuoteView sse_decode_spending_quote_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_maxMu = sse_decode_opt_String(deserializer);
+var var_fromSeq = sse_decode_u_64(deserializer);
+return SpendingQuoteView(maxMu: var_maxMu, fromSeq: var_fromSeq); }
+
+@protected StartReceiptState sse_decode_start_receipt_state(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return StartReceiptState.values[inner]; }
+
+@protected StopView sse_decode_stop_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_refundMu = sse_decode_String(deserializer);
+var var_clientBalanceMu = sse_decode_String(deserializer);
+return StopView(refundMu: var_refundMu, clientBalanceMu: var_clientBalanceMu); }
+
+@protected SupportMessageView sse_decode_support_message_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_sequence = sse_decode_u_64(deserializer);
+var var_ts = sse_decode_i_64(deserializer);
+var var_fromOperator = sse_decode_bool(deserializer);
+var var_body = sse_decode_String(deserializer);
+return SupportMessageView(sequence: var_sequence, ts: var_ts, fromOperator: var_fromOperator, body: var_body); }
+
+@protected SupportSendView sse_decode_support_send_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_supported = sse_decode_bool(deserializer);
+var var_stored = sse_decode_bool(deserializer);
+var var_reason = sse_decode_String(deserializer);
+return SupportSendView(supported: var_supported, stored: var_stored, reason: var_reason); }
+
+@protected SupportThreadView sse_decode_support_thread_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_supported = sse_decode_bool(deserializer);
+var var_messages = sse_decode_list_support_message_view(deserializer);
+var var_latest = sse_decode_u_64(deserializer);
+return SupportThreadView(supported: var_supported, messages: var_messages, latest: var_latest); }
+
+@protected SysresourcesView sse_decode_sysresources_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_cpuCores = sse_decode_opt_box_autoadd_f_64(deserializer);
+var var_memBytes = sse_decode_opt_box_autoadd_u_64(deserializer);
+var var_diskBytes = sse_decode_opt_box_autoadd_u_64(deserializer);
+var var_blkioWeight = sse_decode_opt_box_autoadd_u_64(deserializer);
+var var_benchmark = sse_decode_list_named_value_view(deserializer);
+return SysresourcesView(cpuCores: var_cpuCores, memBytes: var_memBytes, diskBytes: var_diskBytes, blkioWeight: var_blkioWeight, benchmark: var_benchmark); }
+
+@protected TopUpView sse_decode_top_up_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceBalanceMu = sse_decode_String(deserializer);
+var var_clientBalanceMu = sse_decode_String(deserializer);
+return TopUpView(instanceBalanceMu: var_instanceBalanceMu, clientBalanceMu: var_clientBalanceMu); }
+
+@protected TransferStage sse_decode_transfer_stage(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var inner = sse_decode_i_32(deserializer);
+        return TransferStage.values[inner]; }
+
+@protected TransferView sse_decode_transfer_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_stage = sse_decode_transfer_stage(deserializer);
+var var_bytes = sse_decode_u_64(deserializer);
+var var_total = sse_decode_opt_box_autoadd_u_64(deserializer);
+var var_chunk = sse_decode_u_32(deserializer);
+var var_chunks = sse_decode_u_32(deserializer);
+var var_retries = sse_decode_u_32(deserializer);
+return TransferView(stage: var_stage, bytes: var_bytes, total: var_total, chunk: var_chunk, chunks: var_chunks, retries: var_retries); }
+
+@protected TunnelQuoteView sse_decode_tunnel_quote_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_instanceRef = sse_decode_String(deserializer);
+var var_node = sse_decode_String(deserializer);
+var var_remainingHops = sse_decode_u_32(deserializer);
+var var_openMu = sse_decode_String(deserializer);
+var var_maxMuPerStream = sse_decode_String(deserializer);
+return TunnelQuoteView(instanceRef: var_instanceRef, node: var_node, remainingHops: var_remainingHops, openMu: var_openMu, maxMuPerStream: var_maxMuPerStream); }
+
+@protected int sse_decode_u_16(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return deserializer.buffer.getUint16(); }
+
+@protected int sse_decode_u_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return deserializer.buffer.getUint32(); }
+
+@protected BigInt sse_decode_u_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return deserializer.buffer.getBigUint64(); }
+
+@protected int sse_decode_u_8(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+return deserializer.buffer.getUint8(); }
+
+@protected void sse_decode_unit(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+ }
+
+@protected WorkloadView sse_decode_workload_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+var var_initial = sse_decode_bool(deserializer);
+var var_clause = sse_decode_u_32(deserializer);
+var var_group = sse_decode_u_32(deserializer);
+var var_groups = sse_decode_u_32(deserializer);
+var var_count = sse_decode_u_32(deserializer);
+var var_resources = sse_decode_opt_box_autoadd_sysresources_view(deserializer);
+var var_hasDependency = sse_decode_bool(deserializer);
+return WorkloadView(initial: var_initial, clause: var_clause, group: var_group, groups: var_groups, count: var_count, resources: var_resources, hasDependency: var_hasDependency); }
+
+@protected void sse_encode_String(String self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer); }
+
+@protected void sse_encode_account_spending_view(AccountSpendingView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_64(self.readAt, serializer);
+sse_encode_String(self.balanceMu, serializer);
+sse_encode_String(self.spentMu, serializer);
+sse_encode_String(self.receivedMu, serializer);
+sse_encode_String(self.returnedMu, serializer);
+sse_encode_i_64(self.since, serializer);
+sse_encode_bool(self.partial, serializer);
+sse_encode_bool(self.incomplete, serializer);
+sse_encode_bool(self.stopped, serializer);
+sse_encode_list_kind_flow_view(self.kinds, serializer);
+ }
+
+@protected void sse_encode_api_slot_view(ApiSlotView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_32(self.port, serializer);
+sse_encode_list_layer_view(self.protocol, serializer);
+sse_encode_list_rate_view(self.rates, serializer);
+sse_encode_bool(self.chat, serializer);
+ }
+
+@protected void sse_encode_awake_resources_view(AwakeResourcesView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_64(self.cpuQuota, serializer);
+sse_encode_u_64(self.cpuPeriod, serializer);
+sse_encode_u_64(self.memLimit, serializer);
+sse_encode_resources_source_view(self.source, serializer);
+ }
+
+@protected void sse_encode_balancer_weights_view(BalancerWeightsView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_f_64(self.price, serializer);
+sse_encode_f_64(self.reputation, serializer);
+sse_encode_f_64(self.onchain, serializer);
+sse_encode_f_64(self.donation, serializer);
+sse_encode_f_64(self.priority, serializer);
+ }
+
+@protected void sse_encode_bool(bool self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+serializer.buffer.putUint8(self ? 1 : 0); }
+
+@protected void sse_encode_box_autoadd_account_spending_view(AccountSpendingView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_account_spending_view(self, serializer); }
+
+@protected void sse_encode_box_autoadd_awake_resources_view(AwakeResourcesView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_awake_resources_view(self, serializer); }
+
+@protected void sse_encode_box_autoadd_btc_descriptors(BtcDescriptors self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_btc_descriptors(self, serializer); }
+
+@protected void sse_encode_box_autoadd_btc_payment_request(BtcPaymentRequest self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_btc_payment_request(self, serializer); }
+
+@protected void sse_encode_box_autoadd_catalog_type_ids(CatalogTypeIds self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_catalog_type_ids(self, serializer); }
+
+@protected void sse_encode_box_autoadd_celaut_error_kind(CelautErrorKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_celaut_error_kind(self, serializer); }
+
+@protected void sse_encode_box_autoadd_descendant_refusal_kind(DescendantRefusalKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_descendant_refusal_kind(self, serializer); }
+
+@protected void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_f_64(self, serializer); }
+
+@protected void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_64(self, serializer); }
+
+@protected void sse_encode_box_autoadd_invite_attempt_kind(InviteAttemptKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_invite_attempt_kind(self, serializer); }
+
+@protected void sse_encode_box_autoadd_known_node_view(KnownNodeView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_known_node_view(self, serializer); }
+
+@protected void sse_encode_box_autoadd_node_address(NodeAddress self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_node_address(self, serializer); }
+
+@protected void sse_encode_box_autoadd_pending_link_view(PendingLinkView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_pending_link_view(self, serializer); }
+
+@protected void sse_encode_box_autoadd_protocol_view(ProtocolView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_protocol_view(self, serializer); }
+
+@protected void sse_encode_box_autoadd_resource_refusal_view(ResourceRefusalView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_resource_refusal_view(self, serializer); }
+
+@protected void sse_encode_box_autoadd_sysresources_view(SysresourcesView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_sysresources_view(self, serializer); }
+
+@protected void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_16(self, serializer); }
+
+@protected void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_32(self, serializer); }
+
+@protected void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_64(self, serializer); }
+
+@protected void sse_encode_btc_address_view(BtcAddressView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.address, serializer);
+sse_encode_u_32(self.index, serializer);
+sse_encode_bool(self.change, serializer);
+sse_encode_bool(self.used, serializer);
+sse_encode_u_64(self.sat, serializer);
+sse_encode_u_32(self.utxos, serializer);
+ }
+
+@protected void sse_encode_btc_deposit_done_view(BtcDepositDoneView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.depositId, serializer);
+sse_encode_String(self.txId, serializer);
+sse_encode_bool(self.accepted, serializer);
+sse_encode_opt_String(self.nodeMessage, serializer);
+sse_encode_String(self.clientBalanceMu, serializer);
+ }
+
+@protected void sse_encode_btc_deposit_node_view(BtcDepositNodeView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_list_String(self.networks, serializer);
+sse_encode_bool(self.accepts, serializer);
+sse_encode_String(self.reason, serializer);
+sse_encode_String(self.payToAddress, serializer);
+sse_encode_String(self.muPerSat, serializer);
+sse_encode_u_32(self.confirmations, serializer);
+sse_encode_bool(self.nodeSaysConfirmations, serializer);
+sse_encode_String(self.clientBalanceMu, serializer);
+ }
+
+@protected void sse_encode_btc_deposit_prepared_view(BtcDepositPreparedView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.depositId, serializer);
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.payToAddress, serializer);
+sse_encode_String(self.mu, serializer);
+sse_encode_u_32(self.confirmations, serializer);
+sse_encode_btc_prepared_view(self.transaction, serializer);
+ }
+
+@protected void sse_encode_btc_deposit_sent_view(BtcDepositSentView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.depositId, serializer);
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.address, serializer);
+sse_encode_String(self.network, serializer);
+sse_encode_u_64(self.sat, serializer);
+sse_encode_String(self.mu, serializer);
+sse_encode_String(self.txId, serializer);
+sse_encode_u_32(self.confirmations, serializer);
+sse_encode_i_64(self.madeAt, serializer);
+ }
+
+@protected void sse_encode_btc_deposit_status_view(BtcDepositStatusView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_32(self.confirmations, serializer);
+sse_encode_u_32(self.needed, serializer);
+sse_encode_bool(self.known, serializer);
+ }
+
+@protected void sse_encode_btc_descriptors(BtcDescriptors self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.network, serializer);
+sse_encode_String(self.receive, serializer);
+sse_encode_String(self.change, serializer);
+ }
+
+@protected void sse_encode_btc_error(BtcError self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_btc_error_kind(self.kind, serializer);
+sse_encode_String(self.message, serializer);
+ }
+
+@protected void sse_encode_btc_error_kind(BtcErrorKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_btc_fee_rates(BtcFeeRates self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_f_64(self.fast, serializer);
+sse_encode_f_64(self.normal, serializer);
+sse_encode_f_64(self.slow, serializer);
+sse_encode_bool(self.estimated, serializer);
+ }
+
+@protected void sse_encode_btc_payment_request(BtcPaymentRequest self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.address, serializer);
+sse_encode_u_64(self.amountSat, serializer);
+sse_encode_String(self.label, serializer);
+sse_encode_String(self.message, serializer);
+ }
+
+@protected void sse_encode_btc_prepared_view(BtcPreparedView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_64(self.id, serializer);
+sse_encode_String(self.to, serializer);
+sse_encode_u_64(self.amountSat, serializer);
+sse_encode_u_64(self.feeSat, serializer);
+sse_encode_f_64(self.feeRate, serializer);
+sse_encode_u_64(self.changeSat, serializer);
+sse_encode_String(self.txid, serializer);
+sse_encode_String(self.replaces, serializer);
+ }
+
+@protected void sse_encode_btc_tx_detail_view(BtcTxDetailView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_btc_tx_view(self.tx, serializer);
+sse_encode_list_btc_tx_part_view(self.inputs, serializer);
+sse_encode_list_btc_tx_part_view(self.outputs, serializer);
+sse_encode_u_64(self.vsize, serializer);
+sse_encode_f_64(self.feeRate, serializer);
+sse_encode_bool(self.canBump, serializer);
+ }
+
+@protected void sse_encode_btc_tx_part_view(BtcTxPartView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.address, serializer);
+sse_encode_u_64(self.sat, serializer);
+sse_encode_bool(self.satKnown, serializer);
+sse_encode_bool(self.mine, serializer);
+sse_encode_bool(self.data, serializer);
+ }
+
+@protected void sse_encode_btc_tx_view(BtcTxView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.txid, serializer);
+sse_encode_i_64(self.netSat, serializer);
+sse_encode_u_64(self.feeSat, serializer);
+sse_encode_bool(self.feeKnown, serializer);
+sse_encode_u_32(self.confirmations, serializer);
+sse_encode_u_64(self.time, serializer);
+ }
+
+@protected void sse_encode_btc_utxo_view(BtcUtxoView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.txid, serializer);
+sse_encode_u_32(self.vout, serializer);
+sse_encode_u_64(self.sat, serializer);
+sse_encode_String(self.address, serializer);
+sse_encode_bool(self.change, serializer);
+sse_encode_u_32(self.confirmations, serializer);
+ }
+
+@protected void sse_encode_btc_wallet_view(BtcWalletView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.network, serializer);
+sse_encode_String(self.server, serializer);
+sse_encode_String(self.receiveAddress, serializer);
+sse_encode_u_64(self.confirmedSat, serializer);
+sse_encode_u_64(self.pendingSat, serializer);
+sse_encode_u_64(self.immatureSat, serializer);
+sse_encode_u_32(self.tipHeight, serializer);
+ }
+
+@protected void sse_encode_btc_watch_view(BtcWatchView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_btc_wallet_view(self.wallet, serializer);
+sse_encode_list_btc_tx_view(self.transactions, serializer);
+ }
+
+@protected void sse_encode_bytes_total_view(BytesTotalView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_opt_box_autoadd_i_64(self.total, serializer);
+sse_encode_i_64(self.known, serializer);
+sse_encode_u_32(self.unknownNodes, serializer);
+sse_encode_bool(self.atLeast, serializer);
+ }
+
+@protected void sse_encode_catalog_type_ids(CatalogTypeIds self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.objective, serializer);
+sse_encode_String(self.coverage, serializer);
+sse_encode_String(self.benchmark, serializer);
+sse_encode_String(self.result, serializer);
+ }
+
+@protected void sse_encode_celaut_database_view(CelautDatabaseView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.path, serializer);
+sse_encode_u_32(self.nodes, serializer);
+sse_encode_u_32(self.instances, serializer);
+sse_encode_u_32(self.deposits, serializer);
+sse_encode_opt_String(self.setAsidePath, serializer);
+ }
+
+@protected void sse_encode_celaut_error(CelautError self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_celaut_error_kind(self.kind, serializer);
+sse_encode_String(self.message, serializer);
+ }
+
+@protected void sse_encode_celaut_error_kind(CelautErrorKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_chat_support_view(ChatSupportView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_check_report_view(CheckReportView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_descendant_view(self.descendant, serializer);
+sse_encode_list_String(self.newDescendants, serializer);
+sse_encode_u_32(self.tooDeep, serializer);
+sse_encode_u_32(self.tooMany, serializer);
+sse_encode_list_descendant_finding_view(self.findings, serializer);
+ }
+
+@protected void sse_encode_compute_overview_view(ComputeOverviewView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_32(self.nodesCounted, serializer);
+sse_encode_u_32(self.nodesUnreachable, serializer);
+sse_encode_cores_total_view(self.cpuCores, serializer);
+sse_encode_bytes_total_view(self.memBytes, serializer);
+sse_encode_bytes_total_view(self.diskBytes, serializer);
+sse_encode_nano_erg_total_view(self.creditNanoErg, serializer);
+sse_encode_nano_erg_total_view(self.paidNanoErg, serializer);
+sse_encode_nano_erg_total_view(self.freeNanoErg, serializer);
+sse_encode_list_node_compute_view(self.nodes, serializer);
+sse_encode_list_running_instance_view(self.instances, serializer);
+ }
+
+@protected void sse_encode_cores_total_view(CoresTotalView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_opt_box_autoadd_f_64(self.total, serializer);
+sse_encode_f_64(self.known, serializer);
+sse_encode_u_32(self.unknownNodes, serializer);
+sse_encode_bool(self.atLeast, serializer);
+ }
+
+@protected void sse_encode_declared_variable_view(DeclaredVariableView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.name, serializer);
+sse_encode_list_String(self.tags, serializer);
+sse_encode_String(self.prose, serializer);
+ }
+
+@protected void sse_encode_deposit_done_view(DepositDoneView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.depositId, serializer);
+sse_encode_String(self.txId, serializer);
+sse_encode_String(self.boxId, serializer);
+sse_encode_bool(self.accepted, serializer);
+sse_encode_opt_String(self.nodeMessage, serializer);
+sse_encode_String(self.clientBalanceMu, serializer);
+ }
+
+@protected void sse_encode_deposit_node_view(DepositNodeView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.payToAddress, serializer);
+sse_encode_String(self.muPerNanoErg, serializer);
+sse_encode_String(self.clientBalanceMu, serializer);
+sse_encode_u_64(self.limitNanoErg, serializer);
+sse_encode_u_64(self.depositedNanoErg, serializer);
+ }
+
+@protected void sse_encode_deposit_prepared_view(DepositPreparedView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.depositId, serializer);
+sse_encode_u_64(self.preparationId, serializer);
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.payToAddress, serializer);
+sse_encode_u_64(self.amountNanoErg, serializer);
+sse_encode_String(self.amountMu, serializer);
+sse_encode_String(self.muPerNanoErg, serializer);
+sse_encode_i_64(self.minerFeeNanoErg, serializer);
+sse_encode_i_64(self.changeNanoErg, serializer);
+sse_encode_u_32(self.inputCount, serializer);
+sse_encode_String(self.txId, serializer);
+sse_encode_String(self.boxId, serializer);
+sse_encode_u_64(self.limitNanoErg, serializer);
+sse_encode_u_64(self.depositedNanoErg, serializer);
+sse_encode_u_32(self.tokenSeconds, serializer);
+ }
+
+@protected void sse_encode_deposit_sent_view(DepositSentView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.depositId, serializer);
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.address, serializer);
+sse_encode_String(self.txId, serializer);
+sse_encode_u_64(self.amountNanoErg, serializer);
+sse_encode_String(self.amountMu, serializer);
+sse_encode_i_64(self.madeAt, serializer);
+sse_encode_bool(self.expired, serializer);
+ }
+
+@protected void sse_encode_descendant_finding_kind(DescendantFindingKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_descendant_finding_view(DescendantFindingView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_descendant_finding_kind(self.kind, serializer);
+sse_encode_String(self.instanceRef, serializer);
+sse_encode_String(self.reason, serializer);
+sse_encode_opt_String(self.leftoverMu, serializer);
+sse_encode_bool(self.fatherGone, serializer);
+sse_encode_opt_box_autoadd_descendant_refusal_kind(self.refusal, serializer);
+sse_encode_String(self.text, serializer);
+ }
+
+@protected void sse_encode_descendant_refusal_kind(DescendantRefusalKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_descendant_slots_view(DescendantSlotsView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_bool(self.known, serializer);
+sse_encode_list_prim_u_16_strict(self.chatSlots, serializer);
+sse_encode_list_prim_u_16_strict(self.webSlots, serializer);
+ }
+
+@protected void sse_encode_descendant_state_view(DescendantStateView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_descendant_view(DescendantView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceRef, serializer);
+sse_encode_opt_String(self.serviceId, serializer);
+sse_encode_u_32(self.depth, serializer);
+sse_encode_opt_String(self.parentRef, serializer);
+sse_encode_descendant_state_view(self.state, serializer);
+sse_encode_opt_box_autoadd_i_64(self.lastCheckedAt, serializer);
+sse_encode_opt_String(self.stopReason, serializer);
+sse_encode_opt_String(self.leftoverMu, serializer);
+sse_encode_bool(self.fatherGone, serializer);
+sse_encode_bool(self.relayed, serializer);
+sse_encode_opt_String(self.lastRefusal, serializer);
+sse_encode_bool(self.unreadRows, serializer);
+ }
+
+@protected void sse_encode_descendants_view(DescendantsView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_descendant_view(self.root, serializer);
+sse_encode_list_descendant_view(self.descendants, serializer);
+ }
+
+@protected void sse_encode_env_choice(EnvChoice self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.name, serializer);
+sse_encode_opt_String(self.container, serializer);
+sse_encode_opt_String(self.text, serializer);
+ }
+
+@protected void sse_encode_env_name_view(EnvNameView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.name, serializer);
+sse_encode_i_64(self.changedAt, serializer);
+sse_encode_bool(self.sensitive, serializer);
+ }
+
+@protected void sse_encode_f_32(double self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+serializer.buffer.putFloat32(self); }
+
+@protected void sse_encode_f_64(double self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+serializer.buffer.putFloat64(self); }
+
+@protected void sse_encode_hibernation_view(HibernationView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_instance_state_view(self.state, serializer);
+sse_encode_String(self.instanceBalanceMu, serializer);
+sse_encode_opt_box_autoadd_awake_resources_view(self.resources, serializer);
+sse_encode_opt_box_autoadd_resource_refusal_view(self.refusal, serializer);
+sse_encode_String(self.message, serializer);
+ }
+
+@protected void sse_encode_i_32(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+serializer.buffer.putInt32(self); }
+
+@protected void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+serializer.buffer.putPlatformInt64(self); }
+
+@protected void sse_encode_instance_list_view(InstanceListView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceId, serializer);
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.address, serializer);
+sse_encode_String(self.serviceId, serializer);
+sse_encode_list_prim_u_16_strict(self.slots, serializer);
+sse_encode_list_prim_u_16_strict(self.chatSlots, serializer);
+sse_encode_list_prim_u_16_strict(self.cardsSlots, serializer);
+sse_encode_list_prim_u_16_strict(self.webSlots, serializer);
+sse_encode_i_64(self.startedAt, serializer);
+sse_encode_String(self.startChargeMu, serializer);
+sse_encode_String(self.name, serializer);
+sse_encode_String(self.alias, serializer);
+sse_encode_String(self.title, serializer);
+sse_encode_opt_box_autoadd_i_64(self.stoppedAt, serializer);
+sse_encode_String(self.refundMu, serializer);
+sse_encode_opt_box_autoadd_i_64(self.hibernatedAt, serializer);
+sse_encode_opt_box_autoadd_awake_resources_view(self.awakeResources, serializer);
+ }
+
+@protected void sse_encode_instance_plan_view(InstancePlanView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_bool(self.keepAlive, serializer);
+sse_encode_String(self.budgetMu, serializer);
+sse_encode_String(self.spentMu, serializer);
+sse_encode_String(self.maintenanceMu, serializer);
+sse_encode_u_32(self.maintenanceSeconds, serializer);
+sse_encode_f_64(self.volatility, serializer);
+sse_encode_u_32(self.volatilityPeriodSeconds, serializer);
+sse_encode_i_64(self.startedAt, serializer);
+sse_encode_bool(self.hibernated, serializer);
+sse_encode_bool(self.diskOnly, serializer);
+sse_encode_String(self.wakeFeeMu, serializer);
+sse_encode_i_64(self.closesAt, serializer);
+sse_encode_on_close_view(self.onClose, serializer);
+ }
+
+@protected void sse_encode_instance_spending_view(InstanceSpendingView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceRef, serializer);
+sse_encode_String(self.instanceId, serializer);
+sse_encode_bool(self.running, serializer);
+sse_encode_String(self.movedMu, serializer);
+sse_encode_String(self.liveMu, serializer);
+sse_encode_String(self.spentMu, serializer);
+sse_encode_opt_box_autoadd_account_spending_view(self.costs, serializer);
+ }
+
+@protected void sse_encode_instance_state_view(InstanceStateView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_instance_status_view(InstanceStatusView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceBalanceMu, serializer);
+sse_encode_String(self.costSoFarMu, serializer);
+sse_encode_u_64(self.streamsOpened, serializer);
+sse_encode_opt_String(self.lastTunnelError, serializer);
+ }
+
+@protected void sse_encode_instance_view(InstanceView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceId, serializer);
+sse_encode_String(self.peerId, serializer);
+sse_encode_list_prim_u_16_strict(self.slots, serializer);
+sse_encode_list_prim_u_16_strict(self.chatSlots, serializer);
+sse_encode_list_prim_u_16_strict(self.cardsSlots, serializer);
+sse_encode_list_prim_u_16_strict(self.webSlots, serializer);
+sse_encode_String(self.clientBalanceMu, serializer);
+ }
+
+@protected void sse_encode_invite_addr_view(InviteAddrView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.address, serializer);
+sse_encode_opt_box_autoadd_invite_attempt_kind(self.skipped, serializer);
+ }
+
+@protected void sse_encode_invite_attempt_kind(InviteAttemptKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_invite_attempt_view(InviteAttemptView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.address, serializer);
+sse_encode_invite_attempt_kind(self.kind, serializer);
+sse_encode_opt_box_autoadd_celaut_error_kind(self.error, serializer);
+sse_encode_String(self.message, serializer);
+ }
+
+@protected void sse_encode_invite_connect_view(InviteConnectView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_opt_box_autoadd_known_node_view(self.node, serializer);
+sse_encode_list_invite_attempt_view(self.attempts, serializer);
+ }
+
+@protected void sse_encode_invite_read_view(InviteReadView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_list_invite_addr_view(self.addresses, serializer);
+sse_encode_bool(self.listed, serializer);
+ }
+
+@protected void sse_encode_key_value_view(KeyValueView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.key, serializer);
+sse_encode_String(self.value, serializer);
+ }
+
+@protected void sse_encode_kind_flow_view(KindFlowView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.kind, serializer);
+sse_encode_String(self.outMu, serializer);
+sse_encode_String(self.inMu, serializer);
+ }
+
+@protected void sse_encode_known_node_view(KnownNodeView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_list_String(self.addresses, serializer);
+sse_encode_u_64(self.depositedNanoErg, serializer);
+sse_encode_bool(self.trusted, serializer);
+sse_encode_u_8(self.priority, serializer);
+sse_encode_u_8(self.setPriority, serializer);
+ }
+
+@protected void sse_encode_layer_view(LayerView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_opt_box_autoadd_protocol_view(self.protocol, serializer);
+sse_encode_list_layer_view(self.above, serializer);
+ }
+
+@protected void sse_encode_library_package_view(LibraryPackageView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.serviceId, serializer);
+sse_encode_String(self.name, serializer);
+sse_encode_String(self.path, serializer);
+sse_encode_u_64(self.bytes, serializer);
+sse_encode_i_64(self.importedAt, serializer);
+sse_encode_bool(self.nodoExport, serializer);
+sse_encode_bool(self.present, serializer);
+sse_encode_bool(self.filesystemKept, serializer);
+ }
+
+@protected void sse_encode_link_view(LinkView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.url, serializer);
+sse_encode_bool(self.insecure, serializer);
+sse_encode_String(self.name, serializer);
+sse_encode_opt_String(self.serviceId, serializer);
+ }
+
+@protected void sse_encode_list_String(List<String> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_String(item, serializer); } }
+
+@protected void sse_encode_list_api_slot_view(List<ApiSlotView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_api_slot_view(item, serializer); } }
+
+@protected void sse_encode_list_btc_address_view(List<BtcAddressView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_btc_address_view(item, serializer); } }
+
+@protected void sse_encode_list_btc_deposit_sent_view(List<BtcDepositSentView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_btc_deposit_sent_view(item, serializer); } }
+
+@protected void sse_encode_list_btc_tx_part_view(List<BtcTxPartView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_btc_tx_part_view(item, serializer); } }
+
+@protected void sse_encode_list_btc_tx_view(List<BtcTxView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_btc_tx_view(item, serializer); } }
+
+@protected void sse_encode_list_btc_utxo_view(List<BtcUtxoView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_btc_utxo_view(item, serializer); } }
+
+@protected void sse_encode_list_declared_variable_view(List<DeclaredVariableView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_declared_variable_view(item, serializer); } }
+
+@protected void sse_encode_list_deposit_sent_view(List<DepositSentView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_deposit_sent_view(item, serializer); } }
+
+@protected void sse_encode_list_descendant_finding_view(List<DescendantFindingView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_descendant_finding_view(item, serializer); } }
+
+@protected void sse_encode_list_descendant_view(List<DescendantView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_descendant_view(item, serializer); } }
+
+@protected void sse_encode_list_env_choice(List<EnvChoice> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_env_choice(item, serializer); } }
+
+@protected void sse_encode_list_env_name_view(List<EnvNameView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_env_name_view(item, serializer); } }
+
+@protected void sse_encode_list_instance_list_view(List<InstanceListView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_instance_list_view(item, serializer); } }
+
+@protected void sse_encode_list_instance_spending_view(List<InstanceSpendingView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_instance_spending_view(item, serializer); } }
+
+@protected void sse_encode_list_invite_addr_view(List<InviteAddrView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_invite_addr_view(item, serializer); } }
+
+@protected void sse_encode_list_invite_attempt_view(List<InviteAttemptView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_invite_attempt_view(item, serializer); } }
+
+@protected void sse_encode_list_key_value_view(List<KeyValueView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_key_value_view(item, serializer); } }
+
+@protected void sse_encode_list_kind_flow_view(List<KindFlowView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_kind_flow_view(item, serializer); } }
+
+@protected void sse_encode_list_known_node_view(List<KnownNodeView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_known_node_view(item, serializer); } }
+
+@protected void sse_encode_list_layer_view(List<LayerView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_layer_view(item, serializer); } }
+
+@protected void sse_encode_list_library_package_view(List<LibraryPackageView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_library_package_view(item, serializer); } }
+
+@protected void sse_encode_list_live_balance_view(List<LiveBalanceView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_live_balance_view(item, serializer); } }
+
+@protected void sse_encode_list_named_value_view(List<NamedValueView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_named_value_view(item, serializer); } }
+
+@protected void sse_encode_list_network_view(List<NetworkView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_network_view(item, serializer); } }
+
+@protected void sse_encode_list_node_address(List<NodeAddress> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_node_address(item, serializer); } }
+
+@protected void sse_encode_list_node_compute_view(List<NodeComputeView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_node_compute_view(item, serializer); } }
+
+@protected void sse_encode_list_node_health_view(List<NodeHealthView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_node_health_view(item, serializer); } }
+
+@protected void sse_encode_list_node_resources_view(List<NodeResourcesView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_node_resources_view(item, serializer); } }
+
+@protected void sse_encode_list_node_spending_view(List<NodeSpendingView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_node_spending_view(item, serializer); } }
+
+@protected void sse_encode_list_node_uri_view(List<NodeUriView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_node_uri_view(item, serializer); } }
+
+@protected void sse_encode_list_objective_service_view(List<ObjectiveServiceView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_objective_service_view(item, serializer); } }
+
+@protected void sse_encode_list_objective_view(List<ObjectiveView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_objective_view(item, serializer); } }
+
+@protected void sse_encode_list_payment_contract_view(List<PaymentContractView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_payment_contract_view(item, serializer); } }
+
+@protected void sse_encode_list_prim_u_16_strict(Uint16List self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+                    serializer.buffer.putUint16List(self); }
+
+@protected void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+                    serializer.buffer.putUint8List(self is Uint8List ? self : Uint8List.fromList(self)); }
+
+@protected void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+                    serializer.buffer.putUint8List(self); }
+
+@protected void sse_encode_list_protocol_view(List<ProtocolView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_protocol_view(item, serializer); } }
+
+@protected void sse_encode_list_quote_failure_view(List<QuoteFailureView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_quote_failure_view(item, serializer); } }
+
+@protected void sse_encode_list_quote_view(List<QuoteView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_quote_view(item, serializer); } }
+
+@protected void sse_encode_list_rate_view(List<RateView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_rate_view(item, serializer); } }
+
+@protected void sse_encode_list_receipt_fault_view(List<ReceiptFaultView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_receipt_fault_view(item, serializer); } }
+
+@protected void sse_encode_list_running_instance_view(List<RunningInstanceView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_running_instance_view(item, serializer); } }
+
+@protected void sse_encode_list_support_message_view(List<SupportMessageView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_support_message_view(item, serializer); } }
+
+@protected void sse_encode_list_workload_view(List<WorkloadView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.length, serializer);
+        for (final item in self) { sse_encode_workload_view(item, serializer); } }
+
+@protected void sse_encode_live_balance_view(LiveBalanceView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceRef, serializer);
+sse_encode_String(self.balanceMu, serializer);
+ }
+
+@protected void sse_encode_named_value_view(NamedValueView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.key, serializer);
+sse_encode_String(self.value, serializer);
+ }
+
+@protected void sse_encode_nano_erg_total_view(NanoErgTotalView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_opt_String(self.total, serializer);
+sse_encode_String(self.known, serializer);
+sse_encode_u_32(self.unknownNodes, serializer);
+sse_encode_bool(self.atLeast, serializer);
+ }
+
+@protected void sse_encode_network_choice(NetworkChoice self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_network_proxy_kind(NetworkProxyKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_network_proxy_view(NetworkProxyView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_network_proxy_kind(self.kind, serializer);
+sse_encode_String(self.host, serializer);
+sse_encode_u_16(self.port, serializer);
+sse_encode_String(self.user, serializer);
+sse_encode_String(self.password, serializer);
+sse_encode_String(self.reason, serializer);
+ }
+
+@protected void sse_encode_network_state(NetworkState self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_network_status_view(NetworkStatusView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_network_choice(self.choice, serializer);
+sse_encode_network_state(self.state, serializer);
+sse_encode_u_8(self.percent, serializer);
+sse_encode_String(self.error, serializer);
+ }
+
+@protected void sse_encode_network_view(NetworkView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_list_String(self.tags, serializer);
+sse_encode_String(self.prose, serializer);
+sse_encode_String(self.formal, serializer);
+sse_encode_list_layer_view(self.protocol, serializer);
+ }
+
+@protected void sse_encode_new_client_view(NewClientView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_opt_String(self.freeCreditMu, serializer);
+sse_encode_u_32(self.earlierClients, serializer);
+ }
+
+@protected void sse_encode_node_address(NodeAddress self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.host, serializer);
+sse_encode_u_16(self.port, serializer);
+ }
+
+@protected void sse_encode_node_availability(NodeAvailability self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_node_compute_view(NodeComputeView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.address, serializer);
+sse_encode_bool(self.reachable, serializer);
+sse_encode_opt_String(self.error, serializer);
+sse_encode_opt_box_autoadd_f_64(self.cpuCores, serializer);
+sse_encode_opt_box_autoadd_i_64(self.memBytes, serializer);
+sse_encode_opt_box_autoadd_i_64(self.diskBytes, serializer);
+sse_encode_opt_String(self.creditMu, serializer);
+sse_encode_opt_String(self.muPerNanoErg, serializer);
+sse_encode_opt_String(self.creditNanoErg, serializer);
+sse_encode_opt_String(self.paidMu, serializer);
+sse_encode_opt_String(self.paidNanoErg, serializer);
+sse_encode_opt_String(self.freeMu, serializer);
+sse_encode_opt_String(self.freeNanoErg, serializer);
+sse_encode_bool(self.clientUnknown, serializer);
+ }
+
+@protected void sse_encode_node_health_view(NodeHealthView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.address, serializer);
+sse_encode_node_availability(self.availability, serializer);
+sse_encode_opt_box_autoadd_u_32(self.latencyMs, serializer);
+sse_encode_i_64(self.checkedAt, serializer);
+sse_encode_i_64(self.lastOkAt, serializer);
+sse_encode_u_32(self.failures, serializer);
+sse_encode_opt_box_autoadd_celaut_error_kind(self.errorKind, serializer);
+sse_encode_opt_String(self.error, serializer);
+sse_encode_i_64(self.nextCheckAt, serializer);
+ }
+
+@protected void sse_encode_node_resources_view(NodeResourcesView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.architecture, serializer);
+sse_encode_opt_box_autoadd_f_64(self.cpuCores, serializer);
+sse_encode_opt_box_autoadd_i_64(self.memLimitBytes, serializer);
+sse_encode_opt_box_autoadd_i_64(self.diskSpaceBytes, serializer);
+sse_encode_list_key_value_view(self.benchmark, serializer);
+ }
+
+@protected void sse_encode_node_spending_view(NodeSpendingView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.address, serializer);
+sse_encode_account_spending_view(self.account, serializer);
+sse_encode_String(self.statementsMu, serializer);
+sse_encode_String(self.startingMu, serializer);
+sse_encode_list_instance_spending_view(self.instances, serializer);
+sse_encode_String(self.inInstancesMu, serializer);
+sse_encode_u_32(self.liveUnknown, serializer);
+ }
+
+@protected void sse_encode_node_uri_view(NodeUriView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.ip, serializer);
+sse_encode_u_32(self.port, serializer);
+sse_encode_i_64(self.expiryUnixTimestamp, serializer);
+sse_encode_String(self.transport, serializer);
+sse_encode_list_String(self.protocols, serializer);
+ }
+
+@protected void sse_encode_objective_service_view(ObjectiveServiceView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.serviceId, serializer);
+sse_encode_f_64(self.score, serializer);
+sse_encode_bool(self.direct, serializer);
+ }
+
+@protected void sse_encode_objective_view(ObjectiveView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.boxId, serializer);
+sse_encode_String(self.name, serializer);
+sse_encode_String(self.prose, serializer);
+sse_encode_list_String(self.tags, serializer);
+sse_encode_String(self.domain, serializer);
+sse_encode_u_32(self.height, serializer);
+sse_encode_list_String(self.serviceIds, serializer);
+sse_encode_f_64(self.publisherReputation, serializer);
+ }
+
+@protected void sse_encode_on_close_view(OnCloseView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_opt_String(String? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_String(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_account_spending_view(AccountSpendingView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_account_spending_view(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_awake_resources_view(AwakeResourcesView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_awake_resources_view(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_btc_payment_request(BtcPaymentRequest? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_btc_payment_request(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_celaut_error_kind(CelautErrorKind? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_celaut_error_kind(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_descendant_refusal_kind(DescendantRefusalKind? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_descendant_refusal_kind(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_f_64(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_i_64(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_invite_attempt_kind(InviteAttemptKind? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_invite_attempt_kind(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_known_node_view(KnownNodeView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_known_node_view(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_node_address(NodeAddress? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_node_address(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_pending_link_view(PendingLinkView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_pending_link_view(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_protocol_view(ProtocolView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_protocol_view(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_resource_refusal_view(ResourceRefusalView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_resource_refusal_view(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_sysresources_view(SysresourcesView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_sysresources_view(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_u_16(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_u_32(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_box_autoadd_u_64(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_list_String(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_opt_list_live_balance_view(List<LiveBalanceView>? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+
+                sse_encode_bool(self != null, serializer);
+                if (self != null) {
+                    sse_encode_list_live_balance_view(self, serializer);
+                }
+                 }
+
+@protected void sse_encode_package_view(PackageView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.path, serializer);
+sse_encode_u_64(self.bytes, serializer);
+sse_encode_opt_String(self.serviceId, serializer);
+sse_encode_bool(self.hasService, serializer);
+sse_encode_bool(self.nodoExport, serializer);
+ }
+
+@protected void sse_encode_packages_storage_view(PackagesStorageView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_32(self.services, serializer);
+sse_encode_u_32(self.withoutFilesystem, serializer);
+sse_encode_u_64(self.libraryBytes, serializer);
+sse_encode_u_64(self.downloadsBytes, serializer);
+sse_encode_u_64(self.incomingBytes, serializer);
+ }
+
+@protected void sse_encode_payment_contract_view(PaymentContractView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.ledger, serializer);
+sse_encode_String(self.muPerUnit, serializer);
+sse_encode_list_key_value_view(self.details, serializer);
+ }
+
+@protected void sse_encode_peer_info_view(PeerInfoView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.peerId, serializer);
+sse_encode_i_64(self.ts, serializer);
+sse_encode_list_node_uri_view(self.uris, serializer);
+sse_encode_list_key_value_view(self.rates, serializer);
+sse_encode_list_payment_contract_view(self.paymentContracts, serializer);
+sse_encode_list_node_resources_view(self.resources, serializer);
+ }
+
+@protected void sse_encode_pending_link_view(PendingLinkView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.url, serializer);
+sse_encode_u_64(self.bytes, serializer);
+ }
+
+@protected void sse_encode_protocol_view(ProtocolView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_list_String(self.tags, serializer);
+sse_encode_String(self.prose, serializer);
+ }
+
+@protected void sse_encode_quote_failure_view(QuoteFailureView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_node_address(self.address, serializer);
+sse_encode_celaut_error_kind(self.kind, serializer);
+sse_encode_String(self.message, serializer);
+sse_encode_i_64(self.opensAt, serializer);
+ }
+
+@protected void sse_encode_quote_view(QuoteView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_node_address(self.address, serializer);
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.costMu, serializer);
+sse_encode_String(self.initMaintenanceMu, serializer);
+sse_encode_String(self.maxMaintenanceMu, serializer);
+sse_encode_i_32(self.maintenanceSecondsLoop, serializer);
+sse_encode_bool(self.priceBounded, serializer);
+sse_encode_f_32(self.priceVolatility, serializer);
+sse_encode_i_32(self.volatilityPeriodSeconds, serializer);
+sse_encode_i_64(self.closesAt, serializer);
+sse_encode_on_close_view(self.onClose, serializer);
+sse_encode_opt_String(self.comparedNanoErg, serializer);
+sse_encode_String(self.clientBalanceMu, serializer);
+ }
+
+@protected void sse_encode_quotes_view(QuotesView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_list_quote_view(self.quotes, serializer);
+sse_encode_list_quote_failure_view(self.failures, serializer);
+ }
+
+@protected void sse_encode_rate_view(RateView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_opt_box_autoadd_protocol_view(self.descriptor, serializer);
+sse_encode_list_protocol_view(self.target, serializer);
+sse_encode_String(self.scope, serializer);
+sse_encode_String(self.value, serializer);
+ }
+
+@protected void sse_encode_read_quote_view(ReadQuoteView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceRef, serializer);
+sse_encode_String(self.node, serializer);
+sse_encode_u_32(self.remainingHops, serializer);
+sse_encode_String(self.maxMu, serializer);
+ }
+
+@protected void sse_encode_receipt_fault_kind(ReceiptFaultKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_receipt_fault_view(ReceiptFaultView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_receipt_fault_kind(self.kind, serializer);
+sse_encode_String(self.detail, serializer);
+ }
+
+@protected void sse_encode_receipts_view(ReceiptsView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_start_receipt_state(self.start, serializer);
+sse_encode_u_64(self.checkpoints, serializer);
+sse_encode_u_64(self.streams, serializer);
+sse_encode_u_64(self.droppedStreams, serializer);
+sse_encode_u_64(self.closed, serializer);
+sse_encode_u_64(self.cancelled, serializer);
+sse_encode_u_64(self.noClose, serializer);
+sse_encode_list_receipt_fault_view(self.faults, serializer);
+ }
+
+@protected void sse_encode_resource_refusal_view(ResourceRefusalView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_resources_source_view(ResourcesSourceView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_running_instance_view(RunningInstanceView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceId, serializer);
+sse_encode_String(self.peerId, serializer);
+sse_encode_String(self.serviceId, serializer);
+sse_encode_i_64(self.startedAt, serializer);
+sse_encode_opt_String(self.balanceMu, serializer);
+sse_encode_opt_String(self.costSoFarMu, serializer);
+sse_encode_opt_String(self.costSoFarNanoErg, serializer);
+sse_encode_opt_box_autoadd_i_64(self.hibernatedAt, serializer);
+ }
+
+@protected void sse_encode_service_info_view(ServiceInfoView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.prose, serializer);
+sse_encode_list_String(self.architecture, serializer);
+sse_encode_u_64(self.filesystemBytes, serializer);
+sse_encode_list_String(self.entryPath, serializer);
+sse_encode_opt_box_autoadd_sysresources_view(self.resourcesAtInit, serializer);
+sse_encode_opt_box_autoadd_sysresources_view(self.resourcesAtMost, serializer);
+sse_encode_list_layer_view(self.nodeProtocols, serializer);
+sse_encode_list_declared_variable_view(self.environment, serializer);
+sse_encode_list_api_slot_view(self.slots, serializer);
+sse_encode_list_network_view(self.networks, serializer);
+sse_encode_list_workload_view(self.workloads, serializer);
+sse_encode_u_32(self.workloadsSkipped, serializer);
+sse_encode_u_32(self.partsSkipped, serializer);
+sse_encode_bool(self.apiSkipped, serializer);
+sse_encode_chat_support_view(self.chat, serializer);
+sse_encode_opt_box_autoadd_u_16(self.chatPort, serializer);
+sse_encode_bool(self.truncated, serializer);
+ }
+
+@protected void sse_encode_spending_period(SpendingPeriod self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_spending_quote_view(SpendingQuoteView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_opt_String(self.maxMu, serializer);
+sse_encode_u_64(self.fromSeq, serializer);
+ }
+
+@protected void sse_encode_start_receipt_state(StartReceiptState self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_stop_view(StopView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.refundMu, serializer);
+sse_encode_String(self.clientBalanceMu, serializer);
+ }
+
+@protected void sse_encode_support_message_view(SupportMessageView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_u_64(self.sequence, serializer);
+sse_encode_i_64(self.ts, serializer);
+sse_encode_bool(self.fromOperator, serializer);
+sse_encode_String(self.body, serializer);
+ }
+
+@protected void sse_encode_support_send_view(SupportSendView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_bool(self.supported, serializer);
+sse_encode_bool(self.stored, serializer);
+sse_encode_String(self.reason, serializer);
+ }
+
+@protected void sse_encode_support_thread_view(SupportThreadView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_bool(self.supported, serializer);
+sse_encode_list_support_message_view(self.messages, serializer);
+sse_encode_u_64(self.latest, serializer);
+ }
+
+@protected void sse_encode_sysresources_view(SysresourcesView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_opt_box_autoadd_f_64(self.cpuCores, serializer);
+sse_encode_opt_box_autoadd_u_64(self.memBytes, serializer);
+sse_encode_opt_box_autoadd_u_64(self.diskBytes, serializer);
+sse_encode_opt_box_autoadd_u_64(self.blkioWeight, serializer);
+sse_encode_list_named_value_view(self.benchmark, serializer);
+ }
+
+@protected void sse_encode_top_up_view(TopUpView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceBalanceMu, serializer);
+sse_encode_String(self.clientBalanceMu, serializer);
+ }
+
+@protected void sse_encode_transfer_stage(TransferStage self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_i_32(self.index, serializer); }
+
+@protected void sse_encode_transfer_view(TransferView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_transfer_stage(self.stage, serializer);
+sse_encode_u_64(self.bytes, serializer);
+sse_encode_opt_box_autoadd_u_64(self.total, serializer);
+sse_encode_u_32(self.chunk, serializer);
+sse_encode_u_32(self.chunks, serializer);
+sse_encode_u_32(self.retries, serializer);
+ }
+
+@protected void sse_encode_tunnel_quote_view(TunnelQuoteView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_String(self.instanceRef, serializer);
+sse_encode_String(self.node, serializer);
+sse_encode_u_32(self.remainingHops, serializer);
+sse_encode_String(self.openMu, serializer);
+sse_encode_String(self.maxMuPerStream, serializer);
+ }
+
+@protected void sse_encode_u_16(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+serializer.buffer.putUint16(self); }
+
+@protected void sse_encode_u_32(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+serializer.buffer.putUint32(self); }
+
+@protected void sse_encode_u_64(BigInt self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+serializer.buffer.putBigUint64(self); }
+
+@protected void sse_encode_u_8(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+serializer.buffer.putUint8(self); }
+
+@protected void sse_encode_unit(void self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+ }
+
+@protected void sse_encode_workload_view(WorkloadView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+sse_encode_bool(self.initial, serializer);
+sse_encode_u_32(self.clause, serializer);
+sse_encode_u_32(self.group, serializer);
+sse_encode_u_32(self.groups, serializer);
+sse_encode_u_32(self.count, serializer);
+sse_encode_opt_box_autoadd_sysresources_view(self.resources, serializer);
+sse_encode_bool(self.hasDependency, serializer);
+ }
+                }
+                

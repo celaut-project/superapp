@@ -11,6 +11,7 @@
 
 use std::collections::BTreeMap;
 
+use celaut_balancer::Sysresources;
 use celaut_proto::celaut::{ArchitectureResources, Peer};
 
 /// The resources that one node advertises. `None` is a value that the node does not
@@ -22,16 +23,23 @@ pub struct Offer {
     pub disk_bytes: Option<u64>,
 }
 
+/// The resources that one entry announces (nodo `quantities.announcement_of`). An entry
+/// that nodo refuses gives no value (unknown). TODO(phase3): questions_phase2.md item 5.
+fn announced(entry: &ArchitectureResources) -> Option<Sysresources> {
+    celaut_balancer::quantities::announcement_of(entry).ok()
+}
+
 /// The cores of one entry: `cpu_quota / cpu_period` (the period is 100000 when absent).
 fn cores(entry: &ArchitectureResources) -> Option<f64> {
-    let r = entry.resources.as_ref()?;
+    let r = announced(entry)?;
     let period = r.cpu_period.filter(|p| *p > 0).unwrap_or(100_000);
     r.cpu_quota.map(|q| q as f64 / period as f64)
 }
 
 /// The offer of one architecture entry.
 fn entry_offer(entry: &ArchitectureResources) -> Offer {
-    let r = entry.resources.as_ref();
+    let r = announced(entry);
+    let r = r.as_ref();
     Offer {
         cpu_cores: cores(entry),
         mem_bytes: r.and_then(|r| r.mem_limit),
@@ -195,11 +203,12 @@ pub fn credit_nano_erg<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use celaut_proto::celaut::Sysresources;
+    use celaut_balancer::quantities::resource_quantities;
 
+    /// An entry with these resources, as nodo `quantities.set_announcement` writes them.
     fn entry(quota: Option<u64>, mem: Option<u64>, disk: Option<u64>) -> ArchitectureResources {
         ArchitectureResources {
-            resources: Some(Sysresources {
+            resources: resource_quantities(&Sysresources {
                 cpu_quota: quota,
                 mem_limit: mem,
                 disk_space: disk,

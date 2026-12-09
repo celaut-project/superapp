@@ -173,9 +173,10 @@ async fn quote_start_call_stop_and_refund() {
             &started.token,
             &service_id,
             &configuration.environment_variables,
+            &started.envs_salt,
             configuration.initial_mu.as_ref().map(|a| a.n.as_str()),
         );
-        println!("start receipt: initial_mu {:?}, faults {faults:?}", start.initial_mu);
+        println!("start receipt: faults {faults:?}");
         assert!(faults.is_empty(), "{faults:?}");
     }
     let kept = Arc::new(Mutex::new(InstanceReceipts {

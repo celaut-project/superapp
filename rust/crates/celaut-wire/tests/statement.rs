@@ -1,8 +1,7 @@
 //! Balance statements with `instance_ref`, as a `Signed` `BalanceStatement`.
 //!
-//! Every fixture is made here: there is no node that signs the new contract yet (nodo has not
-//! moved its code to the new `celaut.proto`), so there are no vectors from nodo. The hash rules
-//! (`genesis_hash`, `movement_hash`, the refs) follow the comments of `celaut.proto` literally.
+//! Golden values come from service-library/tests/data/gen_node_vectors.py running
+//! nodo c2a61f6f ledger.message_hash and statement_signature (node_vectors.json).
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -10,8 +9,9 @@ use std::sync::Mutex;
 use bee_rpc::frame::Part;
 use celaut_proto::celaut::{
     Amount, BalanceMovement, BalanceStatement, BalanceStatementRequest, Descriptor, Hash, Peer,
-    Rate, Signed,
+    Policy, Rate, Signed,
 };
+use celaut_wire::descriptors;
 use celaut_wire::gateway::get_balance_statement;
 use celaut_wire::hash::{self, id as hash_id, Algorithm};
 use celaut_wire::statement::{
@@ -72,11 +72,41 @@ fn movement(
         ts,
         amount: amount(amt),
         balance_after: amount(bal),
-        kind: kind.into(),
+        kind: kind_policy(kind, detail),
         instance_ref: iref,
-        detail: detail.into(),
         prev_hash: None,
     }
+}
+
+/// The kind of a movement: the formal of `balance_movements/<stem>` (with `_` for `-`), or
+/// `kind` itself as a formal that nodo does not know, and the value of `detail` (a JSON
+/// object) as nodo writes it: lines `key=value` sorted by key (`ledger.kind_value`).
+fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
+    let stem = kind.replace('_', "-");
+    let formal = descriptors::MOVEMENT_KINDS
+        .iter()
+        .find(|(s, _)| *s == stem)
+        .map_or(kind, |(_, f)| f);
+    let value = match serde_json::from_str::<serde_json::Value>(detail) {
+        Ok(serde_json::Value::Object(object)) => {
+            let mut keys: Vec<_> = object.iter().collect();
+            keys.sort_by(|a, b| a.0.cmp(b.0));
+            keys.iter()
+                .map(|(k, v)| match v {
+                    serde_json::Value::String(t) => format!("{k}={t}\n"),
+                    other => format!("{k}={other}\n"),
+                })
+                .collect::<String>()
+        }
+        _ => detail.to_string(),
+    };
+    Some(Policy {
+        descriptor: Some(Descriptor {
+            formal: formal.as_bytes().to_vec(),
+            ..Default::default()
+        }),
+        value: value.into_bytes(),
+    })
 }
 
 /// Chain `list` from `genesis`, and give the hash of the last one.
@@ -100,9 +130,8 @@ fn base_movements() -> Vec<BalanceMovement> {
             "child_bound",
             Some(child()),
             &format!(
-                r#"{{"service_id":"{}","service_id_type":"{}","starts_seq":"1"}}"#,
-                hash::value_hex(&service()),
-                hex::encode(&service().r#type)
+                r#"{{"service_id":"{}","starts_seq":"1"}}"#,
+                hash::value_hex(&service())
             ),
         ),
         movement(
@@ -217,24 +246,23 @@ fn a_ref_has_the_algorithm_that_its_type_names() {
     assert_eq!(a.value, Algorithm::Sha3_256.digest(b"celaut-ledger-account:t"));
     assert_eq!(account_ref_with("t", &[1, 2, 3]), None);
     // The genesis hash of an account has the type of the account.
-    assert_eq!(genesis_hash(&a).unwrap().r#type, sha3);
+    assert_eq!(genesis_hash(&a).unwrap().r#type, b2());
 }
 
 #[test]
 fn the_hash_of_a_movement_follows_the_text_of_the_contract() {
-    let m = &base_movements()[1];
-    let text = format!(
-        "celaut-balance-movement:{}|2~1700000001~{}~{}~{}~{}~{}",
-        hex::encode(&m.prev_hash.as_ref().unwrap().value),
-        hex::encode("0"),
-        hex::encode("995000"),
-        hex::encode("child_bound"),
-        hex::encode(&child().value),
-        hex::encode(&m.detail),
-    );
-    assert_eq!(movement_hash(m).unwrap(), hash::blake2b_256(text.as_bytes()));
-    // A movement with no prev_hash has no hash.
-    let mut bare = m.clone();
+    // nodo src/database/ledger.py:message_hash, via gen_node_vectors.py:statements.
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("data/node_vectors.json")).unwrap();
+    for vector in vectors["statements"].as_array().unwrap() {
+        let signed = Signed::decode(hex::decode(vector["bytes"].as_str().unwrap()).unwrap().as_slice()).unwrap();
+        let statement = statement::read_signed(&signed, vector["peer_id"].as_str().unwrap()).unwrap();
+        for (movement, expected) in statement.movements.iter().zip(vector["movement_hashes"].as_array().unwrap()) {
+            assert_eq!(hex::encode(movement_hash(movement).unwrap().value), expected.as_str().unwrap());
+        }
+        assert_eq!(hex::encode(genesis_hash(statement.account_ref.as_ref().unwrap()).unwrap().value),
+                   vector["genesis_hash"].as_str().unwrap());
+    }
+    let mut bare = base_movements()[1].clone();
     bare.prev_hash = None;
     assert_eq!(movement_hash(&bare), None);
 }
@@ -269,10 +297,6 @@ fn a_good_statement_is_verified_and_typed() {
         children[0].1.service_id.as_deref(),
         Some(hash::value_hex(&service()).as_str())
     );
-    assert_eq!(
-        children[0].1.service_id_type.as_deref(),
-        Some(hex::encode(service().r#type).as_str())
-    );
     let stop = v.stop().unwrap();
     assert_eq!(
         (stop.reason.as_str(), stop.leftover, stop.tick.as_deref()),
@@ -290,8 +314,8 @@ fn a_relayed_statement_shows_relayed() {
 }
 
 #[test]
-fn a_statement_in_sha3_is_calculated_with_sha3() {
-    // The node picks the hash type of the account: here SHA3-256, for all its hashes.
+fn a_statement_with_sha3_account_still_hashes_movements_with_blake2b() {
+    // Nodo ledger.message_hash and genesis_hash_of_ref are always Blake2b-256.
     let sha3 = Algorithm::Sha3_256.type_bytes();
     let account = account_ref_with("parent-token-1", &sha3).unwrap();
     let genesis = genesis_hash(&account).unwrap();
@@ -302,13 +326,16 @@ fn a_statement_in_sha3_is_calculated_with_sha3() {
     s.head_hash = Some(head);
     let v = verify(s).unwrap();
     assert_eq!(v.movements.len(), 4);
-    assert!(v.head.hash.starts_with(&hex::encode(&sha3)));
+    assert!(v.head.hash.starts_with(&hex::encode(b2())));
 }
 
 #[test]
 fn a_stop_with_a_tick_and_a_leftover_is_parsed() {
     let mut s = unsigned();
-    s.movements[3].detail = r#"{"leftover":"12","reason":"out_of_balance","tick":"3"}"#.into();
+    s.movements[3].kind = kind_policy(
+        "stop",
+        r#"{"leftover":"12","reason":"out_of_balance","tick":"3"}"#,
+    );
     let v = verify(rechain(s)).unwrap();
     let stop = v.stop().unwrap();
     assert_eq!(stop.reason, "out_of_balance");
@@ -319,9 +346,9 @@ fn a_stop_with_a_tick_and_a_leftover_is_parsed() {
 #[test]
 fn a_kind_that_is_not_known_is_kept() {
     let mut s = unsigned();
-    s.movements[2].kind = "something_new".into();
+    s.movements[2].kind = kind_policy("something_new", "");
     let v = verify(rechain(s)).unwrap();
-    assert_eq!(v.movements[2].kind, Kind::Unknown("something_new".into()));
+    assert_eq!(v.movements[2].kind, Kind::Unknown(String::new()));
 }
 
 // ─── The Signed ───────────────────────────────────────────────────────────
@@ -424,13 +451,13 @@ fn a_broken_chain_that_is_signed_is_refused() {
 }
 
 #[test]
-fn a_hash_of_another_type_in_the_chain_is_refused() {
+fn a_hash_value_that_breaks_the_chain_is_refused() {
     let mut s = unsigned();
     s.movements[2].prev_hash = Some(Hash {
         r#type: Algorithm::Sha3_256.type_bytes(),
         value: vec![1; 32],
     });
-    assert!(invalid(verify(s)).contains("hash type"));
+    assert!(invalid(verify(s)).contains("hang"));
     // A hash with a value that is not as long as its type is not a hash.
     let mut s = unsigned();
     s.head_hash = Some(Hash {
@@ -472,8 +499,8 @@ fn a_child_bound_that_moves_mu_or_has_no_ref_is_refused() {
     s.movements[1].instance_ref = None;
     assert!(invalid(verify(rechain(s))).contains("instance_ref"));
     let mut s = unsigned();
-    s.movements[1].detail = "not json".into();
-    assert!(invalid(verify(rechain(s))).contains("JSON"));
+    s.movements[1].kind = kind_policy("child_bound", "starts_seq=not-a-number\n");
+    assert!(invalid(verify(rechain(s))).contains("decimal number"));
 }
 
 #[test]
@@ -566,6 +593,7 @@ fn rate(formal: &str, n: &str) -> Rate {
         }),
         value: amount(n),
         scope: vec![],
+        target: vec![],
     }
 }
 
@@ -661,7 +689,7 @@ fn the_request_is_built_with_all_the_fields() {
             from_seq: 1,
             to_seq: 4,
             instance_ref: Some(child()),
-            remaining_hops: Some(16),
+            policies: vec![statement::remaining_hops(16)],
         }
     );
     let mut none = request();

@@ -56,6 +56,7 @@ pub mod link;
 pub mod local_port;
 pub mod node_addresses;
 pub mod overview;
+pub mod payment_descriptors;
 pub mod package;
 pub mod peer;
 pub mod pow;
@@ -69,7 +70,7 @@ pub mod spending;
 pub mod store;
 
 use celaut_proto::celaut::{Client, Peer};
-use celaut_wire::gateway::{generate_client, get_peer_info, GenerateClientReply};
+use celaut_wire::gateway::{generate_client, GenerateClientReply};
 use celaut_wire::{ConnectOptions, Connection, Transport, WireError};
 
 pub use db::{CelautData, CelautDb, DbError};
@@ -243,7 +244,7 @@ pub async fn obtain_client_id<T: Transport>(transport: &T) -> Result<String, Cli
     // The node uses the difficulty in the challenge, not its copy.
     let challenge = required.challenge;
     let difficulty = pow::challenge_difficulty(&challenge)
-        .or_else(|| u32::try_from(required.difficulty).ok())
+        .or(Some(required.difficulty))
         .ok_or_else(|| ClientError::Protocol("the proof of work has no difficulty".into()))?;
     if difficulty > pow::MAX_DIFFICULTY {
         return Err(ClientError::PowTooHard(difficulty));
@@ -257,7 +258,6 @@ pub async fn obtain_client_id<T: Transport>(transport: &T) -> Result<String, Cli
         client_id: proposed,
         challenge: Some(challenge),
         pow_solution: Some(solution),
-        ..Default::default()
     };
     match generate_client(transport, &retry).await? {
         GenerateClientReply::Client(client) => accepted_client(client),
@@ -294,20 +294,15 @@ pub async fn fetch_node_info_as<T: Transport>(
     certificate_peer_id: &str,
     store: &dyn PeerStore,
 ) -> Result<NodeInfo, ClientError> {
-    let peer = get_peer_info(transport, client_id).await?;
-    let digest = peer::verify_signature(&peer, certificate_peer_id)?;
+    let signed = peer::get_signed_peer(transport, certificate_peer_id, client_id).await?;
+    let digest = peer::content_digest(&signed.signed);
+    let ts = i64::try_from(signed.peer.ts).unwrap_or(i64::MAX);
     let last = store.get(certificate_peer_id)?;
-    peer::check_ts(last.as_ref(), peer.ts, &digest)?;
-    store.put(
-        certificate_peer_id,
-        Seen {
-            ts: peer.ts,
-            digest,
-        },
-    )?;
+    peer::check_ts(last.as_ref(), ts, &digest)?;
+    store.put(certificate_peer_id, Seen { ts, digest })?;
     Ok(NodeInfo {
         peer_id: certificate_peer_id.to_string(),
-        peer,
+        peer: signed.peer,
     })
 }
 

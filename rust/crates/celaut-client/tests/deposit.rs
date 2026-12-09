@@ -8,14 +8,12 @@ use celaut_client::deposit::{
     NODO_DEFAULT_EXPLORER,
 };
 use celaut_client::{ClientError, MemoryPeerStore, NodeSession};
-use celaut_proto::celaut::contract::{Ledger, Protocol};
 use celaut_proto::celaut::{
-    Amount, BytesKeyValue, Client, Contract, ContractRate, Payment, Peer, TokenMessage,
+    Amount, BytesKeyValue, Client, Contract, ContractRate, Descriptor, Payment, Peer, TokenMessage,
 };
 use celaut_wire::WireError;
 use common::{stream_of, FixedStreams};
 use prost::Message;
-use ring::signature::{Ed25519KeyPair, KeyPair};
 
 const TOKEN: &str = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
 /// A P2PK ErgoTree: `0008cd` and a compressed public key.
@@ -64,12 +62,12 @@ fn contract(tag: &str, token_id: &str, formal: Vec<u8>, script: Option<&[u8]>) -
         xattrs.push(kv("script", s));
     }
     Contract {
-        ledger: Some(Ledger {
+        ledger: Some(Descriptor {
             tags: vec![tag.into()],
             prose: "Ergo mainnet.".into(),
             formal,
         }),
-        protocol: Some(Protocol {
+        protocol: Some(Descriptor {
             tags: vec!["ergo-p2pk".into()],
             prose: "Pay to a public key.".into(),
             formal: b"payment.kind=p2pk: proveDlog(decodePoint())".to_vec(),
@@ -296,14 +294,18 @@ fn the_first_box_with_the_token_in_r4_is_the_deposit() {
 
 /// A session with an ERG contract at rate 1; `more` are the answers after the opening.
 async fn session(more: Vec<Vec<bee_rpc::buffer::Buffer>>) -> NodeSession<FixedStreams> {
-    let mut peer = common::vectors().peers[0].peer();
-    peer.payment_contracts = vec![rate(erg_contract(), "1")];
-    let pair = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
-    peer.public_key = hex::encode(pair.public_key().as_ref());
-    let digest = celaut_client::peer::content_digest(&peer);
-    let payload = celaut_client::peer::signed_payload(&peer.public_key, peer.ts, &digest);
-    peer.signature = hex::encode(pair.sign(payload.as_bytes()).as_ref());
-    let peer_id = peer.public_key.clone();
+    let peer = Peer {
+        ts: 1_800_000_000,
+        payment_contracts: vec![rate(erg_contract(), "1")],
+        ..Default::default()
+    };
+    let (peer, peer_id) = celaut_wire::signed::sign_with_seed(
+        &peer,
+        celaut_wire::gateway::PEER_TYPE,
+        vec![],
+        &[7; 32],
+    )
+    .unwrap();
     let mut answers = vec![
         stream_of(
             1,
@@ -329,8 +331,6 @@ fn token_answer(token: &str) -> Vec<bee_rpc::buffer::Buffer> {
         1,
         &TokenMessage {
             token: token.into(),
-            slot: None,
-            receipts: false,
         },
     )
 }

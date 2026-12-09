@@ -14,6 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 ProtocolView _p(List<String> tags, [String prose = '']) => ProtocolView(tags: tags, prose: prose);
+LayerView _layer(List<ProtocolView> path) => LayerView(protocol: path.first,
+    above: path.length == 1 ? [] : [_layer(path.sublist(1))]);
 
 SysresourcesView _res({double? cores, int? mem, int? disk, List<NamedValueView> bench = const []}) =>
     SysresourcesView(
@@ -40,8 +42,7 @@ ServiceInfoView _full({
     bench: const [NamedValueView(key: 'int_ops_per_sec', value: '1000000')],
   ),
   resourcesAtMost: _res(mem: 512 * 1024 * 1024),
-  configPath: const ['__config__'],
-  nodeProtocols: [_p(['grpc'])],
+  nodeProtocols: [_layer([_p(['grpc'])])],
   environment: const [
     DeclaredVariableView(name: 'API_KEY', tags: ['text'], prose: 'The key of the API'),
     DeclaredVariableView(name: 'MODE', tags: ['text'], prose: ''),
@@ -49,16 +50,16 @@ ServiceInfoView _full({
   slots: [
     ApiSlotView(
       port: 8080,
-      transport: const ['tcp'],
-      protocolStack: [_p(['http2']), _p(['grpc']), _p(['chat'], 'A chat service')],
-      muPerCall: const [NamedValueView(key: 'send', value: '5')],
+      protocol: [_layer([_p(['tcp']), _p(['http2']), _p(['grpc']), _p(['chat'], 'A chat service')])],
+      rates: [RateView(descriptor: _p(['per-call']), target: [_p(['tcp']), _p(['http2']), _p(['grpc'])],
+          scope: 'send', value: '5')],
       chat: chatSlot,
     ),
-    const ApiSlotView(port: 53, transport: ['udp'], protocolStack: [], muPerCall: [], chat: false),
+    ApiSlotView(port: 53, protocol: [_layer([_p(['udp'])])], rates: [], chat: false),
   ],
   networks: [
-    NetworkView(tags: const ['api.example.org'], prose: 'The API', formal: 'pow.chain=ergo', protocolStack: [_p(['https'])]),
-    const NetworkView(tags: ['*'], prose: '', formal: '', protocolStack: []),
+    NetworkView(tags: const ['api.example.org'], prose: 'The API', formal: 'pow.chain=ergo', protocol: [_layer([_p(['https'])])]),
+    const NetworkView(tags: ['*'], prose: '', formal: '', protocol: []),
   ],
   workloads: workloads ??
       [WorkloadView(initial: false, clause: 0, group: 0, groups: 1, count: 3, resources: _res(cores: 2), hasDependency: true)],
@@ -75,7 +76,6 @@ ServiceInfoView _empty() => ServiceInfoView(
   architecture: const [],
   filesystemBytes: BigInt.zero,
   entryPath: const [],
-  configPath: const [],
   nodeProtocols: const [],
   environment: const [],
   slots: const [],
@@ -109,7 +109,6 @@ void main() {
     expect(find.text('An echo service for the tests'), findsOneWidget);
     expect(find.text('linux/arm64'), findsOneWidget);
     expect(find.text('/usr/bin/echo'), findsOneWidget);
-    expect(find.text('/__config__'), findsOneWidget);
     expect(find.text('536 MiB'), findsOneWidget);
     // Resources at the start and at most.
     expect(find.text(l.serviceInfoAtStart), findsOneWidget);
@@ -122,7 +121,7 @@ void main() {
     expect(find.byKey(const Key('service-info-chat-53')), findsNothing);
     expect(find.text('tcp → http2 → grpc → chat'), findsOneWidget);
     expect(find.text('A chat service'), findsOneWidget);
-    expect(find.text('${l.serviceInfoPricePerCall}: send = 5'), findsOneWidget);
+    expect(find.text('per-call: tcp → http2 → grpc / send = 5'), findsOneWidget);
     // The networks that the service declares.
     expect(find.text('api.example.org'), findsOneWidget);
     expect(find.text('The API'), findsOneWidget);
@@ -201,7 +200,6 @@ void main() {
       architecture: const ['linux/arm64'],
       filesystemBytes: BigInt.zero,
       entryPath: const [],
-      configPath: const [],
       nodeProtocols: const [],
       environment: const [],
       slots: const [],
@@ -232,7 +230,6 @@ void main() {
       architecture: full.architecture,
       filesystemBytes: full.filesystemBytes,
       entryPath: full.entryPath,
-      configPath: full.configPath,
       nodeProtocols: full.nodeProtocols,
       environment: full.environment,
       slots: const [],

@@ -15,15 +15,15 @@
 //! read to the end, but never kept.
 //!
 //! The Buffers are the ones of `GetService` or of a `.bee` file through
-//! [`crate::package::read`]: the Service part is the object with the index 6, and its
+//! [`crate::package::read`]: the Service part is the object with the index 5, and its
 //! bytes are its chunks in order, with the chunks of its blocks included.
 
 use std::path::Path;
 
 use bee_rpc::buffer::Buffer;
-use celaut_proto::celaut::service::container::{Architecture, ConfigDeclaration, Init, Resources};
+use celaut_proto::celaut::service::container::{Init, Resources};
 use celaut_proto::celaut::service::{Api, Clause, Network};
-use celaut_proto::celaut::DataFormatKeyValue;
+use celaut_proto::celaut::{Descriptor, DescriptorKeyValue, Layer};
 use celaut_wire::gateway::SHA3_256_TYPE;
 use celaut_wire::{Buffers, Skipper};
 use prost::Message;
@@ -43,7 +43,7 @@ const IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 const BUFFER_OVERHEAD: u64 = 16;
 
 /// The index of the Service part.
-const SERVICE_INDEX: i32 = 6;
+const SERVICE_INDEX: i32 = 5;
 
 /// The largest part that is decoded. A larger part is skipped and counted.
 const MAX_ENTRY: u64 = 256 * 1024;
@@ -331,17 +331,15 @@ pub struct ServiceInfo {
     /// `Service.prose`.
     pub prose: String,
     /// `Container.architecture`.
-    pub architecture: Option<Architecture>,
+    pub architecture: Option<Descriptor>,
     /// The size of the filesystem of the container, in bytes. The filesystem is not kept.
     pub filesystem_bytes: u64,
     /// `Container.init`: the executable that the node starts.
     pub init: Option<Init>,
     /// `Container.resources`.
     pub resources: Option<Resources>,
-    /// `Container.config_declaration`.
-    pub config: Option<ConfigDeclaration>,
-    /// The protocols that the service expects from the node.
-    pub node_protocol_stack: Vec<celaut_proto::celaut::service::api::Protocol>,
+    /// The protocols that the service expects from the node (`Container.node_protocol`).
+    pub node_protocol_stack: Vec<Layer>,
     /// The environment variables that the service declares, in order.
     pub environment: Vec<Declared>,
     /// `Service.api`.
@@ -423,7 +421,9 @@ async fn scan_container(
     while src.consumed < end {
         let tag = src.need_varint().await?;
         let (field, wire_type) = (tag >> 3, tag & 7);
-        if wire_type != 2 || !(1..=7).contains(&field) {
+        // nodo c2a61f6f `celaut.proto` `Service.Container`: 1 architecture, 2 filesystem,
+        // 3 init, 4 resources, 5 node_protocol, 6 environment_variables (7 devices: not read).
+        if wire_type != 2 || !(1..=6).contains(&field) {
             src.skip_value(wire_type).await?;
             continue;
         }
@@ -437,8 +437,7 @@ async fn scan_container(
             }
             3 => info.init = part(src, len, "the init").await?,
             4 => info.resources = part(src, len, "the resources").await?,
-            5 => info.config = part(src, len, "the configuration").await?,
-            6 => {
+            5 => {
                 if let Some(p) = part(src, len, "a node protocol").await? {
                     keep(&mut info.node_protocol_stack, p)?;
                 }
@@ -448,7 +447,7 @@ async fn scan_container(
                     return Err(invalid("an entry of the declaration is too large"));
                 }
                 if let Some(entry) =
-                    part::<DataFormatKeyValue>(src, len, "a declared variable").await?
+                    part::<DescriptorKeyValue>(src, len, "a declared variable").await?
                 {
                     let format = entry.value.unwrap_or_default();
                     keep(
@@ -472,13 +471,15 @@ async fn scan_container(
 async fn scan(src: &mut ServiceBytes, info: &mut ServiceInfo) -> Result<(), PackageError> {
     while let Some(tag) = src.varint().await? {
         let (field, wire_type) = (tag >> 3, tag & 7);
-        if wire_type != 2 || !(1..=6).contains(&field) {
+        // nodo c2a61f6f `celaut.proto` `Service`: 1 schema (not read), 2 prose, 3 container,
+        // 4 api, 5 network, 6 possible_environment_workload, 7 initial_environment_workload.
+        if wire_type != 2 || !(2..=7).contains(&field) {
             src.skip_value(wire_type).await?;
             continue;
         }
         let len = src.need_varint().await?;
         match field {
-            1 => {
+            2 => {
                 if len > MAX_ENTRY {
                     return Err(invalid("the prose of the Service is too long"));
                 }
@@ -486,16 +487,16 @@ async fn scan(src: &mut ServiceBytes, info: &mut ServiceInfo) -> Result<(), Pack
                 info.prose = String::from_utf8(bytes)
                     .map_err(|_| invalid("the prose of the Service is not UTF-8"))?;
             }
-            2 => {
+            3 => {
                 let end = src.consumed.saturating_add(len);
                 scan_container(src, end, info).await?;
             }
-            3 => {
+            4 => {
                 let api = part(src, len, "the interface").await?;
                 info.api_skipped = api.is_none();
                 info.api = api;
             }
-            4 => {
+            5 => {
                 if let Some(n) = part(src, len, "a network").await? {
                     keep(&mut info.networks, n)?;
                 }
@@ -504,7 +505,7 @@ async fn scan(src: &mut ServiceBytes, info: &mut ServiceInfo) -> Result<(), Pack
                 // A clause that is too large is counted apart: it carries a whole service.
                 let before = src.skipped;
                 match part(src, len, "a workload").await? {
-                    Some(w) if field == 6 => keep(&mut info.initial_workloads, w)?,
+                    Some(w) if field == 7 => keep(&mut info.initial_workloads, w)?,
                     Some(w) => keep(&mut info.workloads, w)?,
                     None => {
                         src.skipped = before;
@@ -567,12 +568,14 @@ pub async fn read_service_info_of_file(path: &Path) -> Result<ServiceInfo, Packa
 mod tests {
     use super::*;
     use bee_rpc::buffer::buffer::Head;
-    use celaut_proto::celaut::service::api::{Protocol, Slot};
+    use celaut_balancer::descriptors::BENCHMARKS;
+    use celaut_balancer::quantities::{of_container, resource_quantities, Sysresources};
+    use celaut_proto::celaut::service::api::Slot;
     use celaut_proto::celaut::service::container::Resources as ContainerResources;
     use celaut_proto::celaut::service::workload::Dependency;
     use celaut_proto::celaut::service::{Group, Workload};
     use celaut_proto::celaut::service::Container;
-    use celaut_proto::celaut::{DataFormat, Service, Sysresources, Uint64KeyValue};
+    use celaut_proto::celaut::{Hash, Policy, Quantity, Service};
 
     fn varint(mut v: u64, out: &mut Vec<u8>) {
         while v >= 0x80 {
@@ -582,12 +585,12 @@ mod tests {
         out.push(v as u8);
     }
 
-    fn declaration(names: &[&str]) -> Vec<DataFormatKeyValue> {
+    fn declaration(names: &[&str]) -> Vec<DescriptorKeyValue> {
         names
             .iter()
-            .map(|n| DataFormatKeyValue {
+            .map(|n| DescriptorKeyValue {
                 key: n.to_string(),
-                value: Some(DataFormat {
+                value: Some(Descriptor {
                     tags: vec!["text".into()],
                     prose: format!("the {n}"),
                     formal: Vec::new(),
@@ -596,36 +599,58 @@ mod tests {
             .collect()
     }
 
-    fn protocol(tags: &[&str]) -> Protocol {
-        Protocol {
+    fn protocol(tags: &[&str]) -> Descriptor {
+        Descriptor {
             tags: tags.iter().map(|t| t.to_string()).collect(),
             prose: String::new(),
             formal: Vec::new(),
         }
     }
 
-    fn slot(port: i32, transport: &str, stack: &[&[&str]]) -> Slot {
+    /// nodo `transport_stack.layers_of_stack`: one path of layers, bottom to top.
+    fn layers(stack: &[Descriptor]) -> Vec<Layer> {
+        stack.iter().rev().fold(Vec::new(), |above, p| {
+            vec![Layer {
+                protocol: Some(p.clone()),
+                above,
+            }]
+        })
+    }
+
+    fn slot(port: u32, transport: &str, stack: &[&[&str]]) -> Slot {
+        let mut path = vec![protocol(&[transport])];
+        path.extend(stack.iter().map(|t| protocol(t)));
         Slot {
             port,
-            transport: Some(protocol(&[transport])),
-            protocol_stack: stack.iter().map(|t| protocol(t)).collect(),
-            mu_per_call: Vec::new(),
-            policies: Vec::new(),
+            protocol: layers(&path),
+            ..Default::default()
         }
     }
 
-    fn resources() -> Sysresources {
-        Sysresources {
+    /// The resources at init (nodo `quantities.set_container`), with no benchmark.
+    fn resources() -> Vec<Quantity> {
+        resource_quantities(&Sysresources {
             cpu_quota: Some(200_000),
             cpu_period: Some(100_000),
             mem_limit: Some(512 << 20),
             disk_space: Some(2 << 30),
-            benchmark: vec![Uint64KeyValue {
-                key: "int_ops_per_sec".into(),
-                value: Some(1_000_000),
-            }],
             ..Default::default()
-        }
+        })
+    }
+
+    /// The score `int_ops_per_sec` 1_000_000 (nodo `quantities.benchmark`).
+    fn benchmarks() -> Vec<Quantity> {
+        let (_, formal) = BENCHMARKS
+            .iter()
+            .find(|(k, _)| *k == "int_ops_per_sec")
+            .unwrap();
+        vec![Quantity {
+            descriptor: Some(Descriptor {
+                formal: formal.as_bytes().to_vec(),
+                ..Default::default()
+            }),
+            value: Some(1_000_000),
+        }]
     }
 
     /// A Service with every part that the reader keeps, and a filesystem of `fs` bytes.
@@ -633,7 +658,7 @@ mod tests {
         Service {
             prose: "A service for the tests ñ".into(),
             container: Some(Container {
-                architecture: Some(celaut_proto::celaut::service::container::Architecture {
+                architecture: Some(Descriptor {
                     tags: vec!["linux/arm64".into()],
                     prose: "ARM".into(),
                     formal: Vec::new(),
@@ -644,17 +669,14 @@ mod tests {
                     policies: Vec::new(),
                 }),
                 resources: Some(ContainerResources {
-                    at_init: Some(resources()),
-                    at_most: Some(Sysresources {
+                    at_init: resources(),
+                    at_most: resource_quantities(&Sysresources {
                         mem_limit: Some(1 << 30),
                         ..Default::default()
                     }),
+                    benchmarks: benchmarks(),
                 }),
-                config_declaration: Some(ConfigDeclaration {
-                    path: vec!["__config__".into()],
-                    format: None,
-                }),
-                node_protocol_stack: vec![protocol(&["grpc"])],
+                node_protocol: layers(&[protocol(&["grpc"])]),
                 environment_variables: declaration(names),
                 ..Default::default()
             }),
@@ -667,13 +689,22 @@ mod tests {
             }),
             network: vec![
                 Network {
-                    tags: vec!["api.example.org".into()],
-                    prose: "The API".into(),
-                    formal: b"pow.chain=ergo".to_vec(),
-                    protocol_stack: vec![protocol(&["https"])],
+                    domain: Some(Policy {
+                        descriptor: Some(Descriptor {
+                            tags: vec!["api.example.org".into()],
+                            prose: "The API".into(),
+                            formal: b"pow.chain=ergo".to_vec(),
+                        }),
+                        value: Vec::new(),
+                    }),
+                    protocol: layers(&[protocol(&["https"])]),
+                    policies: Vec::new(),
                 },
                 Network {
-                    tags: vec!["*".into()],
+                    domain: Some(Policy {
+                        descriptor: Some(protocol(&["*"])),
+                        value: Vec::new(),
+                    }),
                     ..Default::default()
                 },
             ],
@@ -685,8 +716,8 @@ mod tests {
                             service: Some(Service {
                                 container: Some(Container {
                                     resources: Some(ContainerResources {
-                                        at_init: Some(resources()),
-                                        at_most: None,
+                                        at_init: resources(),
+                                        ..Default::default()
                                     }),
                                     ..Default::default()
                                 }),
@@ -703,7 +734,7 @@ mod tests {
                         workloads: vec![Workload {
                             count: 1,
                             dependency: Some(Dependency {
-                                hash: vec![celaut_proto::celaut::metadata::hash_tag::Hash {
+                                hash: vec![Hash {
                                     r#type: vec![1],
                                     value: vec![7; 32],
                                 }],
@@ -719,6 +750,7 @@ mod tests {
                     },
                 ],
             }],
+            ..Default::default()
         }
     }
 
@@ -733,11 +765,11 @@ mod tests {
         })
     }
 
-    /// The parts of a package: a Metadata part, then the Service in chunks of `size`
+    /// The parts of a package: a hash part (index 4), then the Service in chunks of `size`
     /// bytes, with a block marker in the middle.
     fn package(bytes: &[u8], size: usize) -> Buffers {
         let mut out = vec![Buffer {
-            head: head(5),
+            head: head(4),
             chunk: Some(vec![1, 2, 3]),
             separator: Some(true),
             ..Default::default()
@@ -781,10 +813,9 @@ mod tests {
                 info.init.as_ref().unwrap().entry_path,
                 ["usr", "bin", "serve"]
             );
-            let res = info.resources.as_ref().unwrap();
-            assert_eq!(res.at_init.as_ref().unwrap().mem_limit, Some(512 << 20));
-            assert_eq!(res.at_most.as_ref().unwrap().mem_limit, Some(1 << 30));
-            assert_eq!(info.config.as_ref().unwrap().path, ["__config__"]);
+            let (at_init, at_most) = of_container(info.resources.as_ref().unwrap()).unwrap();
+            assert_eq!(at_init.mem_limit, Some(512 << 20));
+            assert_eq!(at_most.mem_limit, Some(1 << 30));
             assert_eq!(info.node_protocol_stack.len(), 1);
             let names: Vec<_> = info.environment.iter().map(|d| d.name.as_str()).collect();
             assert_eq!(names, ["API_KEY", "DB_PASSWORD"]);
@@ -792,8 +823,10 @@ mod tests {
             let api = info.api.as_ref().unwrap();
             assert_eq!(api.slot.len(), 2);
             assert_eq!(info.networks.len(), 2);
-            assert_eq!(info.networks[0].tags, vec!["api.example.org".to_string()]);
-            assert_eq!(info.networks[0].formal, b"pow.chain=ergo");
+            let domain = info.networks[0].domain.as_ref().unwrap();
+            let domain = domain.descriptor.as_ref().unwrap();
+            assert_eq!(domain.tags, vec!["api.example.org".to_string()]);
+            assert_eq!(domain.formal, b"pow.chain=ergo");
             assert_eq!(info.workloads.len(), 1);
             assert_eq!(info.workloads[0].any_of[0].workloads[0].count, 3);
             assert_eq!(info.initial_workloads.len(), 1);
@@ -813,12 +846,13 @@ mod tests {
         let mut src = ServiceBytes::new(package(&bytes, 1 << 20), None, None);
         let mut max = 0usize;
         // Drive the scan by hand, so the buffer can be measured between the pulls.
+        // `Service.prose` (2) first: the schema (1) is not set.
         let tag = src.varint().await.unwrap().unwrap();
-        assert_eq!(tag >> 3, 1);
+        assert_eq!(tag >> 3, 2);
         let len = src.need_varint().await.unwrap();
         src.take(len).await.unwrap();
         let tag = src.varint().await.unwrap().unwrap();
-        assert_eq!(tag >> 3, 2);
+        assert_eq!(tag >> 3, 3);
         let len = src.need_varint().await.unwrap();
         let end = src.consumed + len;
         // The architecture is the first field of the container, then the filesystem.
@@ -927,14 +961,15 @@ mod tests {
         svc.api.as_mut().unwrap().slot = (0..2000)
             .map(|i| Slot {
                 port: i,
-                transport: Some(protocol(&["tcp"])),
-                protocol_stack: vec![Protocol {
-                    tags: vec!["http".into()],
-                    prose: "x".repeat(200),
-                    formal: Vec::new(),
-                }],
-                mu_per_call: Vec::new(),
-                policies: Vec::new(),
+                protocol: layers(&[
+                    protocol(&["tcp"]),
+                    Descriptor {
+                        tags: vec!["http".into()],
+                        prose: "x".repeat(200),
+                        formal: Vec::new(),
+                    },
+                ]),
+                ..Default::default()
             })
             .collect();
         assert!(svc.api.as_ref().unwrap().encoded_len() as u64 > MAX_ENTRY);
@@ -989,8 +1024,7 @@ mod tests {
                     dependency: Some(Dependency {
                         hash: Vec::new(),
                         service: Some(service((MAX_ENTRY as usize) + 1000, &["X"])),
-                        is_completed: true,
-                        on_filesystem: false,
+                        ..Default::default()
                     }),
                 }],
             }],
@@ -1013,7 +1047,7 @@ mod tests {
             let _ = read_service_info(package(&bytes[..cut], 64), None, None).await;
         }
         let mut junk = Vec::new();
-        varint((2 << 3) | 2, &mut junk);
+        varint((3 << 3) | 2, &mut junk);
         varint(1 << 40, &mut junk);
         junk.extend_from_slice(&[0xff; 32]);
         assert!(read_service_info(package(&junk, 8), None, None)
@@ -1025,7 +1059,7 @@ mod tests {
             .is_err());
         // The prose must be UTF-8.
         let mut bad = Vec::new();
-        varint((1 << 3) | 2, &mut bad);
+        varint((2 << 3) | 2, &mut bad);
         varint(2, &mut bad);
         bad.extend_from_slice(&[0xff, 0xfe]);
         assert!(read_service_info(package(&bad, 8), None, None)
@@ -1037,7 +1071,7 @@ mod tests {
     async fn another_part_with_the_same_bytes_is_not_the_service() {
         let other = service(10, &["A"]).encode_to_vec();
         let mut parts = vec![Buffer {
-            head: head(5),
+            head: head(4),
             chunk: Some(other),
             separator: Some(true),
             ..Default::default()
@@ -1160,7 +1194,8 @@ mod tests {
         let mut check = Check::stripping();
         check.feed(&raw).unwrap();
         let kept = check.take_output();
-        assert!(kept.len() < 10_000, "{} bytes", kept.len());
+        // Each quantity of the fixture carries its formal (about 600 bytes).
+        assert!(kept.len() < 20_000, "{} bytes", kept.len());
         std::fs::write(&stripped, kept).unwrap();
         let a = read_service_info_of_file(&whole).await.unwrap();
         let b = read_service_info_of_file(&stripped).await.unwrap();

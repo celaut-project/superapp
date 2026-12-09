@@ -9,372 +9,317 @@ import 'celaut_env.dart';
 import 'celaut_service.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `amounts`, `network_view`, `protocol_view`, `read_info`, `resources_view`, `scores`, `slot_view`, `view_of`, `workload_views`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
-/// What the service `service_id_hex` says about itself. The app reads it from the file of
+            // These functions are ignored because they are not marked as `pub`: `layer_view`, `network_view`, `protocol_view`, `rate_view`, `read_info`, `resources_view`, `scores`, `slot_view`, `view_of`, `workload_views`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+
+
+            /// What the service `service_id_hex` says about itself. The app reads it from the file of
 /// the service in the library if it has one. If not, from `node` (a node that has the
 /// service), which is asked to skip the block of the filesystem, so the read takes a few
 /// kilobytes. A node that does not skip sends the whole service: the app stops after
 /// 128 MiB and gives what came before, with `truncated` set. The app never keeps the
 /// filesystem, so the memory that this takes does not depend on the size of the service.
-Future<ServiceInfoView> celautServiceInfo({
-  required String serviceIdHex,
-  NodeAddress? node,
-}) => RustLib.instance.api.crateApiCelautServiceInfoCelautServiceInfo(
-  serviceIdHex: serviceIdHex,
-  node: node,
-);
+Future<ServiceInfoView>  celautServiceInfo({required String serviceIdHex , NodeAddress? node }) => RustLib.instance.api.crateApiCelautServiceInfoCelautServiceInfo(serviceIdHex: serviceIdHex, node: node);
 
-/// One port of the interface of the service.
-class ApiSlotView {
-  /// The port inside the container.
-  final int port;
+            /// One port of the interface of the service.
+class ApiSlotView  {
+                final int port;
+final List<LayerView> protocol;
+final List<RateView> rates;
+final bool chat;
 
-  /// The tags of the transport, for example `tcp`.
-  final List<String> transport;
+                const ApiSlotView({required this.port ,required this.protocol ,required this.rates ,required this.chat ,});
 
-  /// The protocols on the transport, bottom to top.
-  final List<ProtocolView> protocolStack;
 
-  /// MU for each call, by method name. Only for information.
-  final List<NamedValueView> muPerCall;
 
-  /// True if this port follows the chat convention.
-  final bool chat;
 
-  const ApiSlotView({
-    required this.port,
-    required this.transport,
-    required this.protocolStack,
-    required this.muPerCall,
-    required this.chat,
-  });
 
-  @override
-  int get hashCode =>
-      port.hashCode ^
-      transport.hashCode ^
-      protocolStack.hashCode ^
-      muPerCall.hashCode ^
-      chat.hashCode;
+        @override
+        int get hashCode => port.hashCode^protocol.hashCode^rates.hashCode^chat.hashCode;
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ApiSlotView &&
-          runtimeType == other.runtimeType &&
-          port == other.port &&
-          transport == other.transport &&
-          protocolStack == other.protocolStack &&
-          muPerCall == other.muPerCall &&
-          chat == other.chat;
-}
+
+
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is ApiSlotView &&
+                runtimeType == other.runtimeType
+                && port == other.port&& protocol == other.protocol&& rates == other.rates&& chat == other.chat;
+
+            }
 
 /// Whether the interface of the service is the chat convention of the app.
 enum ChatSupportView {
-  /// A port follows the convention: `tcp`, then `http2`, `grpc` and `chat` above it.
-  supported,
+                    /// A port follows the convention: `tcp`, then `http2`, `grpc` and `chat` above it.
+supported,
+/// The interface is known and no port follows the convention.
+unsupported,
+/// The app could not read the interface (the service was too large to read from a
+/// node, or the interface was too large to decode). It is not the same as unsupported.
+unknown,
+                    ;
+                    
+                }
 
-  /// The interface is known and no port follows the convention.
-  unsupported,
+/// A branch of the protocol tree; siblings are alternatives, not a stack.
+class LayerView  {
+                final ProtocolView? protocol;
+final List<LayerView> above;
 
-  /// The app could not read the interface (the service was too large to read from a
-  /// node, or the interface was too large to decode). It is not the same as unsupported.
-  unknown,
-}
+                const LayerView({this.protocol ,required this.above ,});
+
+
+
+
+
+        @override
+        int get hashCode => protocol.hashCode^above.hashCode;
+
+
+
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is LayerView &&
+                runtimeType == other.runtimeType
+                && protocol == other.protocol&& above == other.above;
+
+            }
 
 /// A name and a value, as text.
-class NamedValueView {
-  final String key;
-  final String value;
+class NamedValueView  {
+                final String key;
+final String value;
 
-  const NamedValueView({required this.key, required this.value});
+                const NamedValueView({required this.key ,required this.value ,});
 
-  @override
-  int get hashCode => key.hashCode ^ value.hashCode;
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is NamedValueView &&
-          runtimeType == other.runtimeType &&
-          key == other.key &&
-          value == other.value;
-}
+
+
+
+        @override
+        int get hashCode => key.hashCode^value.hashCode;
+
+
+
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is NamedValueView &&
+                runtimeType == other.runtimeType
+                && key == other.key&& value == other.value;
+
+            }
 
 /// A domain where the instances of the service find their peers.
-class NetworkView {
-  /// The names of the domain: a host name, `pow:ergo`, or `*` for every address.
-  final List<String> tags;
-  final String prose;
+class NetworkView  {
+                /// The names of the domain: a host name, `pow:ergo`, or `*` for every address.
+final List<String> tags;
+final String prose;
+/// The parameters, as `key=value` lines (empty if there are none).
+final String formal;
+/// The protocols that the peers of the domain must speak.
+final List<LayerView> protocol;
 
-  /// The parameters, as `key=value` lines (empty if there are none).
-  final String formal;
+                const NetworkView({required this.tags ,required this.prose ,required this.formal ,required this.protocol ,});
 
-  /// The protocols that the peers of the domain must speak.
-  final List<ProtocolView> protocolStack;
 
-  const NetworkView({
-    required this.tags,
-    required this.prose,
-    required this.formal,
-    required this.protocolStack,
-  });
 
-  @override
-  int get hashCode =>
-      tags.hashCode ^ prose.hashCode ^ formal.hashCode ^ protocolStack.hashCode;
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is NetworkView &&
-          runtimeType == other.runtimeType &&
-          tags == other.tags &&
-          prose == other.prose &&
-          formal == other.formal &&
-          protocolStack == other.protocolStack;
-}
+
+        @override
+        int get hashCode => tags.hashCode^prose.hashCode^formal.hashCode^protocol.hashCode;
+
+
+
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is NetworkView &&
+                runtimeType == other.runtimeType
+                && tags == other.tags&& prose == other.prose&& formal == other.formal&& protocol == other.protocol;
+
+            }
 
 /// A protocol of an interface or of a network.
-class ProtocolView {
-  /// The names of the protocol, for example `http`.
-  final List<String> tags;
+class ProtocolView  {
+                /// The names of the protocol, for example `http`.
+final List<String> tags;
+/// The text that explains it (empty if the service gives none).
+final String prose;
 
-  /// The text that explains it (empty if the service gives none).
-  final String prose;
+                const ProtocolView({required this.tags ,required this.prose ,});
 
-  const ProtocolView({required this.tags, required this.prose});
 
-  @override
-  int get hashCode => tags.hashCode ^ prose.hashCode;
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ProtocolView &&
-          runtimeType == other.runtimeType &&
-          tags == other.tags &&
-          prose == other.prose;
-}
+
+
+        @override
+        int get hashCode => tags.hashCode^prose.hashCode;
+
+
+
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is ProtocolView &&
+                runtimeType == other.runtimeType
+                && tags == other.tags&& prose == other.prose;
+
+            }
+
+/// A charge, its root-to-layer target, and its scope within that layer.
+class RateView  {
+                final ProtocolView? descriptor;
+final List<ProtocolView> target;
+final String scope;
+final String value;
+
+                const RateView({this.descriptor ,required this.target ,required this.scope ,required this.value ,});
+
+
+
+
+
+        @override
+        int get hashCode => descriptor.hashCode^target.hashCode^scope.hashCode^value.hashCode;
+
+
+
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is RateView &&
+                runtimeType == other.runtimeType
+                && descriptor == other.descriptor&& target == other.target&& scope == other.scope&& value == other.value;
+
+            }
 
 /// What the service says about itself.
-class ServiceInfoView {
-  final String prose;
+class ServiceInfoView  {
+                final String prose;
+/// The names of the architecture, for example `linux/arm64`.
+final List<String> architecture;
+/// The size of the filesystem of the container, in bytes. The app does not read it.
+final BigInt filesystemBytes;
+/// The path of the executable that the node starts.
+final List<String> entryPath;
+/// The resources that the instance needs at the start.
+final SysresourcesView? resourcesAtInit;
+/// The most that the instance can use.
+final SysresourcesView? resourcesAtMost;
+/// The protocols that the service expects from the node.
+final List<LayerView> nodeProtocols;
+/// The environment variables that the service declares.
+final List<DeclaredVariableView> environment;
+final List<ApiSlotView> slots;
+final List<NetworkView> networks;
+final List<WorkloadView> workloads;
+/// How many clauses were too large to read, because they carry a whole service.
+final int workloadsSkipped;
+/// How many other parts were too large to read. Each is unknown, not absent.
+final int partsSkipped;
+/// True if the interface was too large to read, so the chat check cannot tell.
+final bool apiSkipped;
+final ChatSupportView chat;
+/// The first port that follows the chat convention.
+final int? chatPort;
+/// True if the service was too large to read from a node. What is after the
+/// filesystem (the interface, the networks, the environment variables, the resources)
+/// is then unknown, not empty.
+final bool truncated;
 
-  /// The names of the architecture, for example `linux/arm64`.
-  final List<String> architecture;
+                const ServiceInfoView({required this.prose ,required this.architecture ,required this.filesystemBytes ,required this.entryPath ,this.resourcesAtInit ,this.resourcesAtMost ,required this.nodeProtocols ,required this.environment ,required this.slots ,required this.networks ,required this.workloads ,required this.workloadsSkipped ,required this.partsSkipped ,required this.apiSkipped ,required this.chat ,this.chatPort ,required this.truncated ,});
 
-  /// The size of the filesystem of the container, in bytes. The app does not read it.
-  final BigInt filesystemBytes;
 
-  /// The path of the executable that the node starts.
-  final List<String> entryPath;
 
-  /// The resources that the instance needs at the start.
-  final SysresourcesView? resourcesAtInit;
 
-  /// The most that the instance can use.
-  final SysresourcesView? resourcesAtMost;
 
-  /// The path of the configuration file in the container.
-  final List<String> configPath;
+        @override
+        int get hashCode => prose.hashCode^architecture.hashCode^filesystemBytes.hashCode^entryPath.hashCode^resourcesAtInit.hashCode^resourcesAtMost.hashCode^nodeProtocols.hashCode^environment.hashCode^slots.hashCode^networks.hashCode^workloads.hashCode^workloadsSkipped.hashCode^partsSkipped.hashCode^apiSkipped.hashCode^chat.hashCode^chatPort.hashCode^truncated.hashCode;
 
-  /// The protocols that the service expects from the node.
-  final List<ProtocolView> nodeProtocols;
 
-  /// The environment variables that the service declares.
-  final List<DeclaredVariableView> environment;
-  final List<ApiSlotView> slots;
-  final List<NetworkView> networks;
-  final List<WorkloadView> workloads;
 
-  /// How many clauses were too large to read, because they carry a whole service.
-  final int workloadsSkipped;
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is ServiceInfoView &&
+                runtimeType == other.runtimeType
+                && prose == other.prose&& architecture == other.architecture&& filesystemBytes == other.filesystemBytes&& entryPath == other.entryPath&& resourcesAtInit == other.resourcesAtInit&& resourcesAtMost == other.resourcesAtMost&& nodeProtocols == other.nodeProtocols&& environment == other.environment&& slots == other.slots&& networks == other.networks&& workloads == other.workloads&& workloadsSkipped == other.workloadsSkipped&& partsSkipped == other.partsSkipped&& apiSkipped == other.apiSkipped&& chat == other.chat&& chatPort == other.chatPort&& truncated == other.truncated;
 
-  /// How many other parts were too large to read. Each is unknown, not absent.
-  final int partsSkipped;
-
-  /// True if the interface was too large to read, so the chat check cannot tell.
-  final bool apiSkipped;
-  final ChatSupportView chat;
-
-  /// The first port that follows the chat convention.
-  final int? chatPort;
-
-  /// True if the service was too large to read from a node. What is after the
-  /// filesystem (the interface, the networks, the environment variables, the resources)
-  /// is then unknown, not empty.
-  final bool truncated;
-
-  const ServiceInfoView({
-    required this.prose,
-    required this.architecture,
-    required this.filesystemBytes,
-    required this.entryPath,
-    this.resourcesAtInit,
-    this.resourcesAtMost,
-    required this.configPath,
-    required this.nodeProtocols,
-    required this.environment,
-    required this.slots,
-    required this.networks,
-    required this.workloads,
-    required this.workloadsSkipped,
-    required this.partsSkipped,
-    required this.apiSkipped,
-    required this.chat,
-    this.chatPort,
-    required this.truncated,
-  });
-
-  @override
-  int get hashCode =>
-      prose.hashCode ^
-      architecture.hashCode ^
-      filesystemBytes.hashCode ^
-      entryPath.hashCode ^
-      resourcesAtInit.hashCode ^
-      resourcesAtMost.hashCode ^
-      configPath.hashCode ^
-      nodeProtocols.hashCode ^
-      environment.hashCode ^
-      slots.hashCode ^
-      networks.hashCode ^
-      workloads.hashCode ^
-      workloadsSkipped.hashCode ^
-      partsSkipped.hashCode ^
-      apiSkipped.hashCode ^
-      chat.hashCode ^
-      chatPort.hashCode ^
-      truncated.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ServiceInfoView &&
-          runtimeType == other.runtimeType &&
-          prose == other.prose &&
-          architecture == other.architecture &&
-          filesystemBytes == other.filesystemBytes &&
-          entryPath == other.entryPath &&
-          resourcesAtInit == other.resourcesAtInit &&
-          resourcesAtMost == other.resourcesAtMost &&
-          configPath == other.configPath &&
-          nodeProtocols == other.nodeProtocols &&
-          environment == other.environment &&
-          slots == other.slots &&
-          networks == other.networks &&
-          workloads == other.workloads &&
-          workloadsSkipped == other.workloadsSkipped &&
-          partsSkipped == other.partsSkipped &&
-          apiSkipped == other.apiSkipped &&
-          chat == other.chat &&
-          chatPort == other.chatPort &&
-          truncated == other.truncated;
-}
+            }
 
 /// The resources of one instance. A value that the service does not set is none.
-class SysresourcesView {
-  /// The cores: the CPU quota divided by the CPU period (100 000 if absent).
-  final double? cpuCores;
+class SysresourcesView  {
+                /// The cores: the CPU quota divided by the CPU period (100 000 if absent).
+final double? cpuCores;
+/// The memory, in bytes.
+final BigInt? memBytes;
+/// The disk space, in bytes.
+final BigInt? diskBytes;
+/// The block I/O weight, from 10 to 1000.
+final BigInt? blkioWeight;
+/// The scores of one core on named operations (`int_ops_per_sec`, …).
+final List<NamedValueView> benchmark;
 
-  /// The memory, in bytes.
-  final BigInt? memBytes;
+                const SysresourcesView({this.cpuCores ,this.memBytes ,this.diskBytes ,this.blkioWeight ,required this.benchmark ,});
 
-  /// The disk space, in bytes.
-  final BigInt? diskBytes;
 
-  /// The block I/O weight, from 10 to 1000.
-  final BigInt? blkioWeight;
 
-  /// The scores of one core on named operations (`int_ops_per_sec`, …).
-  final List<NamedValueView> benchmark;
 
-  const SysresourcesView({
-    this.cpuCores,
-    this.memBytes,
-    this.diskBytes,
-    this.blkioWeight,
-    required this.benchmark,
-  });
 
-  @override
-  int get hashCode =>
-      cpuCores.hashCode ^
-      memBytes.hashCode ^
-      diskBytes.hashCode ^
-      blkioWeight.hashCode ^
-      benchmark.hashCode;
+        @override
+        int get hashCode => cpuCores.hashCode^memBytes.hashCode^diskBytes.hashCode^blkioWeight.hashCode^benchmark.hashCode;
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is SysresourcesView &&
-          runtimeType == other.runtimeType &&
-          cpuCores == other.cpuCores &&
-          memBytes == other.memBytes &&
-          diskBytes == other.diskBytes &&
-          blkioWeight == other.blkioWeight &&
-          benchmark == other.benchmark;
-}
+
+
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is SysresourcesView &&
+                runtimeType == other.runtimeType
+                && cpuCores == other.cpuCores&& memBytes == other.memBytes&& diskBytes == other.diskBytes&& blkioWeight == other.blkioWeight&& benchmark == other.benchmark;
+
+            }
 
 /// Identical descendant instances that the service declares (nodo#538). The service
 /// needs every clause; in a clause it uses one group; a group runs all its workloads.
-class WorkloadView {
-  /// True for instances that the service starts at its start
-  /// (`initial_environment_workload`). The start funds them: the `cost` of a quote
-  /// includes them. False for instances that it can start
-  /// later (`possible_environment_workload`).
-  final bool initial;
+class WorkloadView  {
+                /// True for instances that the service starts at its start
+/// (`initial_environment_workload`). The start funds them: the `cost` of a quote
+/// includes them. False for instances that it can start
+/// later (`possible_environment_workload`).
+final bool initial;
+/// The clause, from 0, in its field.
+final int clause;
+/// The group, from 0, in its clause.
+final int group;
+/// How many groups the clause has. With more than 1, the service uses one of them.
+final int groups;
+final int count;
+/// The resources at the start of the service of the workload, if it gives them.
+final SysresourcesView? resources;
+/// True if the workload is for a service (with its hash or its specification).
+final bool hasDependency;
 
-  /// The clause, from 0, in its field.
-  final int clause;
+                const WorkloadView({required this.initial ,required this.clause ,required this.group ,required this.groups ,required this.count ,this.resources ,required this.hasDependency ,});
 
-  /// The group, from 0, in its clause.
-  final int group;
 
-  /// How many groups the clause has. With more than 1, the service uses one of them.
-  final int groups;
-  final int count;
 
-  /// The resources at the start of the service of the workload, if it gives them.
-  final SysresourcesView? resources;
 
-  /// True if the workload is for a service (with its hash or its specification).
-  final bool hasDependency;
 
-  const WorkloadView({
-    required this.initial,
-    required this.clause,
-    required this.group,
-    required this.groups,
-    required this.count,
-    this.resources,
-    required this.hasDependency,
-  });
+        @override
+        int get hashCode => initial.hashCode^clause.hashCode^group.hashCode^groups.hashCode^count.hashCode^resources.hashCode^hasDependency.hashCode;
 
-  @override
-  int get hashCode =>
-      initial.hashCode ^
-      clause.hashCode ^
-      group.hashCode ^
-      groups.hashCode ^
-      count.hashCode ^
-      resources.hashCode ^
-      hasDependency.hashCode;
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is WorkloadView &&
-          runtimeType == other.runtimeType &&
-          initial == other.initial &&
-          clause == other.clause &&
-          group == other.group &&
-          groups == other.groups &&
-          count == other.count &&
-          resources == other.resources &&
-          hasDependency == other.hasDependency;
-}
+
+        @override
+        bool operator ==(Object other) =>
+            identical(this, other) ||
+            other is WorkloadView &&
+                runtimeType == other.runtimeType
+                && initial == other.initial&& clause == other.clause&& group == other.group&& groups == other.groups&& count == other.count&& resources == other.resources&& hasDependency == other.hasDependency;
+
+            }
+            

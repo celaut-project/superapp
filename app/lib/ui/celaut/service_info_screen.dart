@@ -182,7 +182,6 @@ class ServiceInfoBody extends StatelessWidget {
         ),
         if (info.architecture.isNotEmpty) _Line(l.serviceInfoArchitecture, info.architecture.join(', ')),
         if (info.entryPath.isNotEmpty) _Line(l.serviceInfoEntry, '/${info.entryPath.join('/')}'),
-        if (info.configPath.isNotEmpty) _Line(l.serviceInfoConfigFile, '/${info.configPath.join('/')}'),
         _Line(l.serviceInfoFilesystem, CelautStrings.bytes(info.filesystemBytes.toInt())),
       ],
     );
@@ -245,14 +244,14 @@ class ServiceInfoBody extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  _stack([s.transport.join('/'), for (final p in s.protocolStack) p.tags.join('/')]),
+                  _tree(s.protocol),
                   style: const TextStyle(fontFamily: 'IBMPlexMono', fontSize: 13),
                 ),
-                for (final p in s.protocolStack)
+                for (final p in _protocols(s.protocol))
                   if (p.prose.trim().isNotEmpty)
                     Text(p.prose.trim(), style: TextStyle(fontSize: 12.5, color: muted)),
-                for (final m in s.muPerCall)
-                  Text('${l.serviceInfoPricePerCall}: ${m.key} = ${m.value}',
+                for (final m in s.rates)
+                  Text('${m.descriptor?.tags.join("/") ?? ""}: ${_stack([for (final p in m.target) p.tags.join("/")])}${m.scope.isEmpty ? "" : " / ${m.scope}"} = ${m.value}',
                       style: TextStyle(fontSize: 12.5, color: muted)),
               ],
             ),
@@ -283,9 +282,9 @@ class ServiceInfoBody extends StatelessWidget {
                 if (n.prose.trim().isNotEmpty) Text(n.prose.trim()),
                 if (n.formal.isNotEmpty)
                   Text(n.formal, style: TextStyle(fontFamily: 'IBMPlexMono', fontSize: 12.5, color: muted)),
-                if (n.protocolStack.isNotEmpty)
+                if (n.protocol.isNotEmpty)
                   Text(
-                    l.serviceInfoPeersSpeak(_stack([for (final p in n.protocolStack) p.tags.join('/')])),
+                    l.serviceInfoPeersSpeak(_tree(n.protocol)),
                     style: TextStyle(fontSize: 12.5, color: muted),
                   ),
               ],
@@ -331,7 +330,7 @@ class ServiceInfoBody extends StatelessWidget {
       title: l.serviceInfoMore,
       children: [
         if (info.nodeProtocols.isNotEmpty)
-          _Line(l.serviceInfoNodeProtocols, _stack([for (final p in info.nodeProtocols) p.tags.join('/')])),
+          _Line(l.serviceInfoNodeProtocols, _tree(info.nodeProtocols)),
         // nodo#538: the first instances (the start pays them), then the ones that it can
         // start later. The service needs each clause and uses one group of a clause.
         for (final initial in [true, false])
@@ -491,5 +490,26 @@ class _Badge extends StatelessWidget {
       ),
       child: Text(text, style: TextStyle(fontSize: 11.5, color: color)),
     );
+  }
+}
+
+// Each branch is a separate root-to-leaf path; siblings must never become a stack.
+Iterable<List<String>> _paths(List<LayerView> roots) sync* {
+  for (final layer in roots) {
+    final label = layer.protocol?.tags.join('/') ?? '';
+    if (layer.above.isEmpty) {
+      yield [label];
+    } else {
+      for (final path in _paths(layer.above)) { yield [label, ...path]; }
+    }
+  }
+}
+
+String _tree(List<LayerView> roots) => _paths(roots).map(_stack).join(' | ');
+
+Iterable<ProtocolView> _protocols(List<LayerView> roots) sync* {
+  for (final layer in roots) {
+    if (layer.protocol != null) yield layer.protocol!;
+    yield* _protocols(layer.above);
   }
 }

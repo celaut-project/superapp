@@ -7776,7 +7776,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get btcNetMainnet => 'Mainnet (bitcoin real)';
 
   @override
-  String get btcNetTestnet => 'Testnet (prueba)';
+  String get btcNetTestnet => 'Testnet4 (prueba)';
 
   @override
   String get btcNetSignet => 'Signet (prueba)';

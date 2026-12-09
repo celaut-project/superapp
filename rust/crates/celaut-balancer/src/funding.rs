@@ -59,15 +59,11 @@ impl PriceBound {
         }
     }
 
-    /// `price_bound.of_quote`: the bound that the quote promises, or `None` when it
-    /// promises none (`price_bounded` false).
+    /// `price_bound.of_quote`: the bound that the quote promises (the promise `price-bound`
+    /// in `EstimatedCost.promises`, `terms.read_price_bound`), or `None` when it promises none.
     pub fn of_quote(quote: &EstimatedCost) -> Option<Self> {
-        quote.price_bounded.then(|| {
-            PriceBound::strict(
-                f64::from(quote.price_volatility),
-                i64::from(quote.volatility_period_seconds),
-            )
-        })
+        crate::terms::read_price_bound(&quote.promises)
+            .map(|(volatility, period)| PriceBound::strict(volatility, period))
     }
 
     /// `k`, the volatility period of a time `elapsed_seconds` after the launch: 1 for

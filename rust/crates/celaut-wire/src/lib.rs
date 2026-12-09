@@ -41,6 +41,7 @@
 
 pub mod channel;
 pub mod chat;
+pub mod descriptors;
 pub mod error;
 pub mod gateway;
 pub mod hash;
@@ -50,6 +51,8 @@ pub mod offer;
 pub mod receipt;
 pub mod reputation;
 pub mod relay;
+pub mod evidence;
+pub mod schema;
 pub mod signed;
 pub mod skips;
 pub mod statement;

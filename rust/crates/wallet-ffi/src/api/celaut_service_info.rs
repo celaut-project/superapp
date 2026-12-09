@@ -10,9 +10,10 @@
 use std::path::PathBuf;
 
 use celaut_client::service_info::{read_service_info, read_service_info_of_file, ServiceInfo};
-use celaut_proto::celaut::service::api::{Protocol, Slot};
+use celaut_proto::celaut::service::api::Slot;
 use celaut_proto::celaut::service::{Clause, Network};
-use celaut_proto::celaut::{AmountKeyValue, Sysresources, Uint64KeyValue};
+use celaut_proto::celaut::{Descriptor, Layer, Rate};
+use celaut_balancer::quantities::{self, Score, Sysresources};
 
 use super::celaut::{error_of, invalid, CelautError};
 use super::celaut_db::db;
@@ -58,18 +59,28 @@ pub struct SysresourcesView {
     pub benchmark: Vec<NamedValueView>,
 }
 
+/// A branch of the protocol tree; siblings are alternatives, not a stack.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LayerView {
+    pub protocol: Option<ProtocolView>,
+    pub above: Vec<LayerView>,
+}
+
+/// A charge, its root-to-layer target, and its scope within that layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RateView {
+    pub descriptor: Option<ProtocolView>,
+    pub target: Vec<ProtocolView>,
+    pub scope: String,
+    pub value: String,
+}
+
 /// One port of the interface of the service.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApiSlotView {
-    /// The port inside the container.
-    pub port: i32,
-    /// The tags of the transport, for example `tcp`.
-    pub transport: Vec<String>,
-    /// The protocols on the transport, bottom to top.
-    pub protocol_stack: Vec<ProtocolView>,
-    /// MU for each call, by method name. Only for information.
-    pub mu_per_call: Vec<NamedValueView>,
-    /// True if this port follows the chat convention.
+    pub port: u32,
+    pub protocol: Vec<LayerView>,
+    pub rates: Vec<RateView>,
     pub chat: bool,
 }
 
@@ -82,7 +93,7 @@ pub struct NetworkView {
     /// The parameters, as `key=value` lines (empty if there are none).
     pub formal: String,
     /// The protocols that the peers of the domain must speak.
-    pub protocol_stack: Vec<ProtocolView>,
+    pub protocol: Vec<LayerView>,
 }
 
 /// Identical descendant instances that the service declares (nodo#538). The service
@@ -117,14 +128,14 @@ fn workload_views(clauses: &[Clause], initial: bool) -> Vec<WorkloadView> {
                 let resources = service
                     .and_then(|s| s.container.as_ref())
                     .and_then(|c| c.resources.as_ref())
-                    .and_then(|r| r.at_init.as_ref());
+                    .and_then(|r| quantities::of_container(r).ok());
                 views.push(WorkloadView {
                     initial,
                     clause: c as u32,
                     group: g as u32,
                     groups: clause.any_of.len() as u32,
                     count: w.count,
-                    resources: resources.map(resources_view),
+                    resources: resources.as_ref().map(|(init, _)| resources_view(init)),
                     has_dependency: w.dependency.is_some(),
                 });
             }
@@ -159,10 +170,8 @@ pub struct ServiceInfoView {
     pub resources_at_init: Option<SysresourcesView>,
     /// The most that the instance can use.
     pub resources_at_most: Option<SysresourcesView>,
-    /// The path of the configuration file in the container.
-    pub config_path: Vec<String>,
     /// The protocols that the service expects from the node.
-    pub node_protocols: Vec<ProtocolView>,
+    pub node_protocols: Vec<LayerView>,
     /// The environment variables that the service declares.
     pub environment: Vec<DeclaredVariableView>,
     pub slots: Vec<ApiSlotView>,
@@ -183,23 +192,30 @@ pub struct ServiceInfoView {
     pub truncated: bool,
 }
 
-fn protocol_view(p: &Protocol) -> ProtocolView {
+fn protocol_view(p: &Descriptor) -> ProtocolView {
     ProtocolView {
         tags: p.tags.clone(),
         prose: p.prose.clone(),
     }
 }
 
-fn amounts(list: &[AmountKeyValue]) -> Vec<NamedValueView> {
-    list.iter()
-        .map(|e| NamedValueView {
-            key: e.key.clone(),
-            value: e.value.as_ref().map(|a| a.n.clone()).unwrap_or_default(),
-        })
-        .collect()
+fn layer_view(layer: &Layer) -> LayerView {
+    LayerView {
+        protocol: layer.protocol.as_ref().map(protocol_view),
+        above: layer.above.iter().map(layer_view).collect(),
+    }
 }
 
-fn scores(list: &[Uint64KeyValue]) -> Vec<NamedValueView> {
+fn rate_view(rate: &Rate) -> RateView {
+    RateView {
+        descriptor: rate.descriptor.as_ref().map(protocol_view),
+        target: rate.target.iter().map(protocol_view).collect(),
+        scope: String::from_utf8_lossy(&rate.scope).into_owned(),
+        value: rate.value.as_ref().map(|a| a.n.clone()).unwrap_or_default(),
+    }
+}
+
+fn scores(list: &[Score]) -> Vec<NamedValueView> {
     list.iter()
         .filter_map(|e| {
             e.value.map(|v| NamedValueView {
@@ -224,23 +240,20 @@ fn resources_view(r: &Sysresources) -> SysresourcesView {
 fn slot_view(s: &Slot, chat_ports: &[u16]) -> ApiSlotView {
     ApiSlotView {
         port: s.port,
-        transport: s
-            .transport
-            .as_ref()
-            .map(|t| t.tags.clone())
-            .unwrap_or_default(),
-        protocol_stack: s.protocol_stack.iter().map(protocol_view).collect(),
-        mu_per_call: amounts(&s.mu_per_call),
+        protocol: s.protocol.iter().map(layer_view).collect(),
+        rates: s.rates.iter().map(rate_view).collect(),
         chat: u16::try_from(s.port).is_ok_and(|p| chat_ports.contains(&p)),
     }
 }
 
 fn network_view(n: &Network) -> NetworkView {
+    let domain = n.domain.as_ref();
+    let descriptor = domain.and_then(|p| p.descriptor.as_ref());
     NetworkView {
-        tags: n.tags.clone(),
-        prose: n.prose.clone(),
-        formal: String::from_utf8_lossy(&n.formal).trim().to_string(),
-        protocol_stack: n.protocol_stack.iter().map(protocol_view).collect(),
+        tags: descriptor.map(|d| d.tags.clone()).unwrap_or_default(),
+        prose: descriptor.map(|d| d.prose.clone()).unwrap_or_default(),
+        formal: domain.map(|d| String::from_utf8_lossy(&d.value).trim().to_string()).unwrap_or_default(),
+        protocol: n.protocol.iter().map(layer_view).collect(),
     }
 }
 
@@ -254,7 +267,7 @@ pub(crate) fn view_of(info: ServiceInfo) -> ServiceInfoView {
     } else {
         ChatSupportView::Supported
     };
-    let container = info.resources.as_ref();
+    let container = info.resources.as_ref().and_then(|r| quantities::of_container(r).ok());
     ServiceInfoView {
         prose: info.prose,
         architecture: info
@@ -268,18 +281,9 @@ pub(crate) fn view_of(info: ServiceInfo) -> ServiceInfoView {
             .as_ref()
             .map(|i| i.entry_path.clone())
             .unwrap_or_default(),
-        resources_at_init: container
-            .and_then(|r| r.at_init.as_ref())
-            .map(resources_view),
-        resources_at_most: container
-            .and_then(|r| r.at_most.as_ref())
-            .map(resources_view),
-        config_path: info
-            .config
-            .as_ref()
-            .map(|c| c.path.clone())
-            .unwrap_or_default(),
-        node_protocols: info.node_protocol_stack.iter().map(protocol_view).collect(),
+        resources_at_init: container.as_ref().map(|(init, _)| resources_view(init)),
+        resources_at_most: container.as_ref().map(|(_, most)| resources_view(most)),
+        node_protocols: info.node_protocol_stack.iter().map(layer_view).collect(),
         environment: info
             .environment
             .into_iter()
@@ -361,29 +365,34 @@ mod tests {
     use super::*;
     use celaut_client::service_info::Declared;
     use celaut_proto::celaut::service::api::Slot;
-    use celaut_proto::celaut::service::container::{Architecture, Init, Resources};
+    use celaut_proto::celaut::service::container::{Init, Resources};
     use celaut_proto::celaut::service::Api;
     use celaut_proto::celaut::Amount;
 
-    fn protocol(tags: &[&str]) -> Protocol {
-        Protocol {
+    fn protocol(tags: &[&str]) -> Descriptor {
+        Descriptor {
             tags: tags.iter().map(|t| t.to_string()).collect(),
             prose: String::new(),
             formal: Vec::new(),
         }
     }
 
-    fn chat_slot(port: i32) -> Slot {
+    fn layer(tags: &[&str]) -> Layer {
+        let mut roots = Vec::new();
+        for tag in tags.iter().rev() {
+            roots = vec![Layer { protocol: Some(protocol(&[tag])), above: roots }];
+        }
+        roots.remove(0)
+    }
+
+    fn chat_slot(port: u32) -> Slot {
         Slot {
             port,
-            transport: Some(protocol(&["tcp"])),
-            protocol_stack: vec![
-                protocol(&["http2"]),
-                protocol(&["grpc"]),
-                protocol(&["chat"]),
-            ],
-            mu_per_call: vec![AmountKeyValue {
-                key: "send".into(),
+            protocol: vec![layer(&["tcp", "http2", "grpc", "chat"])],
+            rates: vec![Rate {
+                descriptor: Some(protocol(&["per-call"])),
+                target: vec![protocol(&["tcp"]), protocol(&["http2"]), protocol(&["grpc"])],
+                scope: b"send".to_vec(),
                 value: Some(Amount { n: "5".into() }),
             }],
             policies: Vec::new(),
@@ -393,7 +402,7 @@ mod tests {
     fn info() -> ServiceInfo {
         ServiceInfo {
             prose: "p".into(),
-            architecture: Some(Architecture {
+            architecture: Some(Descriptor {
                 tags: vec!["linux/amd64".into()],
                 ..Default::default()
             }),
@@ -403,22 +412,17 @@ mod tests {
                 policies: Vec::new(),
             }),
             resources: Some(Resources {
-                at_init: Some(Sysresources {
-                    cpu_quota: Some(150_000),
-                    mem_limit: Some(1 << 20),
-                    benchmark: vec![
-                        Uint64KeyValue {
-                            key: "int_ops_per_sec".into(),
-                            value: Some(7),
-                        },
-                        Uint64KeyValue {
-                            key: "unset".into(),
-                            value: None,
-                        },
-                    ],
-                    ..Default::default()
+                at_init: quantities::resource_quantities(&Sysresources {
+                    cpu_quota: Some(150_000), mem_limit: Some(1 << 20), ..Default::default()
                 }),
-                at_most: None,
+                at_most: Vec::new(),
+                benchmarks: vec![celaut_proto::celaut::Quantity {
+                    descriptor: Some(Descriptor {
+                        formal: celaut_balancer::descriptors::BENCHMARKS[0].1.as_bytes().to_vec(),
+                        ..Default::default()
+                    }),
+                    value: Some(7),
+                }],
             }),
             environment: vec![Declared {
                 name: "KEY".into(),
@@ -429,7 +433,7 @@ mod tests {
                 slot: vec![
                     Slot {
                         port: 53,
-                        transport: Some(protocol(&["udp"])),
+                        protocol: vec![layer(&["udp"])],
                         ..Default::default()
                     },
                     chat_slot(8080),
@@ -437,8 +441,9 @@ mod tests {
                 payment_contracts: Vec::new(),
             }),
             networks: vec![Network {
-                tags: vec!["*".into()],
-                formal: b"pow.chain=ergo\n".to_vec(),
+                domain: Some(celaut_proto::celaut::Policy {
+                    descriptor: Some(protocol(&["*"])), value: b"pow.chain=ergo\n".to_vec(),
+                }),
                 ..Default::default()
             }],
             ..Default::default()
@@ -457,15 +462,15 @@ mod tests {
         assert_eq!(
             at_init.benchmark,
             vec![NamedValueView {
-                key: "int_ops_per_sec".into(),
+                key: celaut_balancer::descriptors::BENCHMARKS[0].0.into(),
                 value: "7".into()
             }]
         );
-        assert!(v.resources_at_most.is_none());
+        assert_eq!(v.resources_at_most.unwrap().cpu_cores, None);
         assert_eq!(v.environment[0].name, "KEY");
         assert_eq!(v.slots.len(), 2);
         assert!(!v.slots[0].chat && v.slots[1].chat);
-        assert_eq!(v.slots[1].mu_per_call[0].value, "5");
+        assert_eq!(v.slots[1].rates[0].value, "5");
         assert_eq!(v.networks[0].formal, "pow.chain=ergo");
         assert_eq!(v.chat, ChatSupportView::Supported);
         assert_eq!(v.chat_port, Some(8080));

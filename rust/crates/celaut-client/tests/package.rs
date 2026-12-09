@@ -9,9 +9,8 @@ use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
 use bee_rpc::hash::HashAlgorithm;
 use bee_rpc::pointer::block_pointer;
 use celaut_client::package::{inspect, read, save, Cancel, Layout, PackageError};
-use celaut_proto::celaut::metadata::hash_tag::Hash;
-use celaut_proto::celaut::metadata::HashTag;
-use celaut_proto::celaut::Metadata;
+use celaut_client::package::{HashTag, Metadata};
+use celaut_proto::celaut::Hash;
 use celaut_wire::gateway::SHA3_256_TYPE;
 use celaut_wire::{Buffers, WireError};
 use prost::Message;
@@ -106,26 +105,20 @@ fn id_of(service: &[Buffer]) -> [u8; 32] {
     hasher.finalize().as_slice().try_into().unwrap()
 }
 
-/// What `GetService` answers: the hash (4), the Metadata (5), the Service (6), and a
-/// flow control signal at the end.
+/// What `GetService` answers: the hash (4) and the Service (5) (nodo c2a61f6f
+/// `protos/gateway_bee.py`), and a flow control signal at the end.
 fn get_service_answer(content: &[u8]) -> Vec<Buffer> {
     answer_for(content, SERVICE_ID)
 }
 
 /// [`get_service_answer`] for the service `id`.
 fn answer_for(content: &[u8], id: [u8; 32]) -> Vec<Buffer> {
-    answer_tagged(content, id, &[])
-}
-
-/// [`answer_for`] with the names `tags` in its Metadata.
-fn answer_tagged(content: &[u8], id: [u8; 32], tags: &[&str]) -> Vec<Buffer> {
     let hash = Hash {
         r#type: SHA3_256_TYPE.to_vec(),
         value: id.to_vec(),
     };
     let mut out: Vec<Buffer> = serialize_part(&Part::new(4, hash.encode_to_vec())).collect();
-    out.extend(serialize_part(&Part::new(5, metadata_tagged(id, tags))));
-    out.extend(service_buffers(6, content));
+    out.extend(service_buffers(5, content));
     out.push(Buffer {
         signal: Some(true),
         ..Default::default()
@@ -178,11 +171,11 @@ async fn the_answer_of_get_service_is_saved_and_read_back_for_a_node() {
     // The signal of the call is not part of the package.
     assert!(back.iter().all(|b| b.signal.is_none()));
     let parts = parse(back);
-    assert_eq!(parts.iter().map(|p| p.index).collect::<Vec<_>>(), [4, 5, 6]);
+    assert_eq!(parts.iter().map(|p| p.index).collect::<Vec<_>>(), [4, 5]);
     let mut expected = b"before".to_vec();
     expected.extend(&content);
     expected.extend(b"after");
-    assert!(parts[2].data == expected, "the Service with its block");
+    assert!(parts[1].data == expected, "the Service with its block");
     std::fs::remove_dir_all(d).unwrap();
 }
 
@@ -202,8 +195,9 @@ async fn a_nodo_export_gets_the_indices_of_start_service() {
     assert_eq!(info.service_id, Some(SERVICE_ID), "from the Metadata");
     assert!(info.has_service);
 
+    // The Metadata is local to nodo (`registry.Metadata`): a node does not take it.
     let parts = parse(collect(read(path, info.layout, Cancel::new())).await.unwrap());
-    assert_eq!(parts.iter().map(|p| p.index).collect::<Vec<_>>(), [5, 6]);
+    assert_eq!(parts.iter().map(|p| p.index).collect::<Vec<_>>(), [5]);
     std::fs::remove_dir_all(d).unwrap();
 }
 
@@ -308,7 +302,7 @@ async fn a_package_is_loaded_into_the_library_under_its_service_id() {
     let d = dir();
     let source = d.join("picked.bee");
     let content = vec![5u8; 2 * 1024 * 1024];
-    let id = id_of(&service_buffers(6, &content));
+    let id = id_of(&service_buffers(5, &content));
     save(stream(answer_for(&content, id)), &source, &Cancel::new()).await.unwrap();
     let size = std::fs::metadata(&source).unwrap().len();
 
@@ -323,7 +317,7 @@ async fn a_package_is_loaded_into_the_library_under_its_service_id() {
     assert!(!d.join("packages/library").join("1111.partial").exists());
     // What is in the library can be read for a node.
     let parts = parse(collect(read(imported.path.clone(), imported.info.layout, Cancel::new())).await.unwrap());
-    assert_eq!(parts.iter().map(|p| p.index).collect::<Vec<_>>(), [4, 5, 6]);
+    assert_eq!(parts.iter().map(|p| p.index).collect::<Vec<_>>(), [4, 5]);
     std::fs::remove_dir_all(d).unwrap();
 }
 
@@ -543,7 +537,7 @@ async fn a_package_can_be_loaded_without_the_content_of_its_blocks() {
     let d = dir();
     let source = d.join("picked.bee");
     let content = vec![5u8; 2 * 1024 * 1024];
-    let id = id_of(&service_buffers(6, &content));
+    let id = id_of(&service_buffers(5, &content));
     save(stream(answer_for(&content, id)), &source, &Cancel::new()).await.unwrap();
     let size = std::fs::metadata(&source).unwrap().len();
 
@@ -563,7 +557,7 @@ async fn a_package_can_be_loaded_without_the_content_of_its_blocks() {
     // What is outside the block is still there, with the two markers and not the content.
     let all = records_of(&imported.path).await;
     let chunks: Vec<&[u8]> = all.iter().filter_map(|b| b.chunk.as_deref()).collect();
-    // (The other chunks are the hash and the Metadata, before the Service.)
+    // (The other chunk is the hash, before the Service.)
     let service_chunks: Vec<&[u8]> = chunks.iter().rev().take(2).rev().copied().collect();
     assert_eq!(service_chunks, [&b"before"[..], &b"after"[..]]);
     assert!(chunks.iter().all(|c| c.len() < 1_000), "the content of the block is in the file");
@@ -653,7 +647,7 @@ async fn a_check_that_stopped_goes_on_from_its_saved_state_at_any_byte() {
     use celaut_client::package::Check;
     let d = dir();
     let content: Vec<u8> = (0..400_000usize).map(|i| (i * 7 % 251) as u8).collect();
-    let id = id_of(&service_buffers(6, &content));
+    let id = id_of(&service_buffers(5, &content));
     let file = d.join("whole.bee");
     save(stream(answer_for(&content, id)), &file, &Cancel::new()).await.unwrap();
     let bytes = std::fs::read(&file).unwrap();
@@ -708,7 +702,7 @@ async fn a_package_is_loaded_from_a_reader_with_only_the_small_file_on_the_disk(
     use celaut_client::package::{import_reader, library_path, Storage};
     let d = dir();
     let content = vec![9u8; 3 * 1024 * 1024];
-    let id = id_of(&service_buffers(6, &content));
+    let id = id_of(&service_buffers(5, &content));
     let source = d.join("source.bee");
     save(stream(answer_for(&content, id)), &source, &Cancel::new()).await.unwrap();
     let bytes = std::fs::read(&source).unwrap();
@@ -760,7 +754,7 @@ async fn a_reader_that_fails_the_check_or_is_cancelled_leaves_nothing_in_the_lib
     use celaut_client::package::{import_reader, Storage};
     let d = dir();
     let content = vec![1u8; 500_000];
-    let id = id_of(&service_buffers(6, &content));
+    let id = id_of(&service_buffers(5, &content));
     let source = d.join("source.bee");
     save(stream(answer_for(&content, id)), &source, &Cancel::new()).await.unwrap();
     let bytes = std::fs::read(&source).unwrap();
@@ -818,8 +812,13 @@ async fn the_space_of_the_packages_is_read_from_the_files() {
 async fn the_first_tag_of_the_metadata_is_the_main_name() {
     let d = dir();
     let path = d.join("tagged.bee");
-    let answer = answer_tagged(&[1u8; 64], SERVICE_ID, &["", " Echo Chat ", "other"]);
-    save(stream(answer), &path, &Cancel::new()).await.unwrap();
+    // Only a `nodo export` has a Metadata: the answer of `GetService` has none.
+    let metadata = metadata_tagged(SERVICE_ID, &["", " Echo Chat ", "other"]);
+    let mut file: Vec<Buffer> = serialize_part(&Part::new(1, metadata)).collect();
+    file.extend(service_buffers(2, &[1u8; 64]));
+    let mut raw = Vec::new();
+    bee_rpc::bee_file::write_bee(&mut raw, file).unwrap();
+    std::fs::write(&path, raw).unwrap();
     let info = inspect(&path).await.unwrap();
     assert_eq!(info.service_id, Some(SERVICE_ID));
     assert_eq!(info.tag.as_deref(), Some("Echo Chat"));

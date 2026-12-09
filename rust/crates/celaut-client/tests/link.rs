@@ -18,9 +18,8 @@ use celaut_client::link::{
     LinkProgress, Opened, Source,
 };
 use celaut_client::package::{library_path, Cancel, Check, Layout, PackageError};
-use celaut_proto::celaut::metadata::hash_tag::Hash;
-use celaut_proto::celaut::metadata::HashTag;
-use celaut_proto::celaut::Metadata;
+use celaut_client::package::{HashTag, Metadata};
+use celaut_proto::celaut::Hash;
 use celaut_wire::gateway::SHA3_256_TYPE;
 use futures::future::BoxFuture;
 use prost::Message;

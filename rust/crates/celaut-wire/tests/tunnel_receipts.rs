@@ -18,7 +18,7 @@ use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
 use celaut_proto::celaut::{Amount, TunnelCheckpoint, TunnelRequest};
 use celaut_wire::hash::Algorithm;
 use celaut_wire::receipt::{self, Chain, DIRECTION_IN, DIRECTION_OUT};
-use celaut_wire::tunnel::open;
+use celaut_wire::tunnel::{open, receipts_policy};
 use celaut_wire::{ReceiptEvent, ReceiptSink, StreamReceipt};
 use prost::Message;
 use tokio::sync::mpsc;
@@ -89,7 +89,7 @@ impl Relay {
                 &Algorithm::Blake2b256.type_bytes(),
             ),
             session: SESSION.to_vec(),
-            slot: 8080,
+            port: 8080,
             seq: self.seq,
             close,
             into_instance: Some(ins.to_proto()),
@@ -128,8 +128,12 @@ async fn node(
     while let Ok(Some(buffer)) = request.message().await {
         for p in parser.push(buffer).unwrap() {
             if p.index == 1 {
-                *asked.lock().unwrap() =
-                    Some(TunnelRequest::decode(p.data.as_slice()).unwrap().receipts);
+                *asked.lock().unwrap() = Some(
+                    TunnelRequest::decode(p.data.as_slice())
+                        .unwrap()
+                        .policies
+                        .contains(&receipts_policy()),
+                );
                 continue;
             }
             if kind == Node::Early {

@@ -486,14 +486,18 @@ fn kind_name(kind: &Kind) -> &str {
     }
 }
 
-/// The `refunds_seq` of the detail of a `refund`, if it has one.
+/// The `refunds_seq` of the detail of a `refund`, if it has one: nodo
+/// `statement_check._detail_int` of the value of the kind (`ledger.parse_kind_value`: lines
+/// `key=value`, the last line of a key wins; `integer_text.integer_of`: `0` or digits with no
+/// leading zero).
 fn refunds_seq(detail: &str) -> Option<u64> {
-    let value: serde_json::Value = serde_json::from_str(detail).ok()?;
-    match value.get("refunds_seq")? {
-        serde_json::Value::String(text) => text.parse().ok(),
-        serde_json::Value::Number(n) => n.as_u64(),
-        _ => None,
-    }
+    let (_, text) = detail
+        .split('\n')
+        .filter_map(|line| line.split_once('='))
+        .rfind(|(key, _)| *key == "refunds_seq")?;
+    let canonical = text == "0"
+        || (!text.is_empty() && !text.starts_with('0') && text.bytes().all(|b| b.is_ascii_digit()));
+    canonical.then(|| text.parse().ok()).flatten()
 }
 
 // ─── The quote and the read ───────────────────────────────────────────────
@@ -663,7 +667,12 @@ pub async fn read<T: Transport>(
         now,
     )
     .await?;
-    if statement.statement.account_ref != quote.account_ref {
+    let account_ref = statement
+        .statement
+        .account_ref
+        .as_ref()
+        .map(celaut_wire::hash::id);
+    if account_ref.as_deref() != Some(quote.account_ref.as_str()) {
         return Err(SpendingError::OtherAccount);
     }
     tally.fold(&statement, now, utc_offset_s);

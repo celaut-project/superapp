@@ -8,7 +8,8 @@
 //! ([`crate::invite::plan`]): it never leaves the Tor network. On a direct route it goes
 //! last, because the phone cannot open it.
 
-use celaut_proto::celaut::Peer;
+use celaut_balancer::descriptors::ADDRESS_EXPIRY;
+use celaut_proto::celaut::{Peer, Uri};
 use data_encoding::BASE32_NOPAD;
 
 use crate::invite::{onion_text, Via, TAG_ONION};
@@ -39,6 +40,28 @@ pub fn is_onion_v3_host(host: &str) -> bool {
     raw.len() == 35 && raw[34] == 3 && onion_text(&raw[..32]) == host
 }
 
+/// nodo `uri_facts.expiry_of`: the expiry of `uri` in seconds since 1970 (the first fact
+/// `address-expiry`), or 0 if it gives none or a value that is not a decimal below 2^64.
+pub fn expiry_of(uri: &Uri) -> u64 {
+    let Some(fact) = uri.facts.iter().find(|f| {
+        f.descriptor
+            .as_ref()
+            .is_some_and(|d| d.formal == ADDRESS_EXPIRY.as_bytes())
+    }) else {
+        return 0;
+    };
+    let v = &fact.value;
+    let decimal = (v.as_slice() == b"0" || (!v.is_empty() && v.len() <= 20 && v[0] != b'0'))
+        && v.iter().all(u8::is_ascii_digit);
+    if !decimal {
+        return 0;
+    }
+    std::str::from_utf8(v)
+        .ok()
+        .and_then(|t| t.parse::<u64>().ok())
+        .unwrap_or(0)
+}
+
 /// The onion addresses (`host:port`) that `peer` announces, in its order, with no
 /// repeats. Only an address whose transport is `tor-onion-v3` and whose host is a valid v3
 /// onion name counts. An address that expired by `now_unix` (`expiry_unix_timestamp`, 0
@@ -49,13 +72,17 @@ pub fn is_onion_v3_host(host: &str) -> bool {
 pub fn advertised_onions(peer: &Peer, now_unix: i64) -> Vec<String> {
     let mut onions: Vec<String> = Vec::new();
     for uri in &peer.uri {
-        let onion_transport = uri.transport.as_ref().is_some_and(|t| {
-            t.tags
-                .iter()
-                .any(|tag| tag.trim().eq_ignore_ascii_case(TAG_ONION))
+        // nodo `transport_stack.transport_tags`: the tags of the roots of the tree.
+        let onion_transport = uri.protocol.iter().any(|root| {
+            root.protocol.as_ref().is_some_and(|t| {
+                t.tags
+                    .iter()
+                    .any(|tag| tag.trim().eq_ignore_ascii_case(TAG_ONION))
+            })
         });
         let host = uri.ip.trim().to_ascii_lowercase();
-        let expired = uri.expiry_unix_timestamp != 0 && uri.expiry_unix_timestamp <= now_unix;
+        let expiry = expiry_of(uri);
+        let expired = expiry != 0 && i128::from(expiry) <= i128::from(now_unix);
         let Ok(port) = u16::try_from(uri.port) else {
             continue;
         };
@@ -93,24 +120,37 @@ pub fn order(addresses: &[String], via: Via) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use celaut_proto::celaut::peer::uri::Protocol;
-    use celaut_proto::celaut::peer::Uri;
+    use celaut_proto::celaut::{Descriptor, Layer, Policy};
 
     /// The onion of the key 0x01 × 32.
     fn onion() -> String {
         onion_text(&[1u8; 32])
     }
 
-    fn uri(ip: &str, port: i32, tag: &str) -> Uri {
+    fn uri(ip: &str, port: u32, tag: &str) -> Uri {
         Uri {
             ip: ip.into(),
             port,
-            transport: Some(Protocol {
-                tags: vec![tag.into()],
-                ..Default::default()
-            }),
+            protocol: vec![Layer {
+                protocol: Some(Descriptor {
+                    tags: vec![tag.into()],
+                    ..Default::default()
+                }),
+                above: Vec::new(),
+            }],
             ..Default::default()
         }
+    }
+
+    /// nodo `uri_facts.set_expiry`: the fact `address-expiry` with `value`.
+    fn expires(uri: &mut Uri, value: &str) {
+        uri.facts.push(Policy {
+            descriptor: Some(Descriptor {
+                formal: ADDRESS_EXPIRY.as_bytes().to_vec(),
+                ..Default::default()
+            }),
+            value: value.as_bytes().to_vec(),
+        });
     }
 
     fn peer(uris: Vec<Uri>) -> Peer {
@@ -174,7 +214,7 @@ mod tests {
             // Bad ports.
             uri(&onion(), 0, TAG_ONION),
             uri(&onion(), 70_000, TAG_ONION),
-            uri(&onion(), -1, TAG_ONION),
+            uri(&onion(), u32::MAX, TAG_ONION),
         ]);
         assert!(advertised_onions(&p, 1_000).is_empty());
     }
@@ -196,10 +236,11 @@ mod tests {
     #[test]
     fn an_expired_onion_is_left_out_and_zero_means_no_expiry() {
         let mut expired = uri(&onion(), 1, TAG_ONION);
-        expired.expiry_unix_timestamp = 1_000;
+        expires(&mut expired, "1000");
         let mut later = uri(&onion(), 2, TAG_ONION);
-        later.expiry_unix_timestamp = 1_001;
-        let never = uri(&onion(), 3, TAG_ONION);
+        expires(&mut later, "1001");
+        let mut never = uri(&onion(), 3, TAG_ONION);
+        expires(&mut never, "0");
         let p = peer(vec![expired, later, never]);
         assert_eq!(
             advertised_onions(&p, 1_000),

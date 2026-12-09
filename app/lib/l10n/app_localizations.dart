@@ -12404,7 +12404,7 @@ abstract class AppLocalizations {
   /// No description provided for @btcNetTestnet.
   ///
   /// In en, this message translates to:
-  /// **'Testnet (test)'**
+  /// **'Testnet4 (test)'**
   String get btcNetTestnet;
 
   /// No description provided for @btcNetSignet.

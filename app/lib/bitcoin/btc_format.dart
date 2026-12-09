@@ -43,7 +43,7 @@ int? parseBtc(String text) {
 /// public explorer has.
 String? btcExplorerTx(String network, String txid) => switch (network) {
       'mainnet' => 'https://mempool.space/tx/$txid',
-      'testnet' => 'https://mempool.space/testnet/tx/$txid',
+      'testnet' => 'https://mempool.space/testnet4/tx/$txid',
       'signet' => 'https://mempool.space/signet/tx/$txid',
       _ => null,
     };

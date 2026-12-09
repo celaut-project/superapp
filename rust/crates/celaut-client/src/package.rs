@@ -1,9 +1,9 @@
 //! A service as a package: the Buffers that give it to a node that does not have it
 //! (`docs/celaut/package.md`).
 //!
-//! A node takes a service in `StartService` or `GetServiceEstimatedCost`: the hashes
-//! (index 4), the Metadata (index 5) and the Service (index 6), with the blocks of the
-//! Service. The app gets these Buffers from `GetService` of another node, or from a
+//! A node takes a service in `StartService` or `GetServiceEstimatedCost`: the hash
+//! (index 4) and the Service (index 5), with the blocks of the Service (nodo c2a61f6f
+//! `protos/gateway_bee.py`: `StartService_input_indices`). The app gets these Buffers from `GetService` of another node, or from a
 //! `.celaut.bee` file that `nodo export` wrote. Both can be large, so this module moves
 //! them as a stream, one Buffer at a time, and keeps them in a `.bee` file on the
 //! phone, never in memory:
@@ -13,8 +13,9 @@
 //!   the Metadata or from a hash part. It stops before the Service.
 //! - [`check_file`] checks a `.bee` file with [`Check`]: each block hashes to its id, and
 //!   the whole Service hashes to the service id.
-//! - [`read`] gives the Buffers of a `.bee` file for a node: the head indices of a
-//!   `nodo export` file (1 Metadata, 2 Service) become 5 and 6.
+//! - [`read`] gives the Buffers of a `.bee` file for a node: the Service of a `nodo export`
+//!   file (1 Metadata, 2 Service) becomes 5, and its Metadata, local to nodo
+//!   (`registry.Metadata`), is not sent.
 //! - [`strip_filesystem`] copies a `.bee` file, checking it, without the content of the blocks of
 //!   its Service (the filesystem of the container), to save space in the library.
 //! - [`import_reader`] loads a package from any reader, and [`Check::stripping`] with
@@ -30,8 +31,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use bee_rpc::buffer::Buffer;
-use celaut_proto::celaut::metadata::hash_tag::Hash;
-use celaut_proto::celaut::Metadata;
+use celaut_proto::celaut::Hash;
 use celaut_wire::gateway::SHA3_256_TYPE;
 use celaut_wire::{Buffers, WireError};
 use prost::Message;
@@ -98,28 +98,28 @@ pub enum PackageError {
 /// The indices of the parts of a package.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Layout {
-    /// The indices of `StartService` and of the answer of `GetService`: 4 hashes, 5
-    /// Metadata, 6 Service.
+    /// The indices of `StartService` and of the answer of `GetService`: 4 hash, 5 Service.
     Gateway,
     /// The indices of `nodo export`: 1 Metadata, 2 Service.
     NodoExport,
 }
 
 impl Layout {
-    /// The index of the Metadata and of the Service.
-    fn indices(self) -> (i32, i32) {
+    /// The index of the Metadata, if the layout has one, and of the Service.
+    fn indices(self) -> (Option<i32>, i32) {
         match self {
-            Layout::Gateway => (5, 6),
-            Layout::NodoExport => (1, 2),
+            Layout::Gateway => (None, 5),
+            Layout::NodoExport => (Some(1), 2),
         }
     }
 
-    /// The index for a node of a head index of this layout.
-    fn for_node(self, index: i32) -> i32 {
+    /// The index for a node of a head index of this layout. `None` for the Metadata of
+    /// `nodo export`: a node does not take it.
+    fn for_node(self, index: i32) -> Option<i32> {
         match (self, index) {
-            (Layout::NodoExport, 1) => 5,
-            (Layout::NodoExport, 2) => 6,
-            (_, other) => other,
+            (Layout::NodoExport, 1) => None,
+            (Layout::NodoExport, 2) => Some(5),
+            (_, other) => Some(other),
         }
     }
 }
@@ -277,6 +277,27 @@ async fn next_record<R: tokio::io::AsyncRead + Unpin>(
         .map_err(|e| PackageError::Invalid(format!("a record is not a Buffer: {e}")))
 }
 
+/// The part of `registry.Metadata` (nodo `protos/registry.proto`) that names the service:
+/// `hashtag.hash` and `hashtag.tag`. It is local to nodo and not in the contract, so it is
+/// not generated.
+#[derive(Clone, PartialEq, Message)]
+pub struct Metadata {
+    /// `Metadata.hashtag`.
+    #[prost(message, optional, tag = "1")]
+    pub hashtag: Option<HashTag>,
+}
+
+/// `registry.Metadata.HashTag`, with its hashes and its tags.
+#[derive(Clone, PartialEq, Message)]
+pub struct HashTag {
+    /// `HashTag.hash`.
+    #[prost(message, repeated, tag = "1")]
+    pub hash: Vec<Hash>,
+    /// `HashTag.tag`.
+    #[prost(string, repeated, tag = "2")]
+    pub tag: Vec<String>,
+}
+
 /// The id of the service in a Metadata: its SHA3-256 hash.
 fn id_in_metadata(metadata: &Metadata) -> Option<[u8; 32]> {
     metadata
@@ -345,7 +366,7 @@ pub async fn inspect(path: &Path) -> Result<PackageInfo, PackageError> {
         if buffer.separator == Some(true) {
             if let (Some((index, data)), Some(l)) = (open.take(), layout) {
                 let (metadata_index, _) = l.indices();
-                if index == metadata_index {
+                if Some(index) == metadata_index {
                     let metadata = Metadata::decode(data.as_slice())
                         .map_err(|e| PackageError::Invalid(format!("the Metadata: {e}")))?;
                     service_id = service_id.or(id_in_metadata(&metadata));
@@ -409,6 +430,7 @@ pub fn read(path: PathBuf, layout: Layout, cancel: Cancel) -> Buffers {
             }
         };
         let mut reader = BufReader::new(file);
+        let mut skipping = false;
         loop {
             if cancel.is_cancelled() {
                 let _ = tx.send(failed(PackageError::Cancelled)).await;
@@ -417,7 +439,15 @@ pub fn read(path: PathBuf, layout: Layout, cancel: Cancel) -> Buffers {
             let item = match next_record(&mut reader).await {
                 Ok(Some(mut buffer)) => {
                     if let Some(head) = buffer.head.as_mut() {
-                        head.index = layout.for_node(head.index);
+                        match layout.for_node(head.index) {
+                            Some(index) => head.index = index,
+                            None => skipping = true,
+                        }
+                    }
+                    // The Buffers of a part that the node does not take, to its separator.
+                    if skipping {
+                        skipping = buffer.separator != Some(true);
+                        continue;
                     }
                     Ok(buffer)
                 }
@@ -763,7 +793,7 @@ impl Check {
             return Ok(());
         }
         let data = std::mem::take(&mut self.small);
-        if index == layout.indices().0 {
+        if Some(index) == layout.indices().0 {
             let metadata = Metadata::decode(data.as_slice())
                 .map_err(|e| PackageError::Invalid(format!("the Metadata: {e}")))?;
             self.service_id = self.service_id.or(id_in_metadata(&metadata));

@@ -1,6 +1,6 @@
 //! `ServiceTunnel`: a byte stream to one port of an instance, through the node.
 //!
-//! The request is a `TunnelRequest{token, instance_ref, slot, receipts, remaining_hops}` at index
+//! The request is a `TunnelRequest{token, instance_ref, port, policies}` at index
 //! 1, then each payload at index 0. A caller that holds the token of an ancestor names a
 //! descendant with `instance_ref` ([`TunnelOpener::open_descendant_tunnel`]). The answer is the
 //! bytes of the service at index 0 (`docs/celaut/wire.md`, section 5), and the `Signed`
@@ -15,7 +15,7 @@
 //!
 //! # Receipts
 //!
-//! The client always asks for receipts (`TunnelRequest.receipts`), and it accepts index 2
+//! The client always asks for receipts (the setting `receipts` of `TunnelRequest.policies`), and it accepts index 2
 //! also when it did not ask: a node can send receipts to every caller. Each message
 //! that this side sends at index 0 is one event of the `in` chain, and each message
 //! that it gets at index 0 is one event of the `out` chain ([`crate::receipt`]). The
@@ -31,7 +31,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
-use celaut_proto::celaut::{Hash, Signed, TunnelCheckpoint, TunnelRequest};
+use celaut_proto::celaut::{Descriptor, Hash, Policy, Signed, TunnelCheckpoint, TunnelRequest};
 use prost::Message;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
@@ -286,15 +286,33 @@ fn open_with(
     }
 }
 
-/// The handshake of a tunnel: the token, the slot, and the receipts, which the client
-/// always asks for.
+/// The setting `receipts` with an empty value (nodo `src/utils/policies.py`: `make(RECEIPTS,
+/// b"")`). nodo `make` also copies the prose of the file; a node compares only the formal
+/// (`policies.check_list`). TODO(phase3): carry the prose of the file as `make` does.
+pub fn receipts_policy() -> Policy {
+    Policy {
+        descriptor: Some(Descriptor {
+            tags: vec![
+                "receipts".to_string(),
+                "tunnel receipts".to_string(),
+                "checkpoints".to_string(),
+            ],
+            prose: String::new(),
+            formal: crate::descriptors::RECEIPTS.as_bytes().to_vec(),
+        }),
+        value: Vec::new(),
+    }
+}
+
+/// The handshake of a tunnel: the token, the port of the slot, and the receipts, which the
+/// client always asks for (nodo `src/tunneling/rpc_tunnel.py`: `tunnel_request(token, slot,
+/// receipts=True)`).
 pub fn handshake(token: &str, slot: u16) -> TunnelRequest {
     TunnelRequest {
         token: token.to_string(),
         instance_ref: None,
-        slot: slot.to_string(),
-        receipts: true,
-        remaining_hops: None,
+        port: u32::from(slot),
+        policies: vec![receipts_policy()],
     }
 }
 
@@ -307,13 +325,23 @@ pub fn descendant_handshake(
     slot: u16,
     remaining_hops: Option<u32>,
 ) -> TunnelRequest {
+    // nodo `src/tunneling/rpc_tunnel.py`: `tunnel_request`: the settings sorted by formal.
+    let mut policies = vec![receipts_policy()];
+    policies.extend(remaining_hops.map(crate::statement::remaining_hops));
+    policies.sort_by(|a, b| formal_of(a).cmp(formal_of(b)));
     TunnelRequest {
         token: token.to_string(),
         instance_ref: Some(instance_ref.clone()),
-        slot: slot.to_string(),
-        receipts: true,
-        remaining_hops,
+        port: u32::from(slot),
+        policies,
     }
+}
+
+fn formal_of(policy: &Policy) -> &[u8] {
+    policy
+        .descriptor
+        .as_ref()
+        .map_or(&[][..], |d| d.formal.as_slice())
 }
 
 /// How the receipts of the stream name the execution.
@@ -828,8 +856,8 @@ mod tests {
     #[test]
     fn the_handshake_comes_first_then_the_payloads_at_index_0() {
         let handshake = handshake("tok", 8080);
-        assert!(handshake.receipts);
-        assert_eq!(handshake.slot, "8080");
+        assert_eq!(handshake.policies, vec![receipts_policy()]);
+        assert_eq!(handshake.port, 8080);
         assert_eq!(handshake.instance_ref, None);
         let big = vec![7u8; MAX_PAYLOAD + 10];
         let buffers = request_buffers(
@@ -853,7 +881,10 @@ mod tests {
         let instance_ref = hash::blake2b_256(b"child");
         let handshake = descendant_handshake("tok", &instance_ref, 80, Some(2));
         assert_eq!(handshake.instance_ref, Some(instance_ref.clone()));
-        assert_eq!(handshake.remaining_hops, Some(2));
+        assert!(handshake.policies.contains(&receipts_policy()));
+        assert!(handshake
+            .policies
+            .contains(&crate::statement::remaining_hops(2)));
         match execution_of(&handshake) {
             ExecutionKey::InstanceRef(h) => assert_eq!(h, instance_ref),
             other => panic!("{other:?}"),

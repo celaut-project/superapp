@@ -9,8 +9,8 @@
 use celaut_client::{
     connect_and_fetch, ClientError, DepositError, FilePeerStore, NodeInfo, PeerError, Refusal,
 };
-use celaut_proto::celaut::peer::Uri;
-use celaut_proto::celaut::{ArchitectureResources, Contract, ContractRate, Sysresources};
+use celaut_proto::celaut::Uri;
+use celaut_proto::celaut::{ArchitectureResources, Contract, ContractRate};
 use celaut_wire::{ConnectOptions, Connection, IdentityError, WireError};
 
 /// One key and its value, as text.
@@ -228,17 +228,9 @@ fn uri_view(uri: &Uri) -> NodeUriView {
     NodeUriView {
         ip: uri.ip.clone(),
         port: u32::try_from(uri.port).unwrap_or_default(),
-        expiry_unix_timestamp: uri.expiry_unix_timestamp,
-        transport: uri
-            .transport
-            .as_ref()
-            .map(|t| first_tag(&t.tags))
-            .unwrap_or_default(),
-        protocols: uri
-            .protocol_stack
-            .iter()
-            .map(|p| first_tag(&p.tags))
-            .collect(),
+        expiry_unix_timestamp: i64::try_from(celaut_client::node_addresses::expiry_of(uri)).unwrap_or(i64::MAX),
+        transport: uri.protocol.iter().filter_map(|l| l.protocol.as_ref()).map(|d| first_tag(&d.tags)).collect::<Vec<_>>().join("/"),
+        protocols: uri.protocol.iter().flat_map(|l| &l.above).filter_map(|l| l.protocol.as_ref()).map(|d| first_tag(&d.tags)).collect(),
     }
 }
 
@@ -267,7 +259,7 @@ fn to_i64(value: Option<u64>) -> Option<i64> {
 
 fn resources_view(entry: &ArchitectureResources) -> NodeResourcesView {
     let architecture = entry.architecture.clone().unwrap_or_default().tags;
-    let r: Sysresources = entry.resources.clone().unwrap_or_default();
+    let r = celaut_balancer::quantities::announcement_of(entry).unwrap_or_default();
     let period = r.cpu_period.filter(|p| *p > 0).unwrap_or(100_000);
     NodeResourcesView {
         architecture: architecture.first().cloned().unwrap_or_default(),
@@ -291,14 +283,14 @@ fn view_of(info: &NodeInfo) -> PeerInfoView {
         .rates
         .iter()
         .map(|e| KeyValueView {
-            key: e.key.clone(),
+            key: e.descriptor.as_ref().map(|d| d.tags.join(", ")).unwrap_or_default(),
             value: e.value.clone().unwrap_or_default().n,
         })
         .collect();
     rates.sort_by(|a, b| a.key.cmp(&b.key));
     PeerInfoView {
         peer_id: info.peer_id.clone(),
-        ts: peer.ts,
+        ts: i64::try_from(peer.ts).unwrap_or(i64::MAX),
         uris: peer.uri.iter().map(uri_view).collect(),
         rates,
         payment_contracts: peer.payment_contracts.iter().map(contract_view).collect(),

@@ -7695,7 +7695,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get btcNetMainnet => 'Mainnet (real bitcoin)';
 
   @override
-  String get btcNetTestnet => 'Testnet (test)';
+  String get btcNetTestnet => 'Testnet4 (test)';
 
   @override
   String get btcNetSignet => 'Signet (test)';

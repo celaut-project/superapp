@@ -28,6 +28,7 @@ import 'package:argus_wallet/celaut/cards_effects.dart';
 import 'package:argus_wallet/celaut/chat/gen/cards.pb.dart' as cpb;
 import 'package:argus_wallet/celaut/chat_artifacts.dart';
 import 'package:argus_wallet/celaut/chat_client.dart';
+import 'package:argus_wallet/celaut/chat_corrector.dart' show CorrectorReport;
 import 'package:argus_wallet/celaut/chat_done_watcher.dart';
 import 'package:argus_wallet/celaut/chat_groups.dart';
 import 'package:argus_wallet/celaut/chat_prefs.dart';
@@ -396,7 +397,7 @@ const _declared = [
 ];
 
 final _networks = [
-  NetworkView(tags: const ['api.openai.com'], prose: 'The model API', formal: '', protocolStack: [_p(['https'])]),
+  NetworkView(tags: const ['api.openai.com'], prose: 'The model API', formal: '', protocol: [_layer([_p(['https'])])]),
 ];
 
 /// A service with every part, and a chat port.
@@ -412,22 +413,21 @@ ServiceInfoView _serviceInfo() => ServiceInfoView(
         bench: const [NamedValueView(key: 'int_ops_per_sec', value: '1000000')],
       ),
       resourcesAtMost: _res(mem: 512 * 1024 * 1024),
-      configPath: const ['__config__'],
-      nodeProtocols: [_p(['grpc'])],
+      nodeProtocols: [_layer([_p(['grpc'])])],
       environment: _declared,
       slots: [
         ApiSlotView(
           port: 8080,
-          transport: const ['tcp'],
-          protocolStack: [_p(['http2']), _p(['grpc']), _p(['chat'], 'The chat of the summarizer')],
-          muPerCall: const [NamedValueView(key: 'send', value: '5')],
+          protocol: [_layer([_p(['tcp']), _p(['http2']), _p(['grpc']), _p(['chat'], 'The chat of the summarizer')])],
+          rates: [RateView(descriptor: _p(['per-call']), target: [_p(['tcp']), _p(['http2']), _p(['grpc'])],
+              scope: 'send', value: '5')],
           chat: true,
         ),
-        const ApiSlotView(port: 9090, transport: ['tcp'], protocolStack: [], muPerCall: [], chat: false),
+        ApiSlotView(port: 9090, protocol: [_layer([_p(['tcp'])])], rates: [], chat: false),
       ],
       networks: [
         ..._networks,
-        const NetworkView(tags: ['*'], prose: '', formal: '', protocolStack: []),
+        const NetworkView(tags: ['*'], prose: '', formal: '', protocol: []),
       ],
       workloads: [
         WorkloadView(initial: false, clause: 0, group: 0, groups: 1, count: 3, resources: _res(cores: 2),
@@ -1265,3 +1265,6 @@ void main() {
     act: _tapOpen,
   );
 }
+
+LayerView _layer(List<ProtocolView> path) => LayerView(protocol: path.first,
+    above: path.length == 1 ? [] : [_layer(path.sublist(1))]);

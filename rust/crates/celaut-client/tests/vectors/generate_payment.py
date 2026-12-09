@@ -1,6 +1,6 @@
 """Known-answer vectors of the payment side, made with the nodo code.
 
-Run from a nodo checkout (nodo working tree of 2026-11-24):
+Run from a nodo checkout (nodo c2a61f6f):
 
     cd <nodo> && PYTHONPATH=. venv/bin/python <this file> > payment_vectors.json
 
@@ -9,6 +9,9 @@ written in nodo. The vectors are used by:
 
 - `celaut-client/tests/nodo_payment.rs`: the `Contract.ledger` and `Contract.protocol` that a
   node advertises (`ledger_descriptors`) must be read by `ErgPayment` and `BtcPayment`.
+  `min_confirmations` has values of the `min_confirmations` xattr and what nodo reads from
+  them (`ledger_descriptors.declared_min_confirmations`): a number, null when absent, or the
+  error.
 - `wallet-btc/tests/nodo_vectors.rs`: the BIP-84 key at index 0 of a mnemonic
   (`signer.derive_wallet_key`): address, scriptPubKey, hash160, and the `OP_RETURN` script of
   the deposit token (`signer.op_return_script`).
@@ -30,6 +33,7 @@ from src.payment_system.contracts.bitcoin import signer
 from src.reputation_system import bip_wallet_verification as bip
 from src.payment_system.contracts.ergo import ergo_tree
 from src.utils import ledger_descriptors as ld
+from src.utils.contract_xattrs import set_min_confirmations
 
 MNEMONICS = [
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
@@ -85,14 +89,48 @@ def op_returns():
     return out
 
 
-def contract(ledger, protocol, script, token_id, mu):
+def contract(ledger, protocol, script, token_id, mu, min_confirmations=None):
     rate = celaut_pb2.ContractRate()
     rate.mu_per_unit.n = mu
     rate.contract.ledger.CopyFrom(ledger)
     rate.contract.protocol.CopyFrom(protocol)
     rate.contract.xattrs.add(key="script", value=script)
     rate.contract.xattrs.add(key="token_id", value=token_id)
+    if min_confirmations is not None:
+        # As `contracts/bitcoin/interface.py` (`init`) announces it (#626).
+        set_min_confirmations(rate.contract, min_confirmations)
     return rate.SerializeToString().hex()
+
+
+# Values of the min_confirmations xattr. nodo writes `str(int(n))`; a peer may write anything.
+MIN_CONFIRMATIONS_VALUES = [
+    b"1", b"6", b"36", b"007", b"37", b"0", b"-1", b"+3", b" 3 ", b"3\n", b"\t+7\t", b"1_0",
+    b"1__0", b"_1", b"3.0", b"0x10", b"abc", b"", b"   ", b"99999999999999999999999",
+    b"\xff", "\u0663".encode(), b"\x1c5\x1f",
+]
+
+
+def min_confirmations():
+    cases = []
+    for value in MIN_CONFIRMATIONS_VALUES:
+        c = celaut_pb2.Contract()
+        c.xattrs.add(key="min_confirmations", value=value)
+        cases.append(verdict(value.hex(), c))
+    # A repeated key: `keyvalue.get` takes the last entry.
+    c = celaut_pb2.Contract()
+    c.xattrs.add(key="min_confirmations", value=b"2")
+    c.xattrs.add(key="min_confirmations", value=b"5")
+    cases.append(dict(verdict("", c), repeated=["2", "5"]))
+    # No entry at all.
+    cases.append(dict(verdict("", celaut_pb2.Contract()), absent=True))
+    return cases
+
+
+def verdict(value_hex, c):
+    try:
+        return {"value_hex": value_hex, "number": ld.declared_min_confirmations(c)}
+    except ValueError as e:
+        return {"value_hex": value_hex, "error": str(e)}
 
 
 def contracts(wallet):
@@ -104,7 +142,8 @@ def contracts(wallet):
             bytes.fromhex(wallet["ergo"]["ergo_tree"]), b"ERG", "1000"),
         "bitcoin_mainnet_btc": contract(
             ld.bitcoin_payment_ledger(), ld.bitcoin_payment_protocol(),
-            bytes.fromhex(btc["script_pubkey"]), b"BTC", "5000000"),
+            bytes.fromhex(btc["script_pubkey"]), b"BTC", "5000000",
+            ld.bitcoin_min_confirmations()),
         "ergo_script": wallet["ergo"]["ergo_tree"],
         "bitcoin_script": btc["script_pubkey"],
     }
@@ -112,7 +151,8 @@ def contracts(wallet):
 
 def main():
     w = wallets()
-    print(json.dumps({"wallets": w, "op_returns": op_returns(), "contracts": contracts(w[0])},
+    print(json.dumps({"wallets": w, "op_returns": op_returns(), "contracts": contracts(w[0]),
+                      "min_confirmations": min_confirmations()},
                      indent=1, sort_keys=True))
 
 

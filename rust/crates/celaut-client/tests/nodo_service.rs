@@ -18,10 +18,8 @@ use bee_rpc::hash::HashAlgorithm;
 use celaut_client::package::{inspect, read, save, Cancel, Layout, PackageError};
 use celaut_client::refusal::{classify, Refusal};
 use celaut_client::{ClientError, MemoryPeerStore, NodeSession};
-use celaut_proto::celaut::metadata::hash_tag::Hash;
-use celaut_proto::celaut::metadata::HashTag;
 use celaut_proto::celaut::service::Container;
-use celaut_proto::celaut::{Configuration, Metadata, Service};
+use celaut_proto::celaut::{Configuration, Hash, Service};
 use celaut_wire::gateway::SHA3_256_TYPE;
 use celaut_wire::{Buffers, ConnectOptions, Connection, Skips, WireError};
 use prost::Message;
@@ -75,7 +73,8 @@ async fn session(node: &Node) -> NodeSession<Connection> {
 }
 
 /// A service with a filesystem of `size` bytes, and its package with the indices of
-/// `StartService`: the hash (4), the Metadata (5) and the Service (6), with no block,
+/// `StartService`: the hash (4) and the Service (5) (nodo c2a61f6f `protos/gateway_bee.py`),
+/// with no block,
 /// as a phone could send it the first time.
 fn package(seed: u8, size: usize) -> ([u8; 32], Vec<u8>, Vec<Buffer>) {
     let filesystem: Vec<u8> = (0..size)
@@ -95,16 +94,8 @@ fn package(seed: u8, size: usize) -> ([u8; 32], Vec<u8>, Vec<Buffer>) {
         r#type: SHA3_256_TYPE.to_vec(),
         value: id.to_vec(),
     };
-    let metadata = Metadata {
-        hashtag: Some(HashTag {
-            hash: vec![hash.clone()],
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
     let mut buffers: Vec<Buffer> = serialize_part(&Part::new(4, hash.encode_to_vec())).collect();
-    buffers.extend(serialize_part(&Part::new(5, metadata.encode_to_vec())));
-    buffers.extend(serialize_part(&Part::new(6, service.clone())));
+    buffers.extend(serialize_part(&Part::new(5, service.clone())));
     (id, service, buffers)
 }
 
