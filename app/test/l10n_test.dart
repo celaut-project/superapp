@@ -70,7 +70,7 @@ void main() {
       'themeCyberpunkName', 'themeNordName', 'themeSolarizedName',
       'btcTitle', 'btcRowTotal', 'btcErrOther', 'coinErgo', 'coinBitcoin', 'registrySettingsTitle',
       'displayPaletteGroupHarryPotter', 'displayPaletteGroupGta', 'displayPaletteGroupMarvel',
-      'displayPaletteGroupCyberpunk',
+      'displayPaletteGroupCyberpunk', 'artifactVariables',
     };
     final copied = [
       for (final k in _messageKeys(en))

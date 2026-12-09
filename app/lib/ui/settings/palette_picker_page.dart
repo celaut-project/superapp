@@ -252,7 +252,8 @@ class PaletteTile extends StatelessWidget {
                   Text(
                     p.name,
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, height: 1.2, color: p.ink),
-                    maxLines: 2,
+                    // The tile is 88 high: with a large text size the name has room for one line only.
+                    maxLines: MediaQuery.textScalerOf(context).scale(12) > 15 ? 1 : 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],

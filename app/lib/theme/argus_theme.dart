@@ -930,9 +930,11 @@ class SectionLabel extends StatelessWidget {
     final muted = ArgusColors.of(context).muted;
     return Row(
       children: [
-        Text(
-          text.toUpperCase(),
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(color: muted),
+        Flexible(
+          child: Text(
+            text.toUpperCase(),
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: muted),
+          ),
         ),
         if (scope != null) ...[
           const SizedBox(width: 8),
