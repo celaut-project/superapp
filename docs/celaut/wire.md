@@ -54,6 +54,19 @@ of the tag with `celaut_balancer::ledger_chain`: the part before the first `-`. 
 - Breaking: `Configuration.spec_slot` (field 2) is removed. `Configuration.initial_mu` moved from field 3 to
   field 2. Celaut never set `spec_slot`. It sets `initial_mu` through the generated type, so the code did not change.
 
+`contract.lock` now pins nodo dev `5c66f185`, and the files of the contract that Celaut copies are
+written from it by `scripts/sync_contract.py`. Since `c2a61f6f` the contract has this change that
+matters to Celaut:
+
+- Breaking for the schema of a signed content (`Signed.Body.context`): the formal of a schema no longer
+  names the source files and the root. It has the keys `base` (the id of the stone), `class`,
+  `documents` (the ids of the documents of the text of the type and of each type that it reaches, with
+  the comments), `language` and `type`. A reader that knows another formal refuses the content, so
+  `celaut-wire/src/schema.rs` builds the formal as `src/identity/schemas.py` of nodo does, and the vectors
+  in `celaut-wire/tests/data` were made again. `celaut-wire/contract/` now also holds the stone.
+- Only comments in `celaut.proto` (what the formal of a schema gives). The other changes of the contract
+  are descriptors that Celaut does not copy.
+
 ## 1. Transport
 
 - **Port:** no fixed default. `network.GATEWAY_PORT: auto` picks a free port on the first
