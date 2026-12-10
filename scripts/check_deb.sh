@@ -76,7 +76,13 @@ install_check() {
   # .desktop files and of the MIME types, and xdg-open/xdg-mime read them.
   apt-get install -y -qq --no-install-recommends desktop-file-utils shared-mime-info xdg-utils \
     libglib2.0-bin xvfb xauth dbus >/dev/null
-  if apt-get install -y -qq "$(realpath "$deb")" >/tmp/apt.log 2>&1; then
+  # A mirror can replace a package after the index was read (404). Read the index again and retry.
+  local try ok=
+  for try in 1 2 3; do
+    if apt-get install -y -qq "$(realpath "$deb")" >/tmp/apt.log 2>&1; then ok=1; break; fi
+    apt-get update -qq || true
+  done
+  if [ -n "$ok" ]; then
     pass "apt install $(basename "$deb")"
   else
     tail -20 /tmp/apt.log

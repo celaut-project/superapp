@@ -331,13 +331,16 @@ class _Example extends StatelessWidget {
 
   final BalancerWeightsView weights;
 
-  static const double _row = 68;
+  static const double _baseRow = 68;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final colors = ArgusColors.of(context);
     final scheme = Theme.of(context).colorScheme;
+    // The two lines of text grow with the text size, and the row grows with them.
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    final row = _baseRow + (scale > 1 ? 28 * (scale - 1) : 0);
     final ranked = rankExamples(weights);
     final scores = [for (final r in ranked) r.$2];
     final low = scores.reduce((a, b) => a < b ? a : b);
@@ -360,7 +363,7 @@ class _Example extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: _row * ranked.length,
+            height: row * ranked.length,
             child: Stack(
               children: [
                 for (var i = 0; i < ranked.length; i++)
@@ -368,10 +371,10 @@ class _Example extends StatelessWidget {
                     key: Key('balancer-example-${ranked[i].$1.id}'),
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeOutCubic,
-                    top: i * _row,
+                    top: i * row,
                     left: 0,
                     right: 0,
-                    height: _row,
+                    height: row,
                     child: Row(
                       children: [
                         CircleAvatar(
