@@ -43,6 +43,7 @@ pub mod closing;
 pub mod descriptors;
 pub mod filter;
 pub mod funding;
+pub mod integer_text;
 pub mod quantities;
 pub mod terms;
 
@@ -102,7 +103,7 @@ pub enum BalancerError {
 pub fn amount(value: Option<&Amount>) -> Result<u128, BalancerError> {
     let Some(value) = value else { return Ok(0) };
     let text = value.n.trim();
-    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
+    if !integer_text::is_integer_text(text) {
         return Err(BalancerError::BadAmount(value.n.clone()));
     }
     text.parse::<u128>().map_err(|_| BalancerError::TooLarge)

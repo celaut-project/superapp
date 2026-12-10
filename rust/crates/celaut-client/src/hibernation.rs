@@ -223,7 +223,7 @@ fn rate(peer: &Peer, formal: &str) -> Option<u128> {
                     .is_some_and(|d| d.formal == formal.as_bytes())
         })
         .and_then(|r| r.value.as_ref())
-        .and_then(|a| a.n.trim().parse().ok())
+        .and_then(|a| celaut_wire::integer_text::integer_of(a.n.trim()))
 }
 
 /// The promise `scarcity-max` of the node: the most that the price of the disk can be, as a
@@ -236,8 +236,7 @@ fn scarcity_max(peer: &Peer) -> Option<u128> {
             .is_some_and(|d| d.formal == SCARCITY_MAX.as_bytes())
     })?;
     let text = std::str::from_utf8(&promise.value).ok()?;
-    let n: u128 = text.parse().ok()?;
-    (n >= 1 && text.bytes().all(|b| b.is_ascii_digit())).then_some(n)
+    celaut_wire::integer_text::integer_of(text).filter(|n| *n >= 1)
 }
 
 /// The price of a hibernated instance: its disk of `disk_bytes` for one period of
@@ -349,12 +348,30 @@ mod tests {
         }
     }
 
+    /// Rule 5.2: the value of a rate is an integer with no leading zero.
+    #[test]
+    fn a_rate_has_no_leading_zero() {
+        use celaut_proto::celaut::{Amount, Rate};
+        let with = |n: &str| Peer {
+            rates: vec![Rate {
+                descriptor: Some(Descriptor { formal: DISK_TIME.as_bytes().to_vec(), ..Default::default() }),
+                value: Some(Amount { n: n.into() }),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        assert_eq!(rate(&with("12"), DISK_TIME), Some(12));
+        for bad in ["012", "00", "+12", "1_2", ""] {
+            assert_eq!(rate(&with(bad), DISK_TIME), None, "{bad:?}");
+        }
+    }
+
     /// Owner rule Q11: a number of a promise is ASCII digits only.
     #[test]
     fn scarcity_max_is_ascii_digits_only() {
         assert_eq!(scarcity_max(&peer("12")), Some(12));
         // Arabic-Indic one and two (U+0661 U+0662), a sign, an underscore, spaces.
-        for bad in ["\u{661}\u{662}", "+12", "1_2", " 12", "12 ", "0", ""] {
+        for bad in ["\u{661}\u{662}", "+12", "1_2", " 12", "12 ", "0", "", "012", "00"] {
             assert_eq!(scarcity_max(&peer(bad)), None, "{bad:?}");
         }
     }

@@ -46,6 +46,7 @@ pub mod error;
 pub mod gateway;
 pub mod hash;
 pub mod identity;
+pub mod integer_text;
 pub mod observe;
 pub mod offer;
 pub mod receipt;

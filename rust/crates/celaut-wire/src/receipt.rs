@@ -33,6 +33,7 @@ use celaut_proto::celaut::{
 };
 
 use crate::hash::{self, compute, id as hash_id, is_well_formed, Algorithm};
+use crate::integer_text::{integer_of, is_integer_text};
 use crate::signed::{self, SignedError};
 
 pub use crate::hash::blake2b_256_hex;
@@ -308,11 +309,7 @@ pub struct Checked<M> {
 }
 
 fn amount_ok(a: &Option<Amount>) -> bool {
-    a.as_ref().is_some_and(|a| {
-        !a.n.is_empty()
-            && a.n.bytes().all(|b| b.is_ascii_digit())
-            && (a.n == "0" || !a.n.starts_with('0'))
-    })
+    a.as_ref().is_some_and(|a| is_integer_text(&a.n))
 }
 
 fn signed_problem(e: &SignedError) -> String {
@@ -467,7 +464,7 @@ pub struct SequenceReport {
 }
 
 fn mu(a: &Option<Amount>) -> u128 {
-    a.as_ref().and_then(|a| a.n.parse().ok()).unwrap_or(0)
+    a.as_ref().and_then(|a| integer_of(&a.n)).unwrap_or(0)
 }
 
 fn chain_of(c: &Option<EventChain>) -> (u64, u64, String) {

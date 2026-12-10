@@ -72,7 +72,7 @@ fn amounts_are_decimal_integers() {
     assert_eq!(amount(None), Ok(0));
     assert_eq!(amount(mu("0").as_ref()), Ok(0));
     assert_eq!(amount(mu("4500000").as_ref()), Ok(4_500_000));
-    for bad in ["", "-1", "1e5", "1.5", " "] {
+    for bad in ["", "-1", "1e5", "1.5", " ", "007", "00", "+5", "0 5"] {
         assert!(matches!(
             amount(mu(bad).as_ref()),
             Err(BalancerError::BadAmount(_))

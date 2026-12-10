@@ -237,7 +237,7 @@ pub async fn quotes_weighted<T: Transport>(
     let initial_mu = configuration
         .initial_mu
         .as_ref()
-        .and_then(|a| a.n.parse::<u128>().ok())
+        .and_then(|a| celaut_wire::integer_text::integer_of(&a.n))
         .filter(|m| *m > 0);
     Quotes {
         ranked: rank_at(candidates, weights, initial_mu, now),

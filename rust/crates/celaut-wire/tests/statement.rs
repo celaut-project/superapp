@@ -630,14 +630,17 @@ fn the_rates_come_from_the_peer_by_their_formal() {
         Rates::from_peer(&peer(vec![by_tag, rate(RATE_STATEMENT_ROW, "1")])),
         None
     );
-    // A rate that is not a decimal integer.
-    assert_eq!(
-        Rates::from_peer(&peer(vec![
-            rate(RATE_STATEMENT_QUERY, "x"),
-            rate(RATE_STATEMENT_ROW, "1")
-        ])),
-        None
-    );
+    // A rate that is not a decimal integer, or that has a leading zero (rule 5.2).
+    for bad in ["x", "007", "00", "+5"] {
+        assert_eq!(
+            Rates::from_peer(&peer(vec![
+                rate(RATE_STATEMENT_QUERY, bad),
+                rate(RATE_STATEMENT_ROW, "1")
+            ])),
+            None,
+            "{bad:?}"
+        );
+    }
     // A rate with a scope is not the general rate.
     let mut scoped = rate(RATE_STATEMENT_QUERY, "100");
     scoped.scope = vec![1];

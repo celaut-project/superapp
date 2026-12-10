@@ -39,6 +39,7 @@ use celaut_proto::celaut::{
 };
 
 use crate::hash::{blake2b_256, compute, id as hash_id, is_well_formed, parse_id, Algorithm};
+use crate::integer_text::integer_of;
 use crate::signed::{self, SignedError};
 use crate::WireError;
 use prost::Message;
@@ -199,16 +200,13 @@ pub struct Rates {
 
 /// The general rate (the one with no scope) of the `Peer` whose formal is `formal`, in MU. A
 /// rate is a `Descriptor`: nodes compare it by its formal, never by its tags. `None` if the
-/// `Peer` does not announce it, or not as a decimal integer: then the app does not know the cost.
+/// `Peer` does not announce it, or not as an integer (rule 5.2: no leading zero): then the app does
+/// not know the cost.
 pub fn peer_rate(peer: &Peer, formal: &str) -> Option<u128> {
     let entry = peer.rates.iter().find(|e| {
         e.scope.is_empty() && e.descriptor.as_ref().is_some_and(|d| d.formal == formal.as_bytes())
     })?;
-    let n = &entry.value.as_ref()?.n;
-    if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    n.parse().ok()
+    integer_of(&entry.value.as_ref()?.n)
 }
 
 impl Rates {
@@ -456,18 +454,6 @@ fn parse_amount(what: &str, amount: &Option<Amount>) -> Result<i128, StatementEr
         return invalid(format!("{what} is not a canonical integer"));
     }
     Ok(value)
-}
-
-/// The integer of a text under the one rule of nodo (`src/utils/integer_text.py`:
-/// `integer_of`, unsigned): `0`, or digits with no leading zero. `None` for anything else.
-fn integer_of(text: &str) -> Option<u128> {
-    let canonical = text == "0"
-        || (!text.starts_with('0') && !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()));
-    if canonical {
-        text.parse().ok()
-    } else {
-        None
-    }
 }
 
 /// The keys of the value of a kind (nodo `src/database/ledger.py`: `parse_kind_value`): a

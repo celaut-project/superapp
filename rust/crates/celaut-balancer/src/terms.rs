@@ -34,14 +34,11 @@ fn parse_component_formal(value: &[u8]) -> Option<BTreeMap<String, String>> {
     Some(pairs)
 }
 
-/// A number of a promise or condition: only the ASCII digits 0 to 9 (owner rule Q11, as
-/// nodo src/utils/policies.py:parse_hops_value checks `isascii() and isdigit()`). Python
-/// `int` also takes a sign, spaces, `_` and non-ASCII digits; all of them are refused here.
+/// A number of a promise or condition: the ASCII digits 0 to 9 with no leading zero (rule 5.2,
+/// nodo `terms.integer` and `integer_text.integer_of`). Python `int` also takes a sign, spaces,
+/// `_` and non-ASCII digits; all of them are refused here, and so is `007`.
 fn ascii_int(text: &str) -> Option<i128> {
-    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    text.parse().ok()
+    crate::integer_text::integer_of(text).and_then(|n| i128::try_from(n).ok())
 }
 
 /// `terms.read_price_bound`: `(volatility, period_seconds)` of the promise `price-bound`, or
@@ -176,7 +173,7 @@ mod tests {
         assert_eq!(read_price_bound(&[term(PRICE_BOUND, "num=1\nden=4\nperiod=60")]), Some((0.25, 60)));
         assert_eq!(read_schedule(&[term(SCHEDULE, "60-120")]), vec![(60, 120)]);
         // Arabic-Indic one and two (U+0661 U+0662): Python int reads 12; the rule does not.
-        for bad in ["\u{661}\u{662}", "1_2", "+12", "-12", " 12", "12 ", ""] {
+        for bad in ["\u{661}\u{662}", "1_2", "+12", "-12", " 12", "12 ", "", "012", "00", "007"] {
             assert_eq!(ascii_int(bad), None, "{bad:?}");
             let bound = format!("num={bad}\nden=4\nperiod=60");
             assert_eq!(read_price_bound(&[term(PRICE_BOUND, &bound)]), Some((0.0, 0)), "{bad:?}");
