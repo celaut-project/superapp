@@ -1,10 +1,12 @@
-//! The schema of a signed content: `Signed.Body.context` (nodo c2a61f6f,
+//! The schema of a signed content: `Signed.Body.context` (nodo 5c66f185,
 //! `src/identity/schemas.py`).
 //!
-//! A schema names the type of a message and the source files that define it, by their ids.
-//! The formal is built from the bytes of the files, as nodo builds it: `contract/celaut.proto`,
-//! `contract/extensions/` and the files that they import (the files of `celaut-proto/protos`), and the documents of
-//! the language (`contract/descriptors/documents/`, copied in `contract/` of this crate, see
+//! A schema names the type of a message and gives its definition: the text of the `.proto` source
+//! of the type and of each type that it reaches, with the comments, and nothing else of the files.
+//! The text is a document and the formal names it by its id. Nodo builds the text from the bytes
+//! of `contract/celaut.proto`, `contract/extensions/` and the files that they import (the files
+//! of `celaut-proto/protos`). The formal names too the stone and the documents of the language
+//! (`contract/descriptors/documents/`, copied in `contract/` of this crate, see
 //! `contract.lock`). A reader opens a content only when the context is the schema of the
 //! type that it needs, by the exact bytes of the formal (`schemas.is_schema_of`).
 
@@ -15,10 +17,22 @@ use celaut_proto::celaut::Descriptor;
 
 /// The files of `contract/` that this library has, by the path that an import writes.
 const CONTRACT: &[(&str, &[u8])] = &[
-    ("celaut.proto", include_bytes!("../../celaut-proto/protos/celaut.proto")),
-    ("buffer.proto", include_bytes!("../../celaut-proto/protos/buffer.proto")),
-    ("extensions/chat.proto", include_bytes!("../../celaut-proto/protos/extensions/chat.proto")),
-    ("extensions/observe.proto", include_bytes!("../../celaut-proto/protos/extensions/observe.proto")),
+    (
+        "celaut.proto",
+        include_bytes!("../../celaut-proto/protos/celaut.proto"),
+    ),
+    (
+        "buffer.proto",
+        include_bytes!("../../celaut-proto/protos/buffer.proto"),
+    ),
+    (
+        "extensions/chat.proto",
+        include_bytes!("../../celaut-proto/protos/extensions/chat.proto"),
+    ),
+    (
+        "extensions/observe.proto",
+        include_bytes!("../../celaut-proto/protos/extensions/observe.proto"),
+    ),
 ];
 
 /// The file that defines the types of each package (`schemas._ROOTS`), in its order.
@@ -40,6 +54,9 @@ const LANGUAGE_DOCUMENTS: &[&[u8]] = &[
 /// `contract/descriptors/signatures/schemes/ed25519.descriptor` (`signed.signature_scheme`).
 const ED25519: &[u8] =
     include_bytes!("../contract/descriptors/signatures/schemes/ed25519.descriptor");
+
+/// `schemas.STONE_DOCUMENT`: the document that teaches a reader (`base`).
+const STONE: &[u8] = include_bytes!("../contract/descriptors/documents/stone.descriptor");
 
 const MARKER: &[u8] = b"\n=== formal\n";
 
@@ -227,39 +244,295 @@ fn language() -> &'static str {
     })
 }
 
-/// The line `files` of the schemas of each root, hashed one time (`schemas._formal`).
-fn files_of(root: &str) -> Option<&'static str> {
-    static CELAUT: OnceLock<Option<String>> = OnceLock::new();
-    static CHAT: OnceLock<Option<String>> = OnceLock::new();
-    static OBSERVE: OnceLock<Option<String>> = OnceLock::new();
-    let files = |root: &str| {
-        let mut files: Vec<String> = closure(root)?
+/// The id of the stone (`schemas.base`): the document that teaches a reader.
+// The stone is a constant file of the contract, not a peer's bytes: a unit test parses it.
+#[allow(clippy::expect_used)]
+fn base() -> &'static str {
+    static BASE: OnceLock<String> = OnceLock::new();
+    BASE.get_or_init(|| formal_id(&parse(STONE).expect("the stone is a descriptor file").formal))
+}
+
+/// `text` with each comment and each string as spaces: the same length, the same newlines
+/// (`schemas._blank_comments_and_strings`). It works on characters, as Python does.
+fn blank_comments_and_strings(text: &[char]) -> Vec<char> {
+    let blank = |from: usize, to: usize, out: &mut Vec<char>| {
+        out.extend(
+            text[from..to]
+                .iter()
+                .map(|&c| if c == '\n' { '\n' } else { ' ' }),
+        );
+    };
+    let find = |from: usize, what: &[char]| {
+        (from..text.len().saturating_sub(what.len() - 1))
+            .find(|&k| text[k..k + what.len()] == *what)
+    };
+    let (mut out, mut i, n) = (Vec::with_capacity(text.len()), 0, text.len());
+    while i < n {
+        let j = if text[i] == '/' && text.get(i + 1) == Some(&'/') {
+            find(i, &['\n']).unwrap_or(n)
+        } else if text[i] == '/' && text.get(i + 1) == Some(&'*') {
+            find(i + 2, &['*', '/']).map_or(n, |k| k + 2)
+        } else if text[i] == '"' || text[i] == '\'' {
+            let mut j = i + 1;
+            while j < n && text[j] != text[i] {
+                j += if text[j] == '\\' { 2 } else { 1 };
+            }
+            (j + 1).min(n)
+        } else {
+            out.push(text[i]);
+            i += 1;
+            continue;
+        };
+        blank(i, j, &mut out);
+        i = j;
+    }
+    out
+}
+
+/// A message, an enum or a service of the top level of a file, with its comments
+/// (`schemas._Definition`).
+struct Definition {
+    name: String,
+    /// As the file has it, with the comment before it.
+    text: String,
+    /// The same, with no comment and no string.
+    code: String,
+}
+
+fn is_word(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// `(?:message|enum|service)\s+(\w+)\s*\{` matched at `i` (`schemas._DEFINITION.match`):
+/// the name and the index after the `{`.
+fn definition_at(code: &[char], i: usize) -> Option<(String, usize)> {
+    let keyword = ["message", "enum", "service"].into_iter().find_map(|k| {
+        let k: Vec<char> = k.chars().collect();
+        (code.len() >= i + k.len() && code[i..i + k.len()] == k[..]).then_some(i + k.len())
+    })?;
+    let mut j = keyword;
+    while j < code.len() && py_space(code[j]) {
+        j += 1;
+    }
+    if j == keyword {
+        return None;
+    }
+    let start = j;
+    while j < code.len() && is_word(code[j]) {
+        j += 1;
+    }
+    if j == start {
+        return None;
+    }
+    let name: String = code[start..j].iter().collect();
+    while j < code.len() && py_space(code[j]) {
+        j += 1;
+    }
+    (code.get(j) == Some(&'{')).then_some((name, j + 1))
+}
+
+/// The definitions of the top level of the file `source`, in the order of the file
+/// (`schemas._definitions`).
+fn definitions(source: &str) -> Vec<Definition> {
+    let text: Vec<char> = source.chars().collect();
+    let code = blank_comments_and_strings(&text);
+    let mut starts = vec![0usize];
+    let mut lines: Vec<&[char]> = Vec::new();
+    let mut from = 0;
+    for (k, &c) in text.iter().enumerate() {
+        if c == '\n' {
+            lines.push(&text[from..k]);
+            from = k + 1;
+            starts.push(from);
+        }
+    }
+    lines.push(&text[from..]);
+    let slice = |a: usize, b: usize, of: &[char]| of[a..b].iter().collect::<String>();
+    let (mut found, mut depth, mut i) = (Vec::new(), 0i64, 0usize);
+    while i < code.len() {
+        if depth == 0 && (i == 0 || code[i - 1] == '\n') {
+            if let Some((name, mut j)) = definition_at(&code, i) {
+                let mut level = 1i64;
+                while j < code.len() && level != 0 {
+                    level += match code[j] {
+                        '{' => 1,
+                        '}' => -1,
+                        _ => 0,
+                    };
+                    j += 1;
+                }
+                let end = (j..code.len())
+                    .find(|&k| code[k] == '\n')
+                    .unwrap_or(code.len());
+                let Some(mut first) = starts.iter().position(|&s| s == i) else {
+                    return found;
+                };
+                while first > 0
+                    && lines[first - 1].iter().copied().find(|&c| !py_space(c)) == Some('/')
+                    && lines[first - 1]
+                        .iter()
+                        .copied()
+                        .filter(|&c| !py_space(c))
+                        .nth(1)
+                        == Some('/')
+                {
+                    first -= 1;
+                }
+                found.push(Definition {
+                    name,
+                    text: slice(starts[first], end, &text),
+                    code: slice(i, end, &code),
+                });
+                i = end;
+                continue;
+            }
+        }
+        depth += match code[i] {
+            '{' => 1,
+            '}' => -1,
+            _ => 0,
+        };
+        i += 1;
+    }
+    found
+}
+
+/// The package of a file (`schemas._PACKAGE`): `^package\s+([\w.]+)\s*;`, read on each line.
+fn package_of(source: &str) -> Option<String> {
+    source
+        .lines()
+        .find_map(|line| package_line(line).map(str::to_string))
+}
+
+fn package_line(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix("package")?;
+    let name = py_strip_start(rest);
+    if name.len() == rest.len() {
+        return None;
+    }
+    let end = name
+        .find(|c: char| !(is_word(c) || c == '.'))
+        .unwrap_or(name.len());
+    let (word, after) = name.split_at(end);
+    (!word.is_empty() && py_strip_start(after).starts_with(';')).then_some(word)
+}
+
+fn py_strip_start(s: &str) -> &str {
+    s.trim_start_matches(py_space)
+}
+
+/// The header of a file (`schemas._HEADER`): its `syntax` line and its `package` line, each
+/// stripped, joined by a newline. The patterns end with `\s*$`, so a line that has anything
+/// after its `;` is not a header.
+fn header_of(source: &str) -> String {
+    source
+        .lines()
+        .filter(|line| {
+            let end = line.trim_end_matches(py_space);
+            let syntax = line
+                .strip_prefix("syntax")
+                .is_some_and(|rest| py_strip_start(rest).starts_with('=') && end.ends_with(';'));
+            let package = package_line(line).is_some() && end.ends_with(';');
+            syntax || package
+        })
+        .map(py_strip)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The words of `code` (`schemas._IDENTIFIER.findall`: `[A-Za-z_]\w*`).
+fn identifiers(code: &str) -> Vec<String> {
+    let c: Vec<char> = code.chars().collect();
+    let (mut out, mut i) = (Vec::new(), 0);
+    while i < c.len() {
+        if c[i].is_ascii_alphabetic() || c[i] == '_' {
+            let start = i;
+            while i < c.len() && is_word(c[i]) {
+                i += 1;
+            }
+            out.push(c[start..i].iter().collect());
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// The definition of `type_name` and of each type that it reaches, at all depths: one text for
+/// each file that has a definition of the closure, in the order of the closure
+/// (`schemas._extracts`). The text is the header of the file and the definitions, with their
+/// comments, in the order of the file. `None` where nodo raises `KeyError`.
+fn extracts(type_name: &str) -> Option<Vec<String>> {
+    let root = root_of(type_name)?;
+    let files = closure(root)?;
+    let mut sources = Vec::new();
+    for rel in &files {
+        sources.push(std::str::from_utf8(read(rel)?).ok()?);
+    }
+    let defs: Vec<Vec<Definition>> = sources.iter().map(|s| definitions(s)).collect();
+    // The first definition of each name wins, the root first: (file, index in the file).
+    let mut by_name: std::collections::HashMap<&str, (usize, usize)> = Default::default();
+    for (f, list) in defs.iter().enumerate() {
+        for (d, def) in list.iter().enumerate() {
+            by_name.entry(def.name.as_str()).or_insert((f, d));
+        }
+    }
+    let package = package_of(sources[0])?;
+    let first = type_name
+        .strip_prefix(&format!("{package}."))?
+        .split('.')
+        .next()?;
+    if by_name.get(first)?.0 != 0 {
+        return None;
+    }
+    let mut needed = std::collections::HashSet::from([first]);
+    let mut todo = vec![first];
+    while let Some(name) = todo.pop() {
+        let (f, d) = by_name[name];
+        for word in identifiers(&defs[f][d].code) {
+            if let Some((key, _)) = by_name.get_key_value(word.as_str()) {
+                if needed.insert(key) {
+                    todo.push(key);
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (f, source) in sources.iter().enumerate() {
+        let chosen: Vec<&str> = defs[f]
             .iter()
-            .map(|rel| format!("{rel} {}", formal_id(read(rel).unwrap_or_default())))
+            .enumerate()
+            .filter(|(d, def)| {
+                needed.contains(def.name.as_str()) && by_name[def.name.as_str()] == (f, *d)
+            })
+            .map(|(_, def)| def.text.as_str())
             .collect();
-        files.sort();
-        Some(files.join(","))
-    };
-    let cell = match root {
-        "celaut.proto" => &CELAUT,
-        "extensions/chat.proto" => &CHAT,
-        "extensions/observe.proto" => &OBSERVE,
-        _ => return None,
-    };
-    cell.get_or_init(|| files(root)).as_deref()
+        if !chosen.is_empty() {
+            out.push(format!(
+                "{}\n\n{}\n",
+                header_of(source),
+                chosen.join("\n\n")
+            ));
+        }
+    }
+    Some(out)
 }
 
 /// The formal of the schema of `type_name` (`schemas._formal`): the `key=value` lines of
 /// `node_identity.component_formal`, sorted by key. `None` where nodo raises.
 pub fn formal(type_name: &str) -> Option<Vec<u8>> {
-    let root = root_of(type_name)?;
+    let mut documents: Vec<String> = extracts(type_name)?
+        .iter()
+        .map(|text| formal_id(text.as_bytes()))
+        .collect();
+    documents.sort();
+    let documents = documents.join(",");
     let pairs = std::collections::BTreeMap::from([
+        ("base", base()),
         ("class", "schema"),
-        ("name", type_name),
-        ("type", type_name),
-        ("root", root),
-        ("files", files_of(root)?),
+        ("documents", documents.as_str()),
         ("language", language()),
+        ("type", type_name),
     ]);
     let lines: Vec<String> = pairs.iter().map(|(k, v)| format!("{k}={v}")).collect();
     Some(lines.join("\n").into_bytes())
@@ -282,3 +555,67 @@ pub fn is_schema_of(context: Option<&Descriptor>, type_name: &str) -> bool {
     !given.is_empty() && formal(type_name).as_deref() == Some(given)
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The id of the formal of each schema, as `schemas._formal` of nodo 5c66f185 gives it
+    /// (`descriptor_file.formal_id`). The first id is the type of the hash.
+    const NODO: &[(&str, &str)] = &[
+        (
+            "celaut.Peer",
+            "0d25e6134bc3226fbe691f97136e1fa4fb0af302d1468613b54fef2fcac9f723",
+        ),
+        (
+            "celaut.EstimatedCost",
+            "70f4aab6d2d361190a08f7fe3c569f32c68cbf853a0a1238e5cc8b282f7f585b",
+        ),
+        (
+            "celaut.BalanceStatement",
+            "468704df08199d655c5ad9c8ce7ee39d41abb7a91eb1e38f1f83f279cd5cbad2",
+        ),
+        (
+            "celaut.ReputationProof",
+            "6eea656b7c48f37cd135c08429d5b7665c10a8c12ea96280644b73a4c9c6b437",
+        ),
+        (
+            "celaut.StartReceipt",
+            "995d826a7f96a61d475bb32bbdbbb239814278740f29d5322a82493d1ff19340",
+        ),
+        (
+            "celaut.TunnelCheckpoint",
+            "6c9af3993262a562898081201b0affeb69963c2e980c2d97eec26bb35a3d1842",
+        ),
+        (
+            "celaut.observe.ObserveCheckpoint",
+            "7b746e8419978f02f33f82e94ae40be047c1453b53f88227cd6529b837ff60b4",
+        ),
+        (
+            "celaut.chat.ChatEntry",
+            "dc2d2a84efed76f76d347861758a7c20ef9b8afb592d19c4f62741e8e4c0ce7f",
+        ),
+        (
+            "celaut.Service",
+            "3a8d8c78d614286f71848806713ada1e34a704295da8f353eee9ed2a8da017c5",
+        ),
+    ];
+
+    #[test]
+    fn the_formal_of_each_schema_is_the_formal_of_nodo() {
+        for (type_name, digest) in NODO {
+            let formal = formal(type_name).expect("a type of the contract");
+            let id = formal_id(&formal);
+            assert_eq!(
+                id.split_once(':').map(|(_, d)| d),
+                Some(*digest),
+                "{type_name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_type_of_no_package_or_not_defined_has_no_schema() {
+        assert!(formal("other.Peer").is_none());
+        assert!(formal("celaut.NoSuchType").is_none());
+    }
+}

@@ -4,7 +4,7 @@
 # The files stay committed: Android and iOS builds cannot download at build time.
 
 nodo   = celaut-project/nodo
-commit = c2a61f6fa1868f451375adac8b624f9b64da4449
+commit = 5c66f1859c647abcb344d5fd316443a87c08fe64
 
 # Protobuf files of the Gateway. The Rust code in rust/crates/celaut-proto/src/gen is generated from
 # them by "cargo run -p gen-protos".
@@ -17,7 +17,9 @@ contract/extensions/ -> rust/crates/celaut-proto/protos/extensions/
 protos/invite.proto -> rust/crates/celaut-proto/protos/invite.proto
 
 # Descriptors that celaut-wire hashes to build the schema of a signed content
-# (src/identity/schemas.py of nodo). Only three files: contract/descriptors/documents/ is large.
+# (src/identity/schemas.py of nodo): the stone, the two documents of the language, and the
+# signature scheme. Only four files: contract/descriptors/documents/ is large.
+contract/descriptors/documents/stone.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/stone.descriptor
 contract/descriptors/documents/protobuf-dev-encoding-7712b0c3.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/protobuf-dev-encoding-7712b0c3.descriptor
 contract/descriptors/documents/protobuf-dev-proto3-spec-7712b0c3.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/protobuf-dev-proto3-spec-7712b0c3.descriptor
 contract/descriptors/signatures/schemes/ed25519.descriptor -> rust/crates/celaut-wire/contract/descriptors/signatures/schemes/ed25519.descriptor
