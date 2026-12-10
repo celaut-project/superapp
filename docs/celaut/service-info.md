@@ -13,7 +13,7 @@ through `package::read`), and:
 
 - skips the bytes of `Container.filesystem` without keeping them (the size is kept);
 - decodes only the small parts, each as its own message: `prose`, `Container.architecture`,
-  `init`, `resources`, `config_declaration`, `node_protocol_stack`, the environment
+  `init`, `resources`, `node_protocol_stack`, the environment
   variables, `Service.api`, each `network` and each `possible_environment_workload`;
 - keeps the memory at one Buffer (up to 1 MiB) and the parts that it kept, whatever the size of
   the service. A part larger than 256 KiB is skipped and counted, never taken for absent: a
