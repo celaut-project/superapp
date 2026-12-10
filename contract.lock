@@ -1,0 +1,23 @@
+# The contract of Celaut comes from one commit of nodo (celaut-project/nodo).
+# Do not edit the copied files by hand. Run: python3 scripts/sync_contract.py sync --commit <40 hex digits>
+# Check them: python3 scripts/sync_contract.py check
+# The files stay committed: Android and iOS builds cannot download at build time.
+
+nodo   = celaut-project/nodo
+commit = c2a61f6fa1868f451375adac8b624f9b64da4449
+
+# Protobuf files of the Gateway. The Rust code in rust/crates/celaut-proto/src/gen is generated from
+# them by "cargo run -p gen-protos".
+contract/celaut.proto -> rust/crates/celaut-proto/protos/celaut.proto
+contract/buffer.proto -> rust/crates/celaut-proto/protos/buffer.proto
+# The chat of the NODE (package celaut.chat) and the observation of an instance (celaut.observe).
+# It is not the chat interface of the services in docs/celaut/chat.proto.
+contract/extensions/ -> rust/crates/celaut-proto/protos/extensions/
+# The peer invitation (nodo#579). It is not part of celaut.proto.
+protos/invite.proto -> rust/crates/celaut-proto/protos/invite.proto
+
+# Descriptors that celaut-wire hashes to build the schema of a signed content
+# (src/identity/schemas.py of nodo). Only three files: contract/descriptors/documents/ is large.
+contract/descriptors/documents/protobuf-dev-encoding-7712b0c3.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/protobuf-dev-encoding-7712b0c3.descriptor
+contract/descriptors/documents/protobuf-dev-proto3-spec-7712b0c3.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/protobuf-dev-proto3-spec-7712b0c3.descriptor
+contract/descriptors/signatures/schemes/ed25519.descriptor -> rust/crates/celaut-wire/contract/descriptors/signatures/schemes/ed25519.descriptor

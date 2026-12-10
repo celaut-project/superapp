@@ -487,7 +487,7 @@ the host got 404 (no latest release) and its GitHub counter did not move. With T
 | Delegated instances cannot be reached from a phone | `remaining_hops: 1` (M2); a nodo change if delegation is wanted later |
 | Tunnel cost (open fee 10 000 MU, 2 000 000 MU per GiB) | Show the cost; stop idle instances |
 | Privacy: each node sees the IP address of the phone and links its calls by client id | One client id per node (decisions.md); Tor in M5 |
-| Protocol drift from nodo dev | `celaut-proto/protos/SOURCE` pins the commit; a CI job can compare it with nodo dev |
+| Protocol drift from nodo dev | `contract.lock` pins the commit; `scripts/sync_contract.py check` runs in CI |
 | Real funds in tests | No transaction in automated tests. Manual tests on our own node only, with an amount that a maintainer approves first |
 
 ## 7. Decisions on the open questions (2026-10-11)

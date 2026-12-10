@@ -5,7 +5,7 @@
 //! The formal is built from the bytes of the files, as nodo builds it: `contract/celaut.proto`,
 //! `contract/extensions/` and the files that they import (the files of `celaut-proto/protos`), and the documents of
 //! the language (`contract/descriptors/documents/`, copied in `contract/` of this crate, see
-//! `contract/SOURCE`). A reader opens a content only when the context is the schema of the
+//! `contract.lock`). A reader opens a content only when the context is the schema of the
 //! type that it needs, by the exact bytes of the formal (`schemas.is_schema_of`).
 
 use std::sync::OnceLock;

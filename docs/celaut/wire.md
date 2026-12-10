@@ -6,7 +6,7 @@ A node also announces most of this at runtime in `Peer.uri[].protocol_stack` (la
 `nodo:protos/gateway_bee.py`.
 
 The `nodo:` line numbers are from nodo dev `76dcac3b` (2026-11-10, issue #129), the commit
-whose `celaut.proto` `celaut-proto` pins (`protos/SOURCE`). Section 4 (the deposit) was
+whose `celaut.proto` `celaut-proto` pins (`contract.lock`). Section 4 (the deposit) was
 checked against nodo dev `ee5af5bc` and names functions, not lines.
 
 `celaut.proto` was re-pinned to nodo dev `798e3b81` (2026-11-12). Since `76dcac3b` the contract has these

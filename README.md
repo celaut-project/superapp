@@ -27,15 +27,20 @@ frame round the cards). Import it in Settings › Display › Import a theme. Se
 
 GPL-3.0-only. See `LICENSE` and `NOTICE.md` (it also keeps the MIT notice of Argus, from which Celaut is forked).
 
-## Nodo contract (submodule)
+## Nodo contract
 
-`third_party/nodo` is a git submodule of [celaut-project/nodo](https://github.com/celaut-project/nodo),
-on the `dev` branch for now (it will move to `stable`). It is the reference for the descriptors
-(`third_party/nodo/contract/descriptors`): superapp is one more node of the network and does not copy them.
-The submodule is pinned to one commit, so a change in nodo does not reach superapp until
-someone runs `git submodule update --remote third_party/nodo` and commits the bump.
+[Nodo](https://github.com/celaut-project/nodo) is the only source of the contract. Superapp holds
+copies of some of its files: the `.proto` files in `rust/crates/celaut-proto/protos/` and three
+descriptors in `rust/crates/celaut-wire/contract/`. Do not edit them by hand.
 
-    git clone --recurse-submodules <url>        # a new clone
-    git submodule update --init                 # an existing clone
+The file `contract.lock` names one commit of nodo and lists the files and directories to copy.
+A rule ends with `/` on both paths when it is a directory. A directory is a mirror: the script
+deletes the files that nodo does not have there. The script `scripts/sync_contract.py` needs only
+Python 3. It downloads the commit from GitHub and writes the files. The files stay committed,
+because the Android and iOS builds cannot download at build time.
 
-`celaut.proto` and `buffer.proto` stay copied in `rust/crates/celaut-proto/protos/` (the commit is in `SOURCE`).
+    python3 scripts/sync_contract.py check                    # change nothing; exit 1 if a file differs
+    python3 scripts/sync_contract.py sync --commit <40 hex>   # move the pin and write the files
+
+After a new pin, run `cargo run -p gen-protos` in `rust/` and commit the generated code. CI runs
+the check.

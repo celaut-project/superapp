@@ -27,7 +27,7 @@
 //!   the chat interface of the services (`docs/celaut/chat.proto`).
 //! - [`observe`]: the optional observation of an instance (`celaut.observe`).
 //!
-//! The crate follows `contract/celaut.proto` of nodo (the submodule `third_party/nodo`). Where the
+//! The crate follows `contract/celaut.proto` of nodo (the pin is in `contract.lock`). Where the
 //! proto leaves a rule to the `celaut-gateway` layer, which nodo has not written yet (the bee-rpc
 //! indices, the canonical text of the environment variables, the hash chains of a stream, the
 //! work of a reputation proof), the modules say which rule they use in the meantime.
