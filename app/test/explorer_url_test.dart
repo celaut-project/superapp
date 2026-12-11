@@ -26,15 +26,18 @@ void _presetTests() {
         'https://explorer.ergoplatform.com/en/transactions/abc');
     expect(ergExplorerSite.tx('abc'), 'https://ergexplorer.com/transactions/abc');
     expect(kadiaSite.tx('abc'), 'https://explorer.kadia.io/tx/abc');
+    expect(ergoScanSite.tx('abc'), 'https://ergoscan.me/tx/abc');
     expect(ergExplorerSite.token('t'), 'https://ergexplorer.com/token/t');
     expect(kadiaSite.token('t'), 'https://explorer.kadia.io/token/t');
+    expect(ergoScanSite.token('t'), 'https://ergoscan.me/token/t');
   });
-  test('only SigmaSpace and Ergo Platform can be the API', () {
-    expect(explorerApiSites.map((s) => s.id), ['sigmaspace', 'ergoplatform']);
+  test('only SigmaSpace, Ergo Platform and ErgoScan can be the API', () {
+    expect(explorerApiSites.map((s) => s.id), ['sigmaspace', 'ergoplatform', 'ergoscan']);
   });
   test('a saved API maps to its own site, unknown ones to none', () {
     expect(explorerSiteForApi('https://api.sigmaspace.io'), sigmaSpaceSite);
     expect(explorerSiteForApi('https://api.ergoplatform.com'), ergoPlatformSite);
+    expect(explorerSiteForApi('https://api.ergoscan.me'), ergoScanSite);
     expect(explorerSiteForApi('https://x.example'), isNull);
   });
   test('custom links use the Ergo Platform paths on the given site', () {

@@ -69,11 +69,21 @@ const kadiaSite = ExplorerSite(
   tokenPath: '/token/',
 );
 
+const ergoScanSite = ExplorerSite(
+  id: 'ergoscan',
+  name: 'ErgoScan',
+  web: 'https://ergoscan.me',
+  txPath: '/tx/',
+  tokenPath: '/token/',
+  api: 'https://api.ergoscan.me',
+);
+
 const explorerSites = [
   sigmaSpaceSite,
   ergoPlatformSite,
   ergExplorerSite,
   kadiaSite,
+  ergoScanSite,
 ];
 
 /// Sites that can also be the explorer API.
