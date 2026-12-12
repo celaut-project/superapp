@@ -58,9 +58,9 @@ pub const INSTANCE_PREFIX: &str = "celaut-ledger-instance:";
 
 /// The `formal` of the rate `statement-query` of a node (`prices/node/statement-query.descriptor`):
 /// the price of one answer of `GetBalanceStatement`, in MU.
-pub const RATE_STATEMENT_QUERY: &str = "base=one\nclass=rate\nname=statement-query\nof=one GetBalanceStatement answer, charged to the caller before the node answers\nscope=none";
+pub const RATE_STATEMENT_QUERY: &str = "base=one\nclass=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:34fb84d724961653ec9c905e8c2f3d2043a1cf1c5ac4b698c0a129d61f56bc38\nname=statement-query\nof=one GetBalanceStatement answer, charged to the caller before the node answers\nscope=none";
 /// The `formal` of the rate `statement-row`: the price of one movement of an answer, in MU.
-pub const RATE_STATEMENT_ROW: &str = "base=one\nclass=rate\nname=statement-row\nof=one movement in a GetBalanceStatement answer, charged to the caller with the query\nscope=none";
+pub const RATE_STATEMENT_ROW: &str = "base=one\nclass=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:34fb84d724961653ec9c905e8c2f3d2043a1cf1c5ac4b698c0a129d61f56bc38\nname=statement-row\nof=one movement in a GetBalanceStatement answer, charged to the caller with the query\nscope=none";
 
 /// The most movements that a node gives in one answer (`ledger.MAX_STATEMENT_ROWS`, the
 /// default of nodo). An operator can set a lower limit, so this is the most that a read

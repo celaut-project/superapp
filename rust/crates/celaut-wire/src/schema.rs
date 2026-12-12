@@ -1,4 +1,4 @@
-//! The schema of a signed content: `Signed.Body.context` (nodo 5c66f185,
+//! The schema of a signed content: `Signed.Body.context` (nodo dd19a1e4,
 //! `src/identity/schemas.py`).
 //!
 //! A schema names the type of a message and gives its definition: the text of the `.proto` source
@@ -7,8 +7,10 @@
 //! of `contract/celaut.proto`, `contract/extensions/` and the files that they import (the files
 //! of `celaut-proto/protos`). The formal names too the stone and the documents of the language
 //! (`contract/descriptors/documents/`, copied in `contract/` of this crate, see
-//! `contract.lock`). A reader opens a content only when the context is the schema of the
-//! type that it needs, by the exact bytes of the formal (`schemas.is_schema_of`).
+//! `contract.lock`). Its line `class` is the id of the class descriptor of a schema
+//! (`contract/descriptors/classes/schema.descriptor`, copied too). A reader opens a content
+//! only when the context is the schema of the type that it needs, by the exact bytes of the
+//! formal (`schemas.is_schema_of`).
 
 use std::sync::OnceLock;
 
@@ -57,6 +59,10 @@ const ED25519: &[u8] =
 
 /// `schemas.STONE_DOCUMENT`: the document that teaches a reader (`base`).
 const STONE: &[u8] = include_bytes!("../contract/descriptors/documents/stone.descriptor");
+
+/// `contract/descriptors/classes/schema.descriptor`: the class descriptor of a schema. Its id
+/// is the value of the line `class` (`descriptor_file.class_id("schema")`).
+const SCHEMA_CLASS: &[u8] = include_bytes!("../contract/descriptors/classes/schema.descriptor");
 
 const MARKER: &[u8] = b"\n=== formal\n";
 
@@ -250,6 +256,16 @@ fn language() -> &'static str {
 fn base() -> &'static str {
     static BASE: OnceLock<String> = OnceLock::new();
     BASE.get_or_init(|| formal_id(&parse(STONE).expect("the stone is a descriptor file").formal))
+}
+
+/// The id of the class descriptor of a schema (`descriptor_file.class_id("schema")`): the
+/// value of the line `class`.
+// The class descriptor is a constant file of the contract, not a peer's bytes: a unit test
+// parses it.
+#[allow(clippy::expect_used)]
+fn class() -> &'static str {
+    static CLASS: OnceLock<String> = OnceLock::new();
+    CLASS.get_or_init(|| formal_id(&parse(SCHEMA_CLASS).expect("a class descriptor file").formal))
 }
 
 /// `text` with each comment and each string as spaces: the same length, the same newlines
@@ -529,7 +545,7 @@ pub fn formal(type_name: &str) -> Option<Vec<u8>> {
     let documents = documents.join(",");
     let pairs = std::collections::BTreeMap::from([
         ("base", base()),
-        ("class", "schema"),
+        ("class", class()),
         ("documents", documents.as_str()),
         ("language", language()),
         ("type", type_name),
@@ -559,44 +575,44 @@ pub fn is_schema_of(context: Option<&Descriptor>, type_name: &str) -> bool {
 mod tests {
     use super::*;
 
-    /// The id of the formal of each schema, as `schemas._formal` of nodo 5c66f185 gives it
+    /// The id of the formal of each schema, as `schemas._formal` of nodo dd19a1e4 gives it
     /// (`descriptor_file.formal_id`). The first id is the type of the hash.
     const NODO: &[(&str, &str)] = &[
         (
             "celaut.Peer",
-            "0d25e6134bc3226fbe691f97136e1fa4fb0af302d1468613b54fef2fcac9f723",
+            "85c42cb9a88ac5afa769988c86442248d0410a35118762bf6e9714d0c27eec51",
         ),
         (
             "celaut.EstimatedCost",
-            "70f4aab6d2d361190a08f7fe3c569f32c68cbf853a0a1238e5cc8b282f7f585b",
+            "347e2d874c60970fdcb110de5247495a90de7883beafa7982457467bebe04bdd",
         ),
         (
             "celaut.BalanceStatement",
-            "468704df08199d655c5ad9c8ce7ee39d41abb7a91eb1e38f1f83f279cd5cbad2",
+            "fa3284c57fb60b8e54b88448f26f768f0af1fc3cd0595d51b0a7afe64ae11f61",
         ),
         (
             "celaut.ReputationProof",
-            "6eea656b7c48f37cd135c08429d5b7665c10a8c12ea96280644b73a4c9c6b437",
+            "b22ae8a75c2926f974ef712a474400fbcde027d2aef7206c26b4ca97a434db81",
         ),
         (
             "celaut.StartReceipt",
-            "995d826a7f96a61d475bb32bbdbbb239814278740f29d5322a82493d1ff19340",
+            "51ff619cecbf6515adb164302949ca1e3e40d03de74972a3b3ee36a6baa2b02b",
         ),
         (
             "celaut.TunnelCheckpoint",
-            "6c9af3993262a562898081201b0affeb69963c2e980c2d97eec26bb35a3d1842",
+            "51f29ebacbb1777a2530c3a6f322414122cb39cdf0b7af8c7aca880fa04acd9b",
         ),
         (
             "celaut.observe.ObserveCheckpoint",
-            "7b746e8419978f02f33f82e94ae40be047c1453b53f88227cd6529b837ff60b4",
+            "8ea29b29067b2262858733e17bb74c97902d72857a116eb57df6201982773389",
         ),
         (
             "celaut.chat.ChatEntry",
-            "dc2d2a84efed76f76d347861758a7c20ef9b8afb592d19c4f62741e8e4c0ce7f",
+            "5b8f2fd7122f5dd94926a1ee612bd6552c1dff08ba4dcf508e8f623334c8d338",
         ),
         (
             "celaut.Service",
-            "3a8d8c78d614286f71848806713ada1e34a704295da8f353eee9ed2a8da017c5",
+            "b134063c2474950e82500dc13202e092fb6b5f8847c80a1e4de21a26ba5d8198",
         ),
     ];
 

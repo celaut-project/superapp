@@ -37,8 +37,8 @@ use crate::hash;
 
 /// The `formal` of the scheme `ed25519`, the bytes of the descriptor of nodo after the line
 /// `=== formal` (without the last newline). Its id, with Blake2b-256, is
-/// `64f0366c286674a966be81d0364bbc8357fe6a4a13739ad8f8fd22feb2dccad3`.
-pub const ED25519_FORMAL: &str = "algorithm=eddsa\nclass=signature-scheme\ncontext=none\ncurve=edwards25519\nmessage=as-given\nname=ed25519\nprehash=none\nprivate_key_bytes=32\npublic_key_bytes=32\npublic_key_encoding=hex-lowercase\nsignature_bytes=64\nsignature_encoding=hex-lowercase\nsignature_layout=R||S\nspec=RFC8032\nvariant=pure\nverification=RFC8032-5.1.7";
+/// `3acd227dd3bc61fc3040bb7d7b83a1e5423c7d47840f1bef4be197ef0438636f`.
+pub const ED25519_FORMAL: &str = "algorithm=eddsa\nclass=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:121c3e44a07cef79838e8b6282c385d2474dae7238022e9eff63f6f2e419db9d\ncontext=none\ncurve=edwards25519\nmessage=as-given\nname=ed25519\nprehash=none\nprivate_key_bytes=32\npublic_key_bytes=32\npublic_key_encoding=hex-lowercase\nsignature_bytes=64\nsignature_encoding=hex-lowercase\nsignature_layout=R||S\nspec=RFC8032\nvariant=pure\nverification=RFC8032-5.1.7";
 
 /// The length of the public key of the scheme, as nodo writes it in `Body.signer`.
 const KEY_LEN: usize = 32;
@@ -257,7 +257,7 @@ mod tests {
     fn the_formal_has_the_id_of_the_descriptor_of_nodo() {
         assert_eq!(
             hex::encode(hash::Algorithm::Blake2b256.digest(ED25519_FORMAL.as_bytes())),
-            "64f0366c286674a966be81d0364bbc8357fe6a4a13739ad8f8fd22feb2dccad3"
+            "3acd227dd3bc61fc3040bb7d7b83a1e5423c7d47840f1bef4be197ef0438636f"
         );
     }
 

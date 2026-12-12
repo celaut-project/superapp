@@ -1,7 +1,7 @@
 //! Balance statements with `instance_ref`, as a `Signed` `BalanceStatement`.
 //!
 //! Golden values come from service-library/tests/data/gen_node_vectors.py running
-//! nodo c2a61f6f ledger.message_hash and statement_signature (node_vectors.json).
+//! nodo dd19a1e4 ledger.message_hash and statement_signature (node_vectors.json).
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;

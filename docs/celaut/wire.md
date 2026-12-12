@@ -67,6 +67,23 @@ matters to Celaut:
 - Only comments in `celaut.proto` (what the formal of a schema gives). The other changes of the contract
   are descriptors that Celaut does not copy.
 
+`contract.lock` then moved to nodo dev `dd19a1e4`. Since `5c66f185` the contract has these changes
+that matter to Celaut:
+
+- Breaking for each descriptor: the line `class` of a formal is now the id of a class descriptor
+  (`contract/descriptors/classes/`), not a name. For example `class=schema` became the id of
+  `classes/schema.descriptor`. So the id of each formal that is not a document changed. The formals
+  that Celaut holds as constants (`celaut-balancer/src/descriptors.rs`,
+  `celaut-client/src/payment_descriptors.rs`, `celaut-wire/src/descriptors.rs`, `signed.rs` and
+  `statement.rs`) are the bytes of that commit.
+- Breaking for the schema of a signed content: its line `class` is the id of
+  `classes/schema.descriptor`, which `celaut-wire/contract/` now also holds. The vectors in
+  `celaut-wire/tests/data` and the part `contracts` of `celaut-client/tests/vectors/payment_vectors.json`
+  were made again.
+- Only comments in `celaut.proto`: the comment of `Descriptor` defines the line `class` and the class
+  descriptor, and some comments moved or became shorter. The text of the types is a part of each schema,
+  so the ids of the schemas changed too.
+
 ## 1. Transport
 
 - **Port:** no fixed default. `network.GATEWAY_PORT: auto` picks a free port on the first

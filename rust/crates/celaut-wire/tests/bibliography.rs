@@ -1,4 +1,4 @@
-//! nodo c2a61f6f fixtures: writer omission is valid, post-signature removal is not.
+//! nodo dd19a1e4 fixtures: writer omission is valid, post-signature removal is not.
 //! Sources: gen_node_vectors.py:bibliography_forms and gen_phase3_receipts.py.
 use celaut_proto::celaut::{Signed, BalanceStatement, signed::Body};
 use celaut_wire::{evidence, hash, receipt, signed, statement};

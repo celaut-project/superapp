@@ -4,6 +4,10 @@ Run from a nodo checkout (nodo c2a61f6f):
 
     cd <nodo> && PYTHONPATH=. venv/bin/python <this file> > payment_vectors.json
 
+The part "contracts" was made again with nodo dd19a1e4: since that commit, the line class of
+each formal is the id of a class descriptor. The other parts are still the output of
+c2a61f6f.
+
 It uses a temporary copy of `config.example.yaml` (`tests.config_bootstrap`), nothing is
 written in nodo. The vectors are used by:
 

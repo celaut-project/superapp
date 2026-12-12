@@ -30,7 +30,7 @@ GPL-3.0-only. See `LICENSE` and `NOTICE.md` (it also keeps the MIT notice of Arg
 ## Nodo contract
 
 [Nodo](https://github.com/celaut-project/nodo) is the only source of the contract. Superapp holds
-copies of some of its files: the `.proto` files in `rust/crates/celaut-proto/protos/` and four
+copies of some of its files: the `.proto` files in `rust/crates/celaut-proto/protos/` and five
 descriptors in `rust/crates/celaut-wire/contract/`. Do not edit them by hand.
 
 The file `contract.lock` names one commit of nodo and lists the files and directories to copy.

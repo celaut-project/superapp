@@ -1,4 +1,4 @@
-"""Run from nodo 5c66f185 with PYTHONDONTWRITEBYTECODE=1, MAIN_DIR=/tmp/sa-phase3-node,
+"""Run from nodo dd19a1e4 with PYTHONDONTWRITEBYTECODE=1, MAIN_DIR=/tmp/sa-phase3-node,
 and a throwaway /tmp venv (protobuf<7). No live node is used.
 Input fixtures come from service-library gen_node_vectors.py:receipts/bibliography_forms.
 Use nodo signed.wrap_with, signed.open_signed and execution_receipt.receipt_digest.
