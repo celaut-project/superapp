@@ -11528,7 +11528,7 @@ abstract class AppLocalizations {
   /// No description provided for @balancerReputationDesc.
   ///
   /// In en, this message translates to:
-  /// **'What this app learned from its own history with each node. There are no recorded events yet, so this term is 0 for now.'**
+  /// **'What this app learned from its own history with each node: a payment that a node accepted adds a little; a payment that it did not accept, a connection that failed or a quote that timed out subtracts more. A node with no history adds 0.'**
   String get balancerReputationDesc;
 
   /// No description provided for @balancerOnchainName.
@@ -13126,6 +13126,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This device has not enough free space.'**
   String get celautErrorNoSpace;
+
+  /// No description provided for @celautErrorResourcesMisfit.
+  ///
+  /// In en, this message translates to:
+  /// **'The node announced less than this service asks, so the app did not ask it for a price. The reason is below.'**
+  String get celautErrorResourcesMisfit;
 
   /// No description provided for @celautErrorOnionNeedsTor.
   ///

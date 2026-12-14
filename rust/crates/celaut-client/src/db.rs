@@ -438,7 +438,8 @@ pub struct QuoteRecord {
     pub at: i64,
 }
 
-/// What happened with a node, for the local reputation (`docs/celaut/balancer.md`).
+/// What happened with a node, for the local reputation (`docs/celaut/balancer.md`, "Reputation
+/// events"). The weights are those of nodo, see [`EventKind::weight`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EventKind {
@@ -446,6 +447,29 @@ pub enum EventKind {
     PaymentCommunicated,
     /// The node did not accept a payment (−100 in nodo).
     PaymentNotAcknowledged,
+    /// The app could not connect to the node or get its `Peer` (`GetPeerInfo`). Recorded
+    /// once per outage: not again until the node answered (−100 in nodo).
+    PeerInfoFailed,
+    /// The node gave no quote in time (−100, as the `GetService` timeout of nodo).
+    ServiceTimeout,
+    /// The node sent a service whose hash is not the one asked (−1000 in nodo).
+    WrongHash,
+    /// The node answered a quote, so it is up again. It weighs nothing: it ends an outage.
+    Answered,
+}
+
+impl EventKind {
+    /// How much the event adds to the local reputation of the node.
+    pub fn weight(self) -> i64 {
+        match self {
+            EventKind::PaymentCommunicated => 10,
+            EventKind::PaymentNotAcknowledged => -100,
+            EventKind::PeerInfoFailed => -100,
+            EventKind::ServiceTimeout => -100,
+            EventKind::WrongHash => -1000,
+            EventKind::Answered => 0,
+        }
+    }
 }
 
 /// One event of the log.
@@ -641,6 +665,7 @@ impl CelautData {
             .iter()
             .map(|(peer_id, n)| {
                 let standing = celaut_balancer::Standing {
+                    reputation: self.reputation(peer_id),
                     priority: n.effective_priority(),
                     ..Default::default()
                 };
@@ -688,8 +713,35 @@ impl CelautData {
         self.quotes.drain(..over);
     }
 
-    /// Add an event, and drop the oldest ones over [`MAX_EVENTS`].
+    /// The local reputation of a node: the sum of the weights of its events
+    /// ([`EventKind::weight`]), `0.0` for a node with none.
+    pub fn reputation(&self, peer_id: &str) -> f64 {
+        self.events
+            .iter()
+            .filter(|e| e.peer_id == peer_id)
+            .map(|e| e.kind.weight())
+            .sum::<i64>() as f64
+    }
+
+    /// Add an event, and drop the oldest ones over [`MAX_EVENTS`]. An outage counts once, as in
+    /// nodo: a [`EventKind::PeerInfoFailed`] is not added while the last outage event of the
+    /// node is one, and an [`EventKind::Answered`] only when it ends an outage.
     pub fn add_event(&mut self, event: EventRecord) {
+        if matches!(event.kind, EventKind::PeerInfoFailed | EventKind::Answered) {
+            let last = self
+                .events
+                .iter()
+                .rev()
+                .find(|e| {
+                    e.peer_id == event.peer_id
+                        && matches!(e.kind, EventKind::PeerInfoFailed | EventKind::Answered)
+                })
+                .map(|e| e.kind);
+            let in_outage = last == Some(EventKind::PeerInfoFailed);
+            if in_outage == (event.kind == EventKind::PeerInfoFailed) {
+                return;
+            }
+        }
         self.events.push(event);
         let over = self.events.len().saturating_sub(MAX_EVENTS);
         self.events.drain(..over);
@@ -1169,6 +1221,55 @@ mod tests {
         assert_eq!(standings["bb"].priority, 20);
         assert_eq!(standings["cc"].priority, celaut_balancer::PRIORITY_MAX);
         assert_eq!(standings["dd"].priority, celaut_balancer::PRIORITY_MAX);
+    }
+
+    fn event(peer: &str, kind: EventKind, at: i64) -> EventRecord {
+        EventRecord {
+            peer_id: peer.into(),
+            kind,
+            at,
+        }
+    }
+
+    #[test]
+    fn the_reputation_of_a_node_is_the_sum_of_the_weights_of_its_events() {
+        let mut data = CelautData::default();
+        data.nodes.insert("aa".into(), NodeRecord::default());
+        data.nodes.insert("bb".into(), NodeRecord::default());
+        assert_eq!(data.reputation("aa"), 0.0);
+        data.add_event(event("aa", EventKind::PaymentCommunicated, 1));
+        data.add_event(event("aa", EventKind::PaymentCommunicated, 2));
+        data.add_event(event("aa", EventKind::ServiceTimeout, 3));
+        data.add_event(event("bb", EventKind::WrongHash, 4));
+        assert_eq!(data.reputation("aa"), -80.0);
+        assert_eq!(data.reputation("bb"), -1000.0);
+        let standings = data.standings();
+        assert_eq!(standings["aa"].reputation, -80.0);
+        assert_eq!(standings["bb"].reputation, -1000.0);
+    }
+
+    #[test]
+    fn an_outage_counts_once_until_the_node_answers() {
+        let mut data = CelautData::default();
+        data.add_event(event("aa", EventKind::PeerInfoFailed, 1));
+        data.add_event(event("aa", EventKind::PeerInfoFailed, 2));
+        assert_eq!(data.reputation("aa"), -100.0);
+        // An answer with no outage is no event; one that ends an outage is.
+        data.add_event(event("bb", EventKind::Answered, 3));
+        assert!(data.events.iter().all(|e| e.peer_id != "bb"));
+        data.add_event(event("aa", EventKind::Answered, 4));
+        data.add_event(event("aa", EventKind::Answered, 5));
+        assert_eq!(data.events.len(), 2);
+        // A new outage counts again.
+        data.add_event(event("aa", EventKind::PeerInfoFailed, 6));
+        assert_eq!(data.reputation("aa"), -200.0);
+    }
+
+    #[test]
+    fn an_event_log_of_an_older_version_still_reads() {
+        let old = r#"{"peer_id":"aa","kind":"payment_not_acknowledged","at":5}"#;
+        let e: EventRecord = serde_json::from_str(old).unwrap();
+        assert_eq!(e.kind.weight(), -100);
     }
 
     #[test]

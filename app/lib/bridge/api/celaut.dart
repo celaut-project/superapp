@@ -137,6 +137,10 @@ enum CelautErrorKind {
   /// needs (with the space that stays free) and the bytes that are free: `"<needed>
   /// <available>"`.
   noSpace,
+
+  /// The resources that the node announced are below what the service asks (memory, disk,
+  /// cores, a benchmark, or the architecture). The app did not ask the node for a quote.
+  resourcesMisfit,
 }
 
 /// One key and its value, as text.
