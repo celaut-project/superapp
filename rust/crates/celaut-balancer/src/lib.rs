@@ -20,8 +20,8 @@
 //!
 //! - [`filter`]: the filter on the advertised resources (`nodo:src/utils/cost_functions/
 //!   architecture_resources.py`). It skips a node that can never run the service. It
-//!   needs the resources of the service ([`ServiceAsk`]), which the client does not
-//!   have from a hash alone.
+//!   needs the resources of the service ([`ServiceAsk`]), which the app reads from the
+//!   spec of a service in its library (a hash alone has none).
 //!
 //! - [`Weights`]: how much each term of the score weighs. The user can change them.
 //!
@@ -30,7 +30,8 @@
 //!   maximum is "full trust" and adds the most. It weighs in [`score`] with
 //!   [`PRIORITY_WEIGHT`], in addition to the price and the other terms.
 //!
-//! Not in this crate yet: the event log of local reputation. Until then that term is 0.
+//! The event log of the local reputation is in `celaut-client` (`db::EventKind`, `CelautData::
+//! reputation`); it gives [`Standing::reputation`]. A node with no events has 0.
 //!
 //! Input from a peer must never make this crate panic.
 #![forbid(unsafe_code)]

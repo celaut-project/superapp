@@ -21,12 +21,20 @@ Source: `nodo:src/balancers/execution_balancer/execution_balancer.py`,
 ## Filter (`nodo:src/utils/cost_functions/architecture_resources.py`)
 
 **Status.** The filter is ported and tested (`celaut-balancer`, `filter.rs`; the call is
-`celaut_client::quotes_for` with a `ServiceAsk`). It is **not used in the real flow yet**:
-the app has the hash of a service, not its resources (`resources.at_most`,
-`resources.at_init`, the architecture). Without a `ServiceAsk`, `quotes` skips no node.
-The filter needs the spec of the service: from a catalog entry or from a package that the
-user uploads. Until a caller has it, a node is never skipped by the filter, and the first
-check of a node is its own answer to `GetServiceEstimatedCost`.
+`celaut_client::quotes_weighted` with a `ServiceAsk`) and **used in the real flow**
+(issue #142). `celaut_quote_service` builds the `ServiceAsk` from the spec of the service
+in the library of the app (`service_ask`: the package that the user loaded, or that the
+app fetched; `ServiceAsk::of(architecture, resources)`). A service that is not in the
+library has no spec, so no node is skipped and the first check of a node is its own answer
+to `GetServiceEstimatedCost`. A service whose resources nodo would refuse
+(`QuantityError`) gives an empty ask: it skips only on the architecture.
+
+**Why a node was left out.** A skipped node gets no call. It is a failure of kind
+`ResourcesMisfit` in `QuotesView.failures`; its `message` is the typed `Misfit`s, as text,
+joined with `; ` (for example `mem_limit 2048 is above its announced 1024`). The service screen
+shows it with the other failures of the quote round (the kind says "the node announced
+less than the service asks", the message says which limit). A closed node (activity window)
+is a failure `NodeClosed` in the same list.
 
 What the port does, in the order of nodo (`request_misfit`):
 
@@ -74,7 +82,7 @@ f(x, h)       = x / (|x| + h)
 Defaults: `W_r = SOCIALIZATION_FACTOR = 2`, `H_r = 50`, `W_o = 0.3`, `H_o = 5 ERG`,
 publisher cap 5 ERG, `W_d = 0.3`. A weight W can overcome a price ratio of e^W.
 
-- **r (local reputation):** `score * (1 + ln(index))` from the client's own event log.
+- **r (local reputation):** from the client's own event log; see "Reputation events" below.
   Events in nodo: +10 payment communicated, −100 payment not acknowledged, −1 failed
   payment call, −100 GetPeerInfo failure (once per outage), −100 GetService timeout,
   −1000 wrong hash.
@@ -85,6 +93,31 @@ publisher cap 5 ERG, `W_d = 0.3`. A weight W can overcome a price ratio of e^W.
   client's own `f(r, H_r)`, clamped to [0, 1]. **Light client change:** while the
   client has no events, `cred(p) = 1`.
 - **d̂ (donations):** nodo-specific. The light client uses 0 for now.
+
+## Reputation events (issue #142)
+
+The app keeps an event log (`CelautData::events`, at most 1024, the oldest go first) and
+the local reputation `r` of a node is the **sum of the weights of its events**
+(`CelautData::reputation`). `CelautData::standings()` gives it to the balancer
+(`Standing::reputation`), and the score adds `W_rep * r / (|r| + H_r)` (`H_r = 50`, so the
+term is in (-1, 1): ten accepted payments make +0.67, one refused payment -0.67 before the
+weight). The user's priority of a node is a separate term.
+
+| Event (`EventKind`) | Weight | Where the app records it |
+|---|---|---|
+| `PaymentCommunicated` | +10 | a deposit that the node accepted (Ergo and Bitcoin) |
+| `PaymentNotAcknowledged` | −100 | a deposit that the node did not accept |
+| `PeerInfoFailed` | −100 | a round of quotes could not connect to a known node (unreachable or no answer). Once per outage |
+| `ServiceTimeout` | −100 | a node gave no quote in 10 s |
+| `WrongHash` | −1000 | defined, with its weight; no code records it yet |
+| `Answered` | 0 | a node that quoted after an outage; it only ends the outage |
+
+An outage counts once: `add_event` drops a `PeerInfoFailed` while the last outage event of
+the node is already one, and drops an `Answered` that ends no outage (so the log does not
+fill with one entry per quote). Events are tied to the node by `peer_id`; a failed connection
+has only an address, so it counts only for a node that the app already knows by that address.
+Not done: decay with time (the cap of the log is the only limit), the "failed payment call"
+(−1) and the cosine credibility of the on-chain publishers (needs the on-chain term).
 
 ## MU conversion (`nodo:src/payment_system/mu_conversion.py`)
 
@@ -259,7 +292,7 @@ score = -W_price * ln(cost) + W_rep * f(r, H_r) + W_onchain * ô + W_donation * 
 | Term | Default | Note |
 |---|---|---|
 | price | 1 | nodo's value |
-| reputation | 2 | `SOCIALIZATION_FACTOR`; the term is 0 until the event log exists |
+| reputation | 2 | `SOCIALIZATION_FACTOR`; the term is 0 for a node with no events |
 | onchain | 0.3 | the term is 0 until the app reads it |
 | donation | 0.3 | the term is 0 for now |
 | priority | 2 | the 0 to 100 priority of each node |

@@ -33,6 +33,7 @@ ProblemAction actionFor(CelautErrorKind kind) => switch (kind) {
   CelautErrorKind.serviceMissing ||
   CelautErrorKind.policyRefused ||
   CelautErrorKind.unsupportedArchitecture ||
+  CelautErrorKind.resourcesMisfit ||
   CelautErrorKind.identityMismatch ||
   CelautErrorKind.badCertificate ||
   CelautErrorKind.badSignature ||
