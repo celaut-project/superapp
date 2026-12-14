@@ -241,6 +241,8 @@ impl ErgPayment {
             amount: Some(Amount {
                 n: self.mu_for(nano_erg)?.to_string(),
             }),
+            // No values of the payer: the formals of these protocols define none.
+            xattrs: Vec::new(),
         })
     }
 }
@@ -507,6 +509,8 @@ impl BtcPayment {
             amount: Some(Amount {
                 n: self.mu_for(sat)?.to_string(),
             }),
+            // No values of the payer: the formals of these protocols define none.
+            xattrs: Vec::new(),
         })
     }
 }
