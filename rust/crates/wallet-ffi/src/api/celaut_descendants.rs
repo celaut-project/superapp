@@ -729,6 +729,7 @@ mod tests {
                     slots: vec![8080],
                     chat_slots: vec![],
                     cards_slots: vec![],
+                    reels_slots: vec![],
                     web_slots: vec![],
                     started_at: 1,
                     start_charge_mu: None,

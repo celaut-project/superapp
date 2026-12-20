@@ -20,6 +20,7 @@ InstanceListView _instance(String id, String name, {int startedAt = 100}) => Ins
       slots: Uint16List.fromList([8080]),
       chatSlots: Uint16List.fromList([8080]),
       cardsSlots: Uint16List(0),
+      reelsSlots: Uint16List(0),
       webSlots: Uint16List.fromList([]),
       startedAt: startedAt,
       startChargeMu: '1000',

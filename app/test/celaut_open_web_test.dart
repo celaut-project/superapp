@@ -16,6 +16,7 @@ InstanceListView _web() => InstanceListView(
       slots: Uint16List.fromList([80]),
       chatSlots: Uint16List(0),
       cardsSlots: Uint16List(0),
+      reelsSlots: Uint16List(0),
       webSlots: Uint16List.fromList([80]),
       startedAt: 1,
       startChargeMu: '1000',

@@ -50,6 +50,7 @@ import 'cards_screen.dart';
 import 'keyboard_widget.dart';
 import 'open_web.dart';
 import 'preset_pin.dart' show askPresetName;
+import 'reels_screen.dart';
 import 'run_service_section.dart';
 import 'service_info_screen.dart' show readServiceInfo;
 import 'suggestion_bar.dart';
@@ -1141,6 +1142,14 @@ class _ChatScreenState extends State<ChatScreen>
     if (text != null && mounted) unawaited(_send(only: text));
   }
 
+  /// Open the feed of the reels slot [slot] of the instance (`docs/celaut/reels.md`). The
+  /// conversation stays open under it.
+  Future<void> _openReels(int slot) async {
+    final title = instanceTitle(_instance);
+    final text = await openReels(context, _instance, slot, title: title, openTunnel: widget.openTunnel);
+    if (text != null && mounted) unawaited(_send(only: text));
+  }
+
   /// What the user decided on each artifact of the conversation, by message and artifact. It
   /// lives while the screen does; the service learns each decision from a message of the user.
   final Map<String, ArtifactDecision> _artifactDecisions = {};
@@ -1504,6 +1513,7 @@ class _ChatScreenState extends State<ChatScreen>
                     'mute' => _toggleMute(),
                     'browser' => openWebInBrowser(context, _instance),
                     'cards' => _openCards(_instance.cardsSlots.first),
+                    'reels' => _openReels(_instance.reelsSlots.first),
                     _ => _info(),
                   },
                   itemBuilder: (context) => [
@@ -1517,6 +1527,12 @@ class _ChatScreenState extends State<ChatScreen>
                         key: const Key('chat-menu-cards'),
                         value: 'cards',
                         child: Text(l10n.chatOpenCards),
+                      ),
+                    if (_instance.reelsSlots.isNotEmpty)
+                      PopupMenuItem(
+                        key: const Key('chat-menu-reels'),
+                        value: 'reels',
+                        child: Text(l10n.chatOpenReels),
                       ),
                     if (_instance.webSlots.isNotEmpty)
                       PopupMenuItem(
@@ -2424,13 +2440,21 @@ class _Bubble extends StatelessWidget {
                           key: Key('chat-slot-link-${message.seq}-${link.port}'),
                           style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
                           onPressed: onSlotLink == null ? null : () => onSlotLink!(link),
-                          icon: Icon(kind == SlotKind.cards ? Icons.style_outlined : Icons.open_in_browser),
+                          icon: Icon(
+                            switch (kind) {
+                              SlotKind.cards => Icons.style_outlined,
+                              SlotKind.reels => Icons.video_library_outlined,
+                              _ => Icons.open_in_browser,
+                            },
+                          ),
                           label: Text(
                             link.label.isNotEmpty
                                 ? link.label
-                                : kind == SlotKind.cards
-                                    ? context.l10n.chatOpenCards
-                                    : context.l10n.chatsOpenInBrowser,
+                                : switch (kind) {
+                                    SlotKind.cards => context.l10n.chatOpenCards,
+                                    SlotKind.reels => context.l10n.chatOpenReels,
+                                    _ => context.l10n.chatsOpenInBrowser,
+                                  },
                           ),
                         ),
                       ),

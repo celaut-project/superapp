@@ -71,6 +71,8 @@ void main() {
       'btcTitle', 'btcRowTotal', 'btcErrOther', 'coinErgo', 'coinBitcoin', 'registrySettingsTitle',
       'displayPaletteGroupHarryPotter', 'displayPaletteGroupGta', 'displayPaletteGroupMarvel',
       'displayPaletteGroupCyberpunk', 'artifactVariables',
+      // "Reel" is the same word in Spanish.
+      'reelsCounter', 'reelsCounterSemantics', 'reelsCountWords', 'reelsPositionOnePage', 'reelsPositionTitled',
     };
     final copied = [
       for (final k in _messageKeys(en))

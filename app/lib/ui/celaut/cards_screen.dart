@@ -16,15 +16,17 @@ import '../../theme/argus_theme.dart' show LookOrnaments, rustFor;
 import '../../theme/argus_tones.dart' show mossFor;
 import 'cards_look.dart';
 import 'open_web.dart';
+import 'reels_screen.dart';
 
 /// What a `slot_link` of the chat opens (`docs/celaut/chat.md`, section 5.8).
-enum SlotKind { cards, web, chat }
+enum SlotKind { cards, reels, web, chat }
 
 /// The kind of the slot [port] of [instance], or null if the app does not support it or
 /// the instance does not have it. The slots of the instance are the ones that count
 /// (`Instance.uri_slot`), as Rust found them at the start.
 SlotKind? slotKindOf(InstanceListView instance, int port) {
   if (instance.cardsSlots.contains(port)) return SlotKind.cards;
+  if (instance.reelsSlots.contains(port)) return SlotKind.reels;
   if (instance.chatSlots.contains(port)) return SlotKind.chat;
   if (instance.webSlots.contains(port)) return SlotKind.web;
   return null;
@@ -40,7 +42,7 @@ SlotKind? slotLinkButtonKind(InstanceListView instance, ChatSlotLink link) {
 }
 
 /// Open the slot of [link] after the user tapped its button: the deck of a cards slot,
-/// or the browser for a web slot. It returns the text to send to the chat, or null (see
+/// the feed of a reels slot, or the browser for a web slot. It returns the text to send to the chat, or null (see
 /// [openCards]).
 Future<String?> openSlotLink(
   BuildContext context,
@@ -52,6 +54,8 @@ Future<String?> openSlotLink(
   switch (slotLinkButtonKind(instance, link)) {
     case SlotKind.cards:
       return openCards(context, instance, link.port, title: title, openTunnel: openTunnel);
+    case SlotKind.reels:
+      return openReels(context, instance, link.port, title: title, openTunnel: openTunnel);
     case SlotKind.web:
       await openWebInBrowser(context, instance, slot: link.port, openTunnel: openTunnel);
     case SlotKind.chat || null:

@@ -1,6 +1,6 @@
 # Reels interface (gRPC with protobuf)
 
-Revision 1 (2026-12-20), proposal. Language: ASD-STE100 (Simplified Technical English).
+Proposal (2026-12-20). Language: ASD-STE100 (Simplified Technical English).
 
 This document is the specification of the "reels" interface. A service that follows it can
 show a **feed** of short-form content on the full screen of Celaut. The user moves from one
@@ -23,8 +23,9 @@ A feed can also have no end: a service can connect Celaut to a network such as T
 Instagram, and Celaut then becomes a client that works for the user (section 7, "Session
 counter").
 
-Client: not made yet. The client has the same parts as the client of `cards`: a client
-(`ReelsClient`) and a screen (`ReelsScreen`).
+Client: `ReelsClient` in `app/lib/celaut/reels_client.dart` and `ReelsScreen` in
+`app/lib/ui/celaut/reels_screen.dart`. The session counter is `ReelsSession` in
+`app/lib/celaut/reels_session.dart`.
 
 ## 1. How to read this document
 
@@ -463,8 +464,9 @@ The rules of `chat.md`, section 9, for `DownloadFile` apply.
 
 ## 11. Changes to the interface
 
-The tag is `reels` and it has no version. The rules of `chat.md`, section 12, apply: a new
-field is optional and has a new number; a new value of `ReelTone` is permitted, because a
+The tag is `reels` and it has no version. This document does not number versions of the
+interface: it changes with the descriptor of the service (`Service.Api`). The rules of
+`chat.md`, section 12, apply: a new field is optional and has a new number; a new value of `ReelTone` is permitted, because a
 client that does not know it uses the default value of its set (section 5.4). A new kind of
 page is a new member of the `oneof content` of `ReelPage`. A client that does not know it drops
 the page (section 5.3), so a service must not make a reel that needs it.
@@ -478,13 +480,13 @@ image, a reel with a video and a text page, a reel with four pages of the three 
 whose `my_vote` changes with each vote, a reel with a video that is 30 MiB or more, and an
 endless mode (`has_more`) that adds reels and removes old ones.
 
-## 13. Not in revision 1
+## 13. Not in this proposal
 
-The following are not in revision 1. Each one can come later as an optional field.
+The following are not in this proposal. Each one can come later as an optional field.
 
 - Comments and shares. Only the vote goes to the service.
 - The number of votes of other users (likes and dislikes of the reel). A service can put them
-  in the `caption` of a page if it wants. This revision gives it no field, because the counter
+  in the `caption` of a page if it wants. This proposal gives it no field, because the counter
   of the top is for the awareness of the user about the time and not about the success of a
   reel.
 - A limit of the feed that the client or the service sets for the user. A limit is a choice of
@@ -498,8 +500,8 @@ The following are not in revision 1. Each one can come later as an optional fiel
 - Effects of the client such as sounds, haptics or transitions for the swipes. They are a
   matter of the client, as `cards.md`, section 13, and do not change the wire.
 
-## 14. Revision history
+## 14. History
 
-| Revision | Date | Change |
-|---|---|---|
-| 1 | 2026-12-20 | Proposal. The interface `reels`: slot `http2`, `grpc`, `reels`; `Watch` with versioned events (`feed`, `reels_added`, `reels_removed`, `reel_moved`, `reel_changed`); `SendVote` with `idempotency_key`, where the vote is a state (`VOTE_NONE`, `VOTE_LIKE`, `VOTE_DISLIKE`); reels with 1 to 10 pages (video, image, text) that the user moves with a horizontal swipe, and a vertical swipe between reels; a session counter that the client makes (reels seen, time and attention) at the top, which informs the user and does not limit the feed, and the two buttons at the bottom; endless feeds with `has_more`; files by hash with `FileService` of `chat.proto`; the client queue; the tests of section 10. The pointer from the chat is `chat.md`, revision 6, round 13 |
+| Date | Change |
+|---|---|
+| 2026-12-20 | Proposal. The interface `reels`: slot `http2`, `grpc`, `reels`; `Watch` with versioned events (`feed`, `reels_added`, `reels_removed`, `reel_moved`, `reel_changed`); `SendVote` with `idempotency_key`, where the vote is a state (`VOTE_NONE`, `VOTE_LIKE`, `VOTE_DISLIKE`); reels with 1 to 10 pages (video, image, text) that the user moves with a horizontal swipe, and a vertical swipe between reels; a session counter that the client makes (reels seen, time and attention) at the top, which informs the user and does not limit the feed, and the two buttons at the bottom; endless feeds with `has_more`; files by hash with `FileService` of `chat.proto`; the client queue; the tests of section 10. The pointer from the chat is the `slot_link` of `chat.md`, section 5.8 |

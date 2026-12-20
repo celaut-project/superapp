@@ -30,6 +30,7 @@ InstanceListView _instance(String id, String name) => InstanceListView(
       slots: Uint16List(0),
       chatSlots: Uint16List(0),
       cardsSlots: Uint16List(0),
+      reelsSlots: Uint16List(0),
       webSlots: Uint16List(0),
       startedAt: 1,
       startChargeMu: '1000',

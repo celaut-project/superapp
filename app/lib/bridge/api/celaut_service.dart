@@ -317,6 +317,9 @@ class InstanceListView {
   /// The ports that follow the cards interface, a part of `slots`.
   final Uint16List cardsSlots;
 
+  /// The ports that follow the reels interface, a part of `slots`.
+  final Uint16List reelsSlots;
+
   /// The ports that a browser can open, a part of `slots`.
   final Uint16List webSlots;
 
@@ -358,6 +361,7 @@ class InstanceListView {
     required this.slots,
     required this.chatSlots,
     required this.cardsSlots,
+    required this.reelsSlots,
     required this.webSlots,
     required this.startedAt,
     required this.startChargeMu,
@@ -379,6 +383,7 @@ class InstanceListView {
       slots.hashCode ^
       chatSlots.hashCode ^
       cardsSlots.hashCode ^
+      reelsSlots.hashCode ^
       webSlots.hashCode ^
       startedAt.hashCode ^
       startChargeMu.hashCode ^
@@ -402,6 +407,7 @@ class InstanceListView {
           slots == other.slots &&
           chatSlots == other.chatSlots &&
           cardsSlots == other.cardsSlots &&
+          reelsSlots == other.reelsSlots &&
           webSlots == other.webSlots &&
           startedAt == other.startedAt &&
           startChargeMu == other.startChargeMu &&
@@ -575,6 +581,10 @@ class InstanceView {
   /// `slots`. A `slot_link` of the chat opens them (`docs/celaut/chat.md`, 5.8).
   final Uint16List cardsSlots;
 
+  /// The ports that follow the reels interface (`docs/celaut/reels.md`), a part of
+  /// `slots`. A `slot_link` of the chat opens them (`docs/celaut/chat.md`, 5.8).
+  final Uint16List reelsSlots;
+
   /// The ports that a browser can open (`tcp` and `http`, no chat), a part of `slots`.
   final Uint16List webSlots;
 
@@ -588,6 +598,7 @@ class InstanceView {
     required this.slots,
     required this.chatSlots,
     required this.cardsSlots,
+    required this.reelsSlots,
     required this.webSlots,
     required this.clientBalanceMu,
   });
@@ -599,6 +610,7 @@ class InstanceView {
       slots.hashCode ^
       chatSlots.hashCode ^
       cardsSlots.hashCode ^
+      reelsSlots.hashCode ^
       webSlots.hashCode ^
       clientBalanceMu.hashCode;
 
@@ -612,6 +624,7 @@ class InstanceView {
           slots == other.slots &&
           chatSlots == other.chatSlots &&
           cardsSlots == other.cardsSlots &&
+          reelsSlots == other.reelsSlots &&
           webSlots == other.webSlots &&
           clientBalanceMu == other.clientBalanceMu;
 }

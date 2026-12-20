@@ -13673,6 +13673,12 @@ abstract class AppLocalizations {
   /// **'Open the cards'**
   String get chatOpenCards;
 
+  /// No description provided for @chatOpenReels.
+  ///
+  /// In en, this message translates to:
+  /// **'Open reels'**
+  String get chatOpenReels;
+
   /// No description provided for @artifactContract.
   ///
   /// In en, this message translates to:
@@ -15334,6 +15340,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No QR code was found in this image.'**
   String get scanNoCodeInImage;
+
+  /// No description provided for @reelsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the reels…'**
+  String get reelsLoading;
+
+  /// No description provided for @reelsNoFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'The service has no reels now.'**
+  String get reelsNoFeed;
+
+  /// No description provided for @reelsEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'No more reels.'**
+  String get reelsEnd;
+
+  /// No description provided for @reelsEndFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First reel'**
+  String get reelsEndFirst;
+
+  /// No description provided for @reelsEndClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get reelsEndClose;
+
+  /// No description provided for @reelsLoadingMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more reels…'**
+  String get reelsLoadingMore;
+
+  /// No description provided for @reelsCloseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the feed'**
+  String get reelsCloseTooltip;
+
+  /// No description provided for @reelsLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get reelsLike;
+
+  /// No description provided for @reelsDislike.
+  ///
+  /// In en, this message translates to:
+  /// **'Dislike'**
+  String get reelsDislike;
+
+  /// No description provided for @reelsSoundOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the sound on'**
+  String get reelsSoundOn;
+
+  /// No description provided for @reelsSoundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the sound off'**
+  String get reelsSoundOff;
+
+  /// No description provided for @reelsPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the video'**
+  String get reelsPlay;
+
+  /// No description provided for @reelsPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause the video'**
+  String get reelsPause;
+
+  /// No description provided for @reelsNoPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'No video player is installed. The poster shows instead.'**
+  String get reelsNoPlayer;
+
+  /// No description provided for @reelsFileUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not available. Tap to try again.'**
+  String get reelsFileUnavailable;
+
+  /// No description provided for @reelsCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reel} other{{count} reels}} · {time} · {attention}'**
+  String reelsCounter(int count, String time, String attention);
+
+  /// No description provided for @reelsCounterSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{reels}, {time}, {attention}'**
+  String reelsCounterSemantics(String reels, String time, String attention);
+
+  /// No description provided for @reelsCountWords.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reel} other{{count} reels}}'**
+  String reelsCountWords(int count);
+
+  /// No description provided for @reelsHoursWords.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String reelsHoursWords(int count);
+
+  /// No description provided for @reelsMinutesWords.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String reelsMinutesWords(int count);
+
+  /// No description provided for @reelsSecondsWords.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 second} other{{count} seconds}}'**
+  String reelsSecondsWords(int count);
+
+  /// No description provided for @reelsAttentionWords.
+  ///
+  /// In en, this message translates to:
+  /// **'attention {percent} percent'**
+  String reelsAttentionWords(int percent);
+
+  /// No description provided for @reelsAttentionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'attention not known yet'**
+  String get reelsAttentionNone;
+
+  /// No description provided for @reelsNextReel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next reel'**
+  String get reelsNextReel;
+
+  /// No description provided for @reelsPreviousReel.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous reel'**
+  String get reelsPreviousReel;
+
+  /// No description provided for @reelsNextPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get reelsNextPage;
+
+  /// No description provided for @reelsPreviousPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get reelsPreviousPage;
+
+  /// No description provided for @reelsPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Reel {reel}, page {page} of {pages}'**
+  String reelsPosition(int reel, int page, int pages);
+
+  /// No description provided for @reelsPositionOnePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reel {reel}'**
+  String reelsPositionOnePage(int reel);
+
+  /// No description provided for @reelsPositionTitled.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}. {position}'**
+  String reelsPositionTitled(String title, String position);
+
+  /// No description provided for @reelsPageDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {pages}'**
+  String reelsPageDots(int page, int pages);
 }
 
 class _AppLocalizationsDelegate

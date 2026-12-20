@@ -364,6 +364,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
       slots: instance.slots,
       chatSlots: instance.chatSlots,
       cardsSlots: instance.cardsSlots,
+      reelsSlots: instance.reelsSlots,
       webSlots: instance.webSlots,
       startedAt: 0,
       startChargeMu: '',

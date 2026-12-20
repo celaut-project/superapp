@@ -6074,6 +6074,7 @@
   "cardsConnecting": "Connecting…",
   "cardsTapForDetail": "Press the card to show or hide the details",
   "chatOpenCards": "Open the cards",
+  "chatOpenReels": "Open reels",
   "artifactContract": "Contract",
   "artifactService": "Service",
   "artifactFromService": "Written by the service. The app has not checked it.",
@@ -6728,5 +6729,137 @@
   "celautKeepMacNote": "On a Mac, automatic top-up works only while Celaut is open and the Mac is awake. If you quit the app (⌘Q) or the Mac sleeps, nothing is added, and the node stops the instance when its balance runs out.",
   "scanFromImageNote": "On a Mac the app cannot scan with the camera. Choose an image of the QR code, for example a screenshot (⇧⌘4).",
   "scanChooseImage": "Choose an image",
-  "scanNoCodeInImage": "No QR code was found in this image."
+  "scanNoCodeInImage": "No QR code was found in this image.",
+  "reelsLoading": "Loading the reels…",
+  "reelsNoFeed": "The service has no reels now.",
+  "reelsEnd": "No more reels.",
+  "reelsEndFirst": "First reel",
+  "reelsEndClose": "Close",
+  "reelsLoadingMore": "Loading more reels…",
+  "reelsCloseTooltip": "Close the feed",
+  "reelsLike": "Like",
+  "reelsDislike": "Dislike",
+  "reelsSoundOn": "Turn the sound on",
+  "reelsSoundOff": "Turn the sound off",
+  "reelsPlay": "Play the video",
+  "reelsPause": "Pause the video",
+  "reelsNoPlayer": "No video player is installed. The poster shows instead.",
+  "reelsFileUnavailable": "The file is not available. Tap to try again.",
+  "reelsCounter": "{count, plural, =1{1 reel} other{{count} reels}} · {time} · {attention}",
+  "@reelsCounter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      },
+      "attention": {
+        "type": "String"
+      }
+    }
+  },
+  "reelsCounterSemantics": "{reels}, {time}, {attention}",
+  "@reelsCounterSemantics": {
+    "placeholders": {
+      "reels": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "attention": {
+        "type": "String"
+      }
+    }
+  },
+  "reelsCountWords": "{count, plural, =1{1 reel} other{{count} reels}}",
+  "@reelsCountWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsHoursWords": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@reelsHoursWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsMinutesWords": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@reelsMinutesWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsSecondsWords": "{count, plural, =1{1 second} other{{count} seconds}}",
+  "@reelsSecondsWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsAttentionWords": "attention {percent} percent",
+  "@reelsAttentionWords": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsAttentionNone": "attention not known yet",
+  "reelsNextReel": "Next reel",
+  "reelsPreviousReel": "Previous reel",
+  "reelsNextPage": "Next page",
+  "reelsPreviousPage": "Previous page",
+  "reelsPosition": "Reel {reel}, page {page} of {pages}",
+  "@reelsPosition": {
+    "placeholders": {
+      "reel": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsPositionOnePage": "Reel {reel}",
+  "@reelsPositionOnePage": {
+    "placeholders": {
+      "reel": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsPositionTitled": "{title}. {position}",
+  "@reelsPositionTitled": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "reelsPageDots": "Page {page} of {pages}",
+  "@reelsPageDots": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  }
 }

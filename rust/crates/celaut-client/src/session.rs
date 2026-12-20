@@ -68,6 +68,12 @@ impl StartedInstance {
         cards_slots(&self.instance)
     }
 
+    /// The slots that follow the reels interface (`docs/celaut/reels.md`), in the order of
+    /// `Service.Api`.
+    pub fn reels_slots(&self) -> Vec<u16> {
+        reels_slots(&self.instance)
+    }
+
     /// The slots that a browser can open (see [`web_slots`]), in the order of `Service.Api`.
     pub fn web_slots(&self) -> Vec<u16> {
         web_slots(&self.instance)
@@ -160,6 +166,15 @@ pub fn api_cards_ports(api: &Api) -> Vec<u16> {
     api_stack_ports(api, &CARDS_STACK)
 }
 
+/// The tags of the reels slot, from bottom to top: `http2`, `grpc`, `reels`.
+const REELS_STACK: [&str; 3] = ["http2", "grpc", "reels"];
+
+/// The ports of `api` that follow the reels interface (`docs/celaut/reels.md`): as
+/// [`api_chat_ports`], with `reels` in place of `chat`.
+pub fn api_reels_ports(api: &Api) -> Vec<u16> {
+    api_stack_ports(api, &REELS_STACK)
+}
+
 /// The `tcp` ports of `api` whose protocol stack has the tags of `stack`, in that order
 /// from bottom to top, in the order of the interface, each port once.
 fn api_stack_ports(api: &Api, stack: &[&str]) -> Vec<u16> {
@@ -201,6 +216,15 @@ pub fn cards_slots(instance: &Instance) -> Vec<u16> {
         return Vec::new();
     };
     on_instance(instance, api_cards_ports(api))
+}
+
+/// The slots of `instance` that follow the reels interface (see [`api_reels_ports`]). As
+/// for the chat, a slot counts only if the instance has that port.
+pub fn reels_slots(instance: &Instance) -> Vec<u16> {
+    let Some(api) = instance.api.as_ref() else {
+        return Vec::new();
+    };
+    on_instance(instance, api_reels_ports(api))
 }
 
 /// The `ports` that the instance has in `Instance.uri_slot`.
@@ -991,6 +1015,36 @@ mod chat_slot_tests {
                 i.uri_slot.clear();
             }
             assert!(cards_slots(&i).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_reels_slot_is_neither_a_cards_slot_nor_a_chat_slot() {
+        // docs/celaut/reels.md: the stack http2, grpc, reels.
+        let started = StartedInstance {
+            token: "t".into(),
+            instance: instance(vec![
+                slot(8081, "tcp", &[&["http2"], &["grpc"], &["cards"]]),
+                slot(8082, "tcp", &[&["http2"], &["grpc"], &["reels"]]),
+            ]),
+            receipt: None,
+            envs_salt: Vec::new(),
+        };
+        assert_eq!(started.reels_slots(), vec![8082]);
+        assert_eq!(started.cards_slots(), vec![8081]);
+        assert!(started.chat_slots().is_empty());
+        assert!(started.web_slots().is_empty());
+        for (s, has_port) in [
+            (slot(8082, "udp", &[&["http2"], &["grpc"], &["reels"]]), true),
+            (slot(8082, "tcp", &[&["reels"], &["grpc"], &["http2"]]), true),
+            (slot(8082, "tcp", &[&["http"], &["reels"]]), true),
+            (slot(8082, "tcp", &[&["http2"], &["grpc"], &["reels"]]), false),
+        ] {
+            let mut i = instance(vec![s]);
+            if !has_port {
+                i.uri_slot.clear();
+            }
+            assert!(reels_slots(&i).is_empty());
         }
     }
 }

@@ -7307,8 +7307,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   InstanceListView dco_decode_instance_list_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 17)
-      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+    if (arr.length != 18)
+      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
     return InstanceListView(
       instanceId: dco_decode_String(arr[0]),
       peerId: dco_decode_String(arr[1]),
@@ -7317,16 +7317,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       slots: dco_decode_list_prim_u_16_strict(arr[4]),
       chatSlots: dco_decode_list_prim_u_16_strict(arr[5]),
       cardsSlots: dco_decode_list_prim_u_16_strict(arr[6]),
-      webSlots: dco_decode_list_prim_u_16_strict(arr[7]),
-      startedAt: dco_decode_i_64(arr[8]),
-      startChargeMu: dco_decode_String(arr[9]),
-      name: dco_decode_String(arr[10]),
-      alias: dco_decode_String(arr[11]),
-      title: dco_decode_String(arr[12]),
-      stoppedAt: dco_decode_opt_box_autoadd_i_64(arr[13]),
-      refundMu: dco_decode_String(arr[14]),
-      hibernatedAt: dco_decode_opt_box_autoadd_i_64(arr[15]),
-      awakeResources: dco_decode_opt_box_autoadd_awake_resources_view(arr[16]),
+      reelsSlots: dco_decode_list_prim_u_16_strict(arr[7]),
+      webSlots: dco_decode_list_prim_u_16_strict(arr[8]),
+      startedAt: dco_decode_i_64(arr[9]),
+      startChargeMu: dco_decode_String(arr[10]),
+      name: dco_decode_String(arr[11]),
+      alias: dco_decode_String(arr[12]),
+      title: dco_decode_String(arr[13]),
+      stoppedAt: dco_decode_opt_box_autoadd_i_64(arr[14]),
+      refundMu: dco_decode_String(arr[15]),
+      hibernatedAt: dco_decode_opt_box_autoadd_i_64(arr[16]),
+      awakeResources: dco_decode_opt_box_autoadd_awake_resources_view(arr[17]),
     );
   }
 
@@ -7394,16 +7395,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   InstanceView dco_decode_instance_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return InstanceView(
       instanceId: dco_decode_String(arr[0]),
       peerId: dco_decode_String(arr[1]),
       slots: dco_decode_list_prim_u_16_strict(arr[2]),
       chatSlots: dco_decode_list_prim_u_16_strict(arr[3]),
       cardsSlots: dco_decode_list_prim_u_16_strict(arr[4]),
-      webSlots: dco_decode_list_prim_u_16_strict(arr[5]),
-      clientBalanceMu: dco_decode_String(arr[6]),
+      reelsSlots: dco_decode_list_prim_u_16_strict(arr[5]),
+      webSlots: dco_decode_list_prim_u_16_strict(arr[6]),
+      clientBalanceMu: dco_decode_String(arr[7]),
     );
   }
 
@@ -9662,6 +9664,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_slots = sse_decode_list_prim_u_16_strict(deserializer);
     var var_chatSlots = sse_decode_list_prim_u_16_strict(deserializer);
     var var_cardsSlots = sse_decode_list_prim_u_16_strict(deserializer);
+    var var_reelsSlots = sse_decode_list_prim_u_16_strict(deserializer);
     var var_webSlots = sse_decode_list_prim_u_16_strict(deserializer);
     var var_startedAt = sse_decode_i_64(deserializer);
     var var_startChargeMu = sse_decode_String(deserializer);
@@ -9682,6 +9685,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       slots: var_slots,
       chatSlots: var_chatSlots,
       cardsSlots: var_cardsSlots,
+      reelsSlots: var_reelsSlots,
       webSlots: var_webSlots,
       startedAt: var_startedAt,
       startChargeMu: var_startChargeMu,
@@ -9787,6 +9791,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_slots = sse_decode_list_prim_u_16_strict(deserializer);
     var var_chatSlots = sse_decode_list_prim_u_16_strict(deserializer);
     var var_cardsSlots = sse_decode_list_prim_u_16_strict(deserializer);
+    var var_reelsSlots = sse_decode_list_prim_u_16_strict(deserializer);
     var var_webSlots = sse_decode_list_prim_u_16_strict(deserializer);
     var var_clientBalanceMu = sse_decode_String(deserializer);
     return InstanceView(
@@ -9795,6 +9800,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       slots: var_slots,
       chatSlots: var_chatSlots,
       cardsSlots: var_cardsSlots,
+      reelsSlots: var_reelsSlots,
       webSlots: var_webSlots,
       clientBalanceMu: var_clientBalanceMu,
     );
@@ -12374,6 +12380,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_prim_u_16_strict(self.slots, serializer);
     sse_encode_list_prim_u_16_strict(self.chatSlots, serializer);
     sse_encode_list_prim_u_16_strict(self.cardsSlots, serializer);
+    sse_encode_list_prim_u_16_strict(self.reelsSlots, serializer);
     sse_encode_list_prim_u_16_strict(self.webSlots, serializer);
     sse_encode_i_64(self.startedAt, serializer);
     sse_encode_String(self.startChargeMu, serializer);
@@ -12454,6 +12461,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_prim_u_16_strict(self.slots, serializer);
     sse_encode_list_prim_u_16_strict(self.chatSlots, serializer);
     sse_encode_list_prim_u_16_strict(self.cardsSlots, serializer);
+    sse_encode_list_prim_u_16_strict(self.reelsSlots, serializer);
     sse_encode_list_prim_u_16_strict(self.webSlots, serializer);
     sse_encode_String(self.clientBalanceMu, serializer);
   }

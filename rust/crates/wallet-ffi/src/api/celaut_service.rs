@@ -706,6 +706,9 @@ pub struct InstanceView {
     /// The ports that follow the cards interface (`docs/celaut/cards.md`), a part of
     /// `slots`. A `slot_link` of the chat opens them (`docs/celaut/chat.md`, 5.8).
     pub cards_slots: Vec<u16>,
+    /// The ports that follow the reels interface (`docs/celaut/reels.md`), a part of
+    /// `slots`. A `slot_link` of the chat opens them (`docs/celaut/chat.md`, 5.8).
+    pub reels_slots: Vec<u16>,
     /// The ports that a browser can open (`tcp` and `http`, no chat), a part of `slots`.
     pub web_slots: Vec<u16>,
     /// The balance of this client on the node after the start, in MU (empty if
@@ -752,6 +755,7 @@ pub async fn celaut_start_service(
         slots: started.slots(),
         chat_slots: started.chat_slots(),
         cards_slots: started.cards_slots(),
+        reels_slots: started.reels_slots(),
         web_slots: started.web_slots(),
         started_at: now_seconds(),
         start_charge_mu: match (before, after) {
@@ -782,6 +786,7 @@ pub async fn celaut_start_service(
         slots: record.slots.clone(),
         chat_slots: record.chat_slots.clone(),
         cards_slots: record.cards_slots.clone(),
+        reels_slots: record.reels_slots.clone(),
         web_slots: record.web_slots.clone(),
         client_balance_mu: after.map(|b| b.to_string()).unwrap_or_default(),
     };
@@ -869,6 +874,8 @@ pub struct InstanceListView {
     pub chat_slots: Vec<u16>,
     /// The ports that follow the cards interface, a part of `slots`.
     pub cards_slots: Vec<u16>,
+    /// The ports that follow the reels interface, a part of `slots`.
+    pub reels_slots: Vec<u16>,
     /// The ports that a browser can open, a part of `slots`.
     pub web_slots: Vec<u16>,
     /// The time of the start, in Unix seconds.
@@ -909,6 +916,7 @@ pub fn celaut_instances() -> Vec<InstanceListView> {
                 slots: r.slots.clone(),
                 chat_slots: r.chat_slots.clone(),
                 cards_slots: r.cards_slots.clone(),
+                reels_slots: r.reels_slots.clone(),
                 web_slots: r.web_slots.clone(),
                 started_at: r.started_at,
                 start_charge_mu: r.start_charge_mu.clone().unwrap_or_default(),

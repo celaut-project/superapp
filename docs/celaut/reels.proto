@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 // Interfaz "reels" de Celaut. La especificación normativa está en
-// docs/celaut/reels.md (revisión 1). Si este archivo y reels.md no están de
+// docs/celaut/reels.md. Si este archivo y reels.md no están de
 // acuerdo, reels.md tiene razón.
 //
 // Un feed es una lista de reels a pantalla completa. El usuario pasa de un

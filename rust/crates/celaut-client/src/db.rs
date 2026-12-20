@@ -188,6 +188,10 @@ pub struct InstanceRecord {
     /// `slots`. An old record has none.
     #[serde(default)]
     pub cards_slots: Vec<u16>,
+    /// The slots that follow the reels interface (`docs/celaut/reels.md`), a part of
+    /// `slots`. An old record has none.
+    #[serde(default)]
+    pub reels_slots: Vec<u16>,
     /// The slots that a browser can open (`tcp` and `http`, no chat), a part of `slots`.
     /// An old record has none.
     #[serde(default)]
@@ -1037,6 +1041,7 @@ mod tests {
                 slots: vec![3030, 3031],
                 chat_slots: vec![3030],
                 cards_slots: vec![3031],
+                reels_slots: Vec::new(),
                 web_slots: Vec::new(),
                 started_at: 1,
                 start_charge_mu: Some("100".into()),

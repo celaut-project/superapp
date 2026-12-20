@@ -118,6 +118,7 @@ InstanceListView _instance(
       slots: Uint16List.fromList([8080]),
       chatSlots: Uint16List.fromList(chat ? [8080] : []),
       cardsSlots: Uint16List(0),
+      reelsSlots: Uint16List(0),
       webSlots: Uint16List(0),
       startedAt: startedAt == 0 ? _at(9, 0) : startedAt,
       startChargeMu: '1000000',

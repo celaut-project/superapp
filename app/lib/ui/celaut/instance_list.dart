@@ -47,6 +47,7 @@ InstanceListView instanceOfLaunch(LaunchOutcome outcome, String serviceId, Strin
     slots: i.slots,
     chatSlots: i.chatSlots,
     cardsSlots: i.cardsSlots,
+    reelsSlots: i.reelsSlots,
     webSlots: i.webSlots,
     startedAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
     startChargeMu: '',

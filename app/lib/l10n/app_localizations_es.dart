@@ -8574,6 +8574,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chatOpenCards => 'Abrir las cartas';
 
   @override
+  String get chatOpenReels => 'Abrir los reels';
+
+  @override
   String get artifactContract => 'Contrato';
 
   @override
@@ -9592,4 +9595,151 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get scanNoCodeInImage =>
       'No se encontró ningún código QR en esta imagen.';
+
+  @override
+  String get reelsLoading => 'Cargando los reels…';
+
+  @override
+  String get reelsNoFeed => 'El servicio no tiene reels ahora.';
+
+  @override
+  String get reelsEnd => 'No hay más reels.';
+
+  @override
+  String get reelsEndFirst => 'Primer reel';
+
+  @override
+  String get reelsEndClose => 'Cerrar';
+
+  @override
+  String get reelsLoadingMore => 'Cargando más reels…';
+
+  @override
+  String get reelsCloseTooltip => 'Cerrar el feed';
+
+  @override
+  String get reelsLike => 'Me gusta';
+
+  @override
+  String get reelsDislike => 'No me gusta';
+
+  @override
+  String get reelsSoundOn => 'Activar el sonido';
+
+  @override
+  String get reelsSoundOff => 'Silenciar el sonido';
+
+  @override
+  String get reelsPlay => 'Reproducir el vídeo';
+
+  @override
+  String get reelsPause => 'Pausar el vídeo';
+
+  @override
+  String get reelsNoPlayer =>
+      'No hay un reproductor de vídeo instalado. Se muestra el póster.';
+
+  @override
+  String get reelsFileUnavailable =>
+      'El archivo no está disponible. Toca para intentarlo de nuevo.';
+
+  @override
+  String reelsCounter(int count, String time, String attention) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reels',
+      one: '1 reel',
+    );
+    return '$_temp0 · $time · $attention';
+  }
+
+  @override
+  String reelsCounterSemantics(String reels, String time, String attention) {
+    return '$reels, $time, $attention';
+  }
+
+  @override
+  String reelsCountWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reels',
+      one: '1 reel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reelsHoursWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horas',
+      one: '1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reelsMinutesWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutos',
+      one: '1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reelsSecondsWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count segundos',
+      one: '1 segundo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reelsAttentionWords(int percent) {
+    return 'atención $percent por ciento';
+  }
+
+  @override
+  String get reelsAttentionNone => 'atención aún no conocida';
+
+  @override
+  String get reelsNextReel => 'Reel siguiente';
+
+  @override
+  String get reelsPreviousReel => 'Reel anterior';
+
+  @override
+  String get reelsNextPage => 'Página siguiente';
+
+  @override
+  String get reelsPreviousPage => 'Página anterior';
+
+  @override
+  String reelsPosition(int reel, int page, int pages) {
+    return 'Reel $reel, página $page de $pages';
+  }
+
+  @override
+  String reelsPositionOnePage(int reel) {
+    return 'Reel $reel';
+  }
+
+  @override
+  String reelsPositionTitled(String title, String position) {
+    return '$title. $position';
+  }
+
+  @override
+  String reelsPageDots(int page, int pages) {
+    return 'Página $page de $pages';
+  }
 }

@@ -80,6 +80,7 @@ InstanceListView _instance({List<int> cards = const [8081], List<int> web = cons
       slots: Uint16List.fromList([8080, ...cards, ...web]),
       chatSlots: Uint16List.fromList([8080]),
       cardsSlots: Uint16List.fromList(cards),
+      reelsSlots: Uint16List(0),
       webSlots: Uint16List.fromList(web),
       startedAt: 1760000000,
       startChargeMu: '1000',

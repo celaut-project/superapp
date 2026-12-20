@@ -2806,6 +2806,7 @@
   "cardsConnecting": "Conectando…",
   "cardsTapForDetail": "Pulsa la carta para ver u ocultar los detalles",
   "chatOpenCards": "Abrir las cartas",
+  "chatOpenReels": "Abrir los reels",
   "artifactContract": "Contrato",
   "artifactService": "Servicio",
   "artifactFromService": "Escrito por el servicio. La app no lo ha comprobado.",
@@ -3106,5 +3107,137 @@
   "celautKeepMacNote": "En un Mac, la recarga automática funciona solo mientras Celaut está abierta y el Mac está despierto. Si cierras la app (⌘Q) o el Mac entra en reposo, no se añade nada, y el nodo detiene la instancia cuando se le acaba el saldo.",
   "scanFromImageNote": "En un Mac la app no puede escanear con la cámara. Elige una imagen del código QR, por ejemplo una captura de pantalla (⇧⌘4).",
   "scanChooseImage": "Elegir una imagen",
-  "scanNoCodeInImage": "No se encontró ningún código QR en esta imagen."
+  "scanNoCodeInImage": "No se encontró ningún código QR en esta imagen.",
+  "reelsLoading": "Cargando los reels…",
+  "reelsNoFeed": "El servicio no tiene reels ahora.",
+  "reelsEnd": "No hay más reels.",
+  "reelsEndFirst": "Primer reel",
+  "reelsEndClose": "Cerrar",
+  "reelsLoadingMore": "Cargando más reels…",
+  "reelsCloseTooltip": "Cerrar el feed",
+  "reelsLike": "Me gusta",
+  "reelsDislike": "No me gusta",
+  "reelsSoundOn": "Activar el sonido",
+  "reelsSoundOff": "Silenciar el sonido",
+  "reelsPlay": "Reproducir el vídeo",
+  "reelsPause": "Pausar el vídeo",
+  "reelsNoPlayer": "No hay un reproductor de vídeo instalado. Se muestra el póster.",
+  "reelsFileUnavailable": "El archivo no está disponible. Toca para intentarlo de nuevo.",
+  "reelsCounter": "{count, plural, =1{1 reel} other{{count} reels}} · {time} · {attention}",
+  "@reelsCounter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      },
+      "attention": {
+        "type": "String"
+      }
+    }
+  },
+  "reelsCounterSemantics": "{reels}, {time}, {attention}",
+  "@reelsCounterSemantics": {
+    "placeholders": {
+      "reels": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "attention": {
+        "type": "String"
+      }
+    }
+  },
+  "reelsCountWords": "{count, plural, =1{1 reel} other{{count} reels}}",
+  "@reelsCountWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsHoursWords": "{count, plural, =1{1 hora} other{{count} horas}}",
+  "@reelsHoursWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsMinutesWords": "{count, plural, =1{1 minuto} other{{count} minutos}}",
+  "@reelsMinutesWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsSecondsWords": "{count, plural, =1{1 segundo} other{{count} segundos}}",
+  "@reelsSecondsWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsAttentionWords": "atención {percent} por ciento",
+  "@reelsAttentionWords": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsAttentionNone": "atención aún no conocida",
+  "reelsNextReel": "Reel siguiente",
+  "reelsPreviousReel": "Reel anterior",
+  "reelsNextPage": "Página siguiente",
+  "reelsPreviousPage": "Página anterior",
+  "reelsPosition": "Reel {reel}, página {page} de {pages}",
+  "@reelsPosition": {
+    "placeholders": {
+      "reel": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsPositionOnePage": "Reel {reel}",
+  "@reelsPositionOnePage": {
+    "placeholders": {
+      "reel": {
+        "type": "int"
+      }
+    }
+  },
+  "reelsPositionTitled": "{title}. {position}",
+  "@reelsPositionTitled": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "reelsPageDots": "Página {page} de {pages}",
+  "@reelsPageDots": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -119,6 +119,7 @@ InstanceView _instance({List<int> chat = const []}) => InstanceView(
   slots: Uint16List.fromList([8080]),
   chatSlots: Uint16List.fromList(chat),
   cardsSlots: Uint16List(0),
+  reelsSlots: Uint16List(0),
   webSlots: Uint16List(0),
   clientBalanceMu: '5',
 );
