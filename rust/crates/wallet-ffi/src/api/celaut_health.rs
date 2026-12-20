@@ -101,6 +101,7 @@ fn kind_name(kind: CelautErrorKind) -> &'static str {
         K::NoDescendants => "NoDescendants",
         K::OnionNeedsTor => "OnionNeedsTor",
         K::NoSpace => "NoSpace",
+        K::ResourcesMisfit => "ResourcesMisfit",
     }
 }
 
@@ -134,6 +135,7 @@ fn kind_from_name(name: &str) -> Option<CelautErrorKind> {
         K::NoDescendants,
         K::OnionNeedsTor,
         K::NoSpace,
+        K::ResourcesMisfit,
     ]
     .into_iter()
     .find(|k| kind_name(*k) == name)
@@ -257,6 +259,7 @@ mod tests {
             "ServiceMissing", "PolicyRefused", "UnsupportedArchitecture", "RateLimited",
             "RecursionLimit", "InsufficientCredit", "LaunchFailed", "TransferFailed",
             "NoDescendants", "OnionNeedsTor", "NoSpace",
+            "ResourcesMisfit",
         ] {
             let kind = kind_from_name(name).unwrap_or_else(|| panic!("{name}"));
             assert_eq!(kind_name(kind), name);

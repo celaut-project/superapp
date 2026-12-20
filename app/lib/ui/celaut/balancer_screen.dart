@@ -70,9 +70,10 @@ double _round(double v) => (v * 10).round() / 10;
 /// 3. **An example** with three nodes that reorder while the user drags a slider, using the
 ///    same formula ([balancerScore]).
 ///
-/// Only price and the user's priority have data today, so they are the main sliders. The
-/// other three terms (local and on-chain reputation, donations) add 0 until the app has
-/// their data; they are in a closed section, so they do not look like they do something.
+/// Price and the user's priority have data for every node, so they are the main sliders. The
+/// other three terms are in a closed section. Local reputation has data only for the nodes
+/// that the app has used. On-chain reputation and donations add 0 until the app has their
+/// data. So the section does not look like all three do something.
 /// A slider saves when the finger lifts and counts from the next quote.
 class BalancerScreen extends StatefulWidget {
   const BalancerScreen({super.key, this.weights = const AppBalancerWeights()});

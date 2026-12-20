@@ -7175,7 +7175,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get balancerReputationDesc =>
-      'What this app learned from its own history with each node. There are no recorded events yet, so this term is 0 for now.';
+      'What this app learned from its own history with each node: a payment that a node accepted adds a little; a payment that it did not accept, a connection that failed or a quote that timed out subtracts more. A node with no history adds 0.';
 
   @override
   String get balancerOnchainName => 'On-chain reputation';
@@ -7242,11 +7242,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get balancerExampleRisky => 'Cheapest, little trust';
 
   @override
-  String get balancerAdvancedTitle => 'Terms without data yet';
+  String get balancerAdvancedTitle => 'Terms with little or no data';
 
   @override
   String get balancerAdvancedNote =>
-      'These terms add nothing today because the app does not have their data yet. You can set their weight now for when it does.';
+      'Local reputation only knows the nodes that this app has used. On-chain reputation and donations add nothing today, because the app does not have their data yet. You can set their weight now for when it does.';
 
   @override
   String get balancerRestoreTerm => 'Restore';
@@ -8140,6 +8140,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get celautErrorNoSpace => 'This device has not enough free space.';
+
+  @override
+  String get celautErrorResourcesMisfit =>
+      'The node announced less than this service asks, so the app did not ask it for a price. The reason is below.';
 
   @override
   String get celautErrorOnionNeedsTor =>

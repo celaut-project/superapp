@@ -136,6 +136,9 @@ pub enum CelautErrorKind {
     /// needs (with the space that stays free) and the bytes that are free: `"<needed>
     /// <available>"`.
     NoSpace,
+    /// The resources that the node announced are below what the service asks (memory, disk,
+    /// cores, a benchmark, or the architecture). The app did not ask the node for a quote.
+    ResourcesMisfit,
 }
 
 /// The error of [`celaut_peer_info`].

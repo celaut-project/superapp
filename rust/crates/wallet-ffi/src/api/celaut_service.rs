@@ -13,10 +13,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use celaut_balancer::QuoteCache;
+use celaut_balancer::{QuoteCache, ServiceAsk};
 use celaut_client::db::{
-    CelautDb, InstancePricing, InstanceRecord, KeepAlive, NodeRecord, QuoteRecord, Resources,
-    ResourcesSource,
+    CelautDb, EventKind, EventRecord, InstancePricing, InstanceRecord, KeepAlive, NodeRecord,
+    QuoteRecord, Resources, ResourcesSource,
 };
 use celaut_client::hibernation::{self, Hibernation, HibernationError};
 use celaut_client::node_addresses::advertised_onions;
@@ -564,6 +564,34 @@ pub(crate) fn quote_view(address: NodeAddress, peer_id: String, q: &EstimatedCos
     }
 }
 
+/// What the service `service_id_hex` asks of a node, from its spec in the library of the app
+/// (`docs/celaut/balancer.md`, Filter). `None` if the service is not in the library or its
+/// file cannot be read: the filter then skips no node and the node answers for itself.
+pub(crate) async fn service_ask(service_id_hex: &str) -> Option<ServiceAsk> {
+    let path = db()
+        .read(|d| d.packages.get(service_id_hex).map(|p| std::path::PathBuf::from(&p.path)))
+        .filter(|p| p.is_file())?;
+    let info = celaut_client::service_info::read_service_info_of_file(&path).await.ok()?;
+    Some(ServiceAsk::of(info.architecture.as_ref(), info.resources.as_ref()))
+}
+
+/// Log an event of a node in the local reputation (`docs/celaut/balancer.md`, "Reputation
+/// events"). A failure to store it only costs the event.
+pub(crate) fn record_events(events: Vec<(String, EventKind)>) {
+    if events.is_empty() {
+        return;
+    }
+    let at = now_seconds();
+    let stored = db().update(|d| {
+        for (peer_id, kind) in events {
+            d.add_event(EventRecord { peer_id, kind, at });
+        }
+    });
+    if let Err(e) = stored {
+        tracing::warn!("the reputation events are not stored: {e}");
+    }
+}
+
 /// How long the app waits for the balance of the client on a node that already quoted.
 const BALANCE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
@@ -582,30 +610,50 @@ pub async fn celaut_quote_service(
     }
     let mut failures = Vec::new();
     let mut open: Vec<(NodeAddress, Session)> = Vec::new();
+    let mut outage: Vec<(String, EventKind)> = Vec::new();
     let connects = nodes
         .iter()
         .map(|a| async move { (a.clone(), session(a).await) });
     for (address, result) in futures::future::join_all(connects).await {
         match result {
             Ok(s) => open.push((address, s)),
-            Err(e) => failures.push(QuoteFailureView {
-                address,
-                kind: e.kind,
-                message: e.message,
-                opens_at: 0,
-            }),
+            Err(e) => {
+                // A node that cannot be reached or does not answer the connection is an outage
+                // (`GetPeerInfo` failed): a reputation event, once per outage.
+                if matches!(e.kind, CelautErrorKind::Unreachable | CelautErrorKind::Timeout) {
+                    let known = db().read(|d| {
+                        d.nodes
+                            .iter()
+                            .find(|(_, n)| n.addresses.contains(&key(&address)))
+                            .map(|(peer_id, _)| peer_id.clone())
+                    });
+                    if let Some(peer_id) = known {
+                        outage.push((peer_id, EventKind::PeerInfoFailed));
+                    }
+                }
+                failures.push(QuoteFailureView {
+                    address,
+                    kind: e.kind,
+                    message: e.message,
+                    opens_at: 0,
+                });
+            }
         }
     }
+    record_events(outage);
     let sessions: Vec<&NodeSession<Connection>> = open.iter().map(|(_, s)| s.as_ref()).collect();
     // The priority that the user gave to each node weighs in the order.
     // and so do the weights of the score that the user set.
     let (standings, weights) = db().read(|d| (d.standings(), d.balancer_weights()));
+    // What the service asks of a node, if its spec is in the library: a node that announced
+    // less is not asked (issue #142). A service that is not in the library skips no node.
+    let ask = service_ask(&hex::encode(id)).await;
     let answer = quotes_weighted(
         &sessions,
         id,
         &configuration,
         &QUOTES,
-        None,
+        ask.as_ref(),
         &standings,
         &weights,
     )
@@ -619,10 +667,30 @@ pub async fn celaut_quote_service(
                 port: 0,
             })
     };
+    // The reputation events of this round: a node that gave no quote in time, and a node that
+    // answered after an outage (it ends the outage).
+    let mut events: Vec<(String, EventKind)> = Vec::new();
+    for r in &answer.ranked {
+        events.push((r.candidate.peer_id.clone(), EventKind::Answered));
+    }
+    // The nodes that the filter skipped: what they announced is below what the service asks
+    // (issue #142). The user sees which limit, so a node is never left out in silence.
+    for skip in &answer.skipped {
+        let reasons: Vec<String> = skip.misfits.iter().map(|m| m.to_string()).collect();
+        failures.push(QuoteFailureView {
+            address: address_of(&skip.peer_id),
+            kind: CelautErrorKind::ResourcesMisfit,
+            message: reasons.join("; "),
+            opens_at: 0,
+        });
+    }
     for failure in answer.failures {
         let address = address_of(&failure.peer_id);
         forget_if_broken(&address, &failure.error);
         let e = error_of(failure.error);
+        if e.kind == CelautErrorKind::Timeout {
+            events.push((failure.peer_id.clone(), EventKind::ServiceTimeout));
+        }
         // A node that refused because it is closed: its schedule may say when it opens.
         let opens_at = if e.kind == CelautErrorKind::NodeClosed {
             opens_at_of(&address).await.unwrap_or(0)
@@ -646,6 +714,7 @@ pub async fn celaut_quote_service(
             opens_at: closed.opens_at.unwrap_or(0),
         });
     }
+    record_events(events);
     let at = now_seconds();
     let stored = db().update(|d| {
         for r in &answer.ranked {
@@ -1757,6 +1826,40 @@ mod tests {
     }
 
     use super::*;
+
+    #[tokio::test]
+    async fn a_service_that_is_not_in_the_library_has_no_ask_so_no_node_is_skipped() {
+        assert!(service_ask(&"cd".repeat(32)).await.is_none());
+    }
+
+    #[test]
+    fn a_misfit_says_why_in_the_message_of_the_failure() {
+        use celaut_balancer::Misfit;
+        let reasons: Vec<String> = [
+            Misfit::MemLimit { asked: 2048, cap: 1024 },
+            Misfit::DiskSpace { asked: 9, cap: 8 },
+        ]
+        .iter()
+        .map(|m| m.to_string())
+        .collect();
+        let message = reasons.join("; ");
+        assert_eq!(
+            message,
+            "mem_limit 2048 is above its announced 1024; disk_space 9 is above its announced 8"
+        );
+    }
+
+    #[test]
+    fn the_events_of_a_failed_round_reach_the_reputation_once_per_outage() {
+        let peer = "ee".repeat(32);
+        record_events(vec![(peer.clone(), EventKind::PeerInfoFailed)]);
+        record_events(vec![(peer.clone(), EventKind::PeerInfoFailed)]);
+        record_events(vec![(peer.clone(), EventKind::ServiceTimeout)]);
+        assert_eq!(db().read(|d| d.reputation(&peer)), -200.0);
+        record_events(vec![(peer.clone(), EventKind::Answered)]);
+        record_events(vec![(peer.clone(), EventKind::PeerInfoFailed)]);
+        assert_eq!(db().read(|d| d.reputation(&peer)), -300.0);
+    }
 
     #[tokio::test]
     async fn bad_input_is_refused_before_any_connection() {

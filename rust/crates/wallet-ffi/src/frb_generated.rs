@@ -6724,6 +6724,7 @@ impl SseDecode for crate::api::celaut::CelautErrorKind {
             24 => crate::api::celaut::CelautErrorKind::NoDescendants,
             25 => crate::api::celaut::CelautErrorKind::OnionNeedsTor,
             26 => crate::api::celaut::CelautErrorKind::NoSpace,
+            27 => crate::api::celaut::CelautErrorKind::ResourcesMisfit,
             _ => unreachable!("Invalid variant for CelautErrorKind: {}", inner),
         };
     }
@@ -10476,6 +10477,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::celaut::CelautErrorKind {
             Self::NoDescendants => 24.into_dart(),
             Self::OnionNeedsTor => 25.into_dart(),
             Self::NoSpace => 26.into_dart(),
+            Self::ResourcesMisfit => 27.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -12944,6 +12946,7 @@ impl SseEncode for crate::api::celaut::CelautErrorKind {
                 crate::api::celaut::CelautErrorKind::NoDescendants => 24,
                 crate::api::celaut::CelautErrorKind::OnionNeedsTor => 25,
                 crate::api::celaut::CelautErrorKind::NoSpace => 26,
+                crate::api::celaut::CelautErrorKind::ResourcesMisfit => 27,
                 _ => {
                     unimplemented!("");
                 }

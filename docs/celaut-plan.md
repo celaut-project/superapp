@@ -249,7 +249,7 @@ What M2 has (PR #11):
 - `celaut-balancer`: the port of `estimated_cost_sorter` and `scoring.py`. Quotes are
   compared in nanoERG with the `mu_per_unit` of the ERG contract of each node (rounded
   up). A node with no ERG rate comes last. A stable sort, and a quote cache (10 s, 4096
-  entries). Not yet: the filter on the advertised resources, and reputation events (0).
+  entries). The filter on the advertised resources runs for a service in the library of the app (issue #142); a skipped node is listed with the reason. The local reputation comes from the event log (balancer.md, "Reputation events").
 - `celaut-client`: `NodeSession` (one client id per node; in memory only in M2, in the
   Celaut database of the app since M3), `quotes`
   (all nodes at the same time, 10 s each), and `LocalPort` on 127.0.0.1: one
