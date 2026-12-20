@@ -11654,13 +11654,13 @@ abstract class AppLocalizations {
   /// No description provided for @balancerAdvancedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Terms without data yet'**
+  /// **'Terms with little or no data'**
   String get balancerAdvancedTitle;
 
   /// No description provided for @balancerAdvancedNote.
   ///
   /// In en, this message translates to:
-  /// **'These terms add nothing today because the app does not have their data yet. You can set their weight now for when it does.'**
+  /// **'Local reputation only knows the nodes that this app has used. On-chain reputation and donations add nothing today, because the app does not have their data yet. You can set their weight now for when it does.'**
   String get balancerAdvancedNote;
 
   /// No description provided for @balancerRestoreTerm.

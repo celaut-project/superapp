@@ -7322,11 +7322,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get balancerExampleRisky => 'El más barato, poca confianza';
 
   @override
-  String get balancerAdvancedTitle => 'Términos aún sin datos';
+  String get balancerAdvancedTitle => 'Términos con pocos datos o ninguno';
 
   @override
   String get balancerAdvancedNote =>
-      'Estos términos hoy no suman nada porque la app aún no tiene sus datos. Puedes fijar su peso ya, para cuando los tenga.';
+      'La reputación local solo conoce los nodos que esta app ha usado. La reputación en la cadena y las donaciones hoy no suman nada, porque la app aún no tiene sus datos. Puedes fijar su peso ya, para cuando los tenga.';
 
   @override
   String get balancerRestoreTerm => 'Restaurar';
