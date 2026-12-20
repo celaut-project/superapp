@@ -317,5 +317,6 @@ which mirrors `score_with`) shows the weights three ways:
 - **An example:** three nodes (cheap and neutral; 3x the price and fully trusted; half the
   price and no trust) that change order while a slider is dragged.
 
-Price and priority are the main sliders. The three terms with no data yet are in a closed
-section, marked as adding nothing today.
+Price and priority are the main sliders. The other three terms are in a closed section.
+Local reputation has data only for the nodes that the app has used. On-chain reputation and
+donations add nothing today, and the section says so.
