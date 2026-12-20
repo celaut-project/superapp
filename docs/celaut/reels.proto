@@ -1,0 +1,224 @@
+syntax = "proto3";
+
+// Interfaz "reels" de Celaut. La especificación normativa está en
+// docs/celaut/reels.md (revisión 1). Si este archivo y reels.md no están de
+// acuerdo, reels.md tiene razón.
+//
+// Un feed es una lista de reels a pantalla completa. El usuario pasa de un
+// reel al siguiente deslizando en vertical. Un reel tiene una o más páginas
+// (vídeo, imagen o texto) y el usuario pasa de una página a otra deslizando
+// en horizontal. Abajo hay un botón de me gusta y otro de no me gusta; arriba
+// hay un contador de la sesión (reels vistos y tiempo) que calcula el cliente.
+// El único dato que va al servicio es el voto.
+
+// Hash, FileReference e ImageContent son los de chat.proto. Los archivos de
+// las páginas se leen con FileService de chat.proto (/FileService/DownloadFile),
+// en el mismo slot que ReelsService.
+import "chat.proto";
+
+// No hay package: las rutas de las llamadas son /ReelsService/<Método>. Los
+// nombres de este archivo no chocan con los de chat.proto ni con los de
+// cards.proto, porque los tres se compilan juntos.
+
+// ============================================================
+// Reels service
+// ============================================================
+
+service ReelsService {
+  // Estado del feed en tiempo real. El primer evento es siempre una copia
+  // completa (FeedEvent.feed). Después llegan los cambios, en orden.
+  rpc Watch(ReelsWatchRequest) returns (stream FeedEvent);
+
+  // El voto del usuario sobre un reel. El servicio lo acepta y contesta sin
+  // esperar nada más. Repetir la misma idempotency_key no cambia nada.
+  rpc SendVote(SendVoteRequest) returns (SendVoteResponse);
+}
+
+// ============================================================
+// Watch
+// ============================================================
+
+message ReelsWatchRequest {}
+
+message FeedEvent {
+  // Versión del estado después de este evento. Crece con cada cambio y nunca
+  // baja durante la vida de la instancia. El cliente ignora un evento cuya
+  // versión no es mayor que la suya.
+  uint64 version = 1;
+
+  // El feed al que se aplica el evento. En `feed`, es Feed.feed_id.
+  string feed_id = 2;
+
+  oneof event {
+    // Reemplaza todo el estado: el primer evento de Watch, un feed nuevo, o
+    // una recarga del mismo feed.
+    Feed feed = 3;
+
+    // Añade reels.
+    ReelsAdded reels_added = 4;
+
+    // Quita reels.
+    ReelsRemoved reels_removed = 5;
+
+    // Mueve un reel.
+    ReelMoved reel_moved = 6;
+
+    // Reemplaza un reel que ya está en el feed (mismo reel_id).
+    ReelChanged reel_changed = 7;
+  }
+}
+
+message ReelsAdded {
+  // Los reels nuevos, en orden. Un reel_id que ya está en el feed se ignora.
+  repeated Reel reels = 1;
+
+  // Los reels van antes de este reel. Ausente, o un reel_id que no está: al
+  // final del feed.
+  optional string before_reel_id = 2;
+}
+
+message ReelsRemoved {
+  // Los reels que salen. Un reel_id que no está se ignora.
+  repeated string reel_ids = 1;
+}
+
+message ReelMoved {
+  string reel_id = 1;
+
+  // El reel va antes de este reel. Ausente, o un reel_id que no está: al
+  // final del feed.
+  optional string before_reel_id = 2;
+}
+
+message ReelChanged {
+  Reel reel = 1;
+}
+
+// ============================================================
+// Feed, reels and pages
+// ============================================================
+
+message Feed {
+  // Nombre del feed. 1 a 64 caracteres: A-Z, a-z, 0-9, - y _. Vacío: no hay
+  // feed (el servicio no tiene nada que mostrar todavía).
+  string feed_id = 1;
+
+  // Título del feed para el usuario. Una línea.
+  optional string title = 2;
+
+  // Los reels, en el orden en que el usuario los ve.
+  repeated Reel reels = 3;
+
+  // Texto para el final del feed, cuando el usuario llega al último reel y
+  // desliza hacia delante y el servicio no tiene más (has_more es false).
+  optional string end_text = 4;
+
+  // true: el servicio añadirá más reels (un feed sin fin). Al llegar al último
+  // reel el cliente espera y muestra que carga, en vez del final. El servicio
+  // puede quitar los reels viejos (reels_removed) para que el feed no pase de
+  // 200 reels.
+  bool has_more = 5;
+}
+
+message Reel {
+  // Nombre del reel. 1 a 64 caracteres: A-Z, a-z, 0-9, - y _. Único en el
+  // feed y estable: no cambia cuando el servicio recarga el feed.
+  string reel_id = 1;
+
+  // Las páginas, en orden. 1 a 10. El usuario pasa de una a otra deslizando
+  // en horizontal. Un reel sin páginas válidas no se muestra.
+  repeated ReelPage pages = 2;
+
+  // Título del reel. Una línea, 256 bytes o menos.
+  optional string title = 3;
+
+  // Autor o fuente. Una línea, 64 bytes o menos.
+  optional string author = 4;
+
+  // El voto de este usuario que el servicio tiene ahora.
+  Vote my_vote = 5;
+
+  // Color del reel, por su papel: el borde y el fondo de las páginas de
+  // texto.
+  ReelTone tone = 6;
+}
+
+message ReelPage {
+  oneof content {
+    // Un vídeo corto.
+    VideoContent video = 1;
+
+    // Una imagen (image/jpeg o image/png).
+    ImageContent image = 2;
+
+    // Un texto sobre el fondo del tono del reel.
+    ReelText text = 3;
+  }
+
+  // Texto sobre la página, abajo. Texto plano, 512 bytes o menos.
+  optional string caption = 4;
+}
+
+message VideoContent {
+  // El archivo de vídeo. Tipo MIME video/mp4 o video/webm; 32 MiB o menos.
+  FileReference file = 1;
+
+  // Imagen que se ve mientras el vídeo carga, y cuando el cliente no
+  // reproduce solo.
+  optional ImageContent poster = 2;
+
+  // Duración en milisegundos, si se conoce.
+  optional uint64 duration_ms = 3;
+
+  // Descripción del vídeo para un lector de pantalla.
+  optional string alt_text = 4;
+}
+
+message ReelText {
+  // Texto plano, 1 a 2 048 bytes.
+  string text = 1;
+}
+
+// El voto del usuario. Una persona tiene un voto por reel: elegir uno
+// reemplaza el otro.
+enum Vote {
+  // Sin voto. Como petición, quita el voto.
+  VOTE_NONE = 0;
+  VOTE_LIKE = 1;
+  VOTE_DISLIKE = 2;
+}
+
+// El conjunto base de colores. Un valor que el cliente no conoce es
+// REEL_TONE_NEUTRAL.
+enum ReelTone {
+  REEL_TONE_NEUTRAL = 0;
+  REEL_TONE_POSITIVE = 1;
+  REEL_TONE_NEGATIVE = 2;
+  REEL_TONE_WARNING = 3;
+  REEL_TONE_ACCENT = 4;
+}
+
+// ============================================================
+// Votes
+// ============================================================
+
+message SendVoteRequest {
+  // El feed y el reel. Un reel o un feed que el servicio ya no tiene no es un
+  // error: el servicio contesta OK y no hace nada (un voto tardío).
+  string feed_id = 1;
+  string reel_id = 2;
+
+  // El voto que el usuario tiene ahora sobre el reel. VOTE_NONE quita el
+  // voto. Es el estado que se quiere, no un cambio: repetirlo no suma.
+  Vote vote = 3;
+
+  // Nombre de este envío. 1 a 64 caracteres: A-Z, a-z, 0-9, - y _. Único para
+  // cada voto del cliente. La misma clave otra vez: OK, sin cambio.
+  string idempotency_key = 4;
+
+  // Momento en que el usuario tocó el botón, en milisegundos desde
+  // 1970-01-01 UTC. La cola del cliente puede enviarlo más tarde.
+  int64 voted_at = 5;
+}
+
+message SendVoteResponse {}

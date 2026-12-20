@@ -673,6 +673,7 @@ Rules for the client:
   | Stack of the slot | What the client opens |
   |---|---|
   | `http2`, `grpc`, `cards` | The deck of cards (`cards.md`) |
+  | `http2`, `grpc`, `reels` | The feed of reels (`reels.md`) |
   | `http` (a slot that a browser can open) | The browser, as for the web slots of the instance |
   | `http2`, `grpc`, `chat` | The conversation. If it is the slot of this conversation, the client shows no button |
 
@@ -1647,6 +1648,7 @@ has it empty.
 | 92 | Read the answer of test 91 again, with `GetMessages` and with a new `Connect` | The same `slot_link` |
 | 93 | (Client) A `slot_link` with a port that is not a slot of the instance | No button. The text of the message shows |
 | 94 | (Client) A `slot_link` to a `cards` slot | A button under the message. The deck opens only after a tap |
+| 95 | (Client) A `slot_link` to a `reels` slot | A button under the message. The feed opens only after a tap |
 
 Tests 20, 21, 23 and 38 apply to a service that streams or takes time to answer. A service
 that does not do these things can skip them. For a service that sends the whole answer, test
@@ -1892,3 +1894,4 @@ more than 30 seconds. The service must follow these rules:
 | 6 (round 10) | 2026-11-04 | Proposal (issue #88): suggestions and the state of the corrector. New fields `Message.suggestions` (15), `MessageStatusChanged.suggestions` (6), `SendMessageRequest.corrector` (5) and `Message.corrector` (16), and the messages `CorrectorState` and `Correction` (section 5.7). The suggestions are for each message, not live. New tests 87 to 90. A service that does not know the new fields keeps the wire of revision 6 |
 | 6 (round 11) | 2026-11-10 | Proposal (issue #120): a pointer to another slot. New part `slot_link` (7 of `ContentPart`) and the message `SlotLink` (`port`, `label`), section 5.8. The client shows a button and opens the slot (a deck of `cards.md`, the browser, or the conversation) only after a tap. New tests 91 to 94. A service that sends no `slot_link` keeps the wire of revision 6 |
 | 6 (round 12) | 2026-11-30 | Proposal: contracts and services as cards. New parts `contract` (8 of `ContentPart`, `ContractCard`) and `service` (9, `ServiceCard`), the messages `ServiceVariable` and the enum `ArtifactTone`, section 5.9. The client shows a card, and the user spends or rejects a contract, or saves or runs a service. A service that sends none of them keeps the wire of revision 6 |
+| 6 (round 13) | 2026-12-20 | Proposal: the `slot_link` can point to a `reels` slot (`reels.md`). Section 5.8 has a new row in the table of the kinds of slot, and the conformance tests have the new test 95. The wire does not change: `chat.proto` has no new field |
