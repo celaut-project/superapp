@@ -200,7 +200,7 @@ pub fn catalog_to_flat(parts: &[FormalPart]) -> Option<Vec<FormalPart>> {
 /// The catalog form of a flat formal, as nodo writes it for a message with no bibliography. A formal that is
 /// not flat is not changed.
 pub fn flat_to_catalog(parts: &[FormalPart]) -> Vec<FormalPart> {
-    match authoring(parts).map(|text| String::from_utf8(text)) {
+    match authoring(parts).map(String::from_utf8) {
         Some(Ok(text)) => catalog_form(&text),
         _ => parts.to_vec(),
     }
