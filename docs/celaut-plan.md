@@ -211,10 +211,15 @@ Facts from nodo dev `e3d12301` that differ from the first notes:
   The client does the same: one component that names Ed25519 as nodo defines it.
 - The digest covers the expiry and the transport of each URI, the scheme and every resource field with its presence. `benchmark` is sorted by the
   text of each entry, and a repeated key stays (it is not "sorted by key").
-- GenerateClient: the client proposes a random UUID4 as `client_id`. With a proof of
-  work the node uses the id in the challenge, and the difficulty in the challenge
-  (the third field), not `PoWRequired.difficulty`. The client refuses a difficulty
-  above 6 (about 16 million hashes); nodo accepts up to 64.
+- GenerateClient: the caller sends a random UUID4 `client_seed` (32 lowercase hex). It never
+  chooses the `client_id`: the node makes it (64 hex) and returns it, and GenerateClient does
+  not read `client_id`. With a proof of work, the challenge has five fields,
+  `client_seed:nonce:difficulty:expires_at:mac`. The client uses the difficulty in the
+  challenge (the third field), not `PoWRequired.difficulty`, and refuses a difficulty above 6
+  (about 16 million hashes); nodo accepts up to 64. The client stops when the challenge time
+  is over, also after it finds a solution, and asks a new challenge with the same seed. If
+  `issued_at` is not 0, the validity is `expires_at - issued_at`, counted from the local
+  receive time. If it is 0, `expires_at` is compared with the local clock.
 
 **M2: quote, start a service and call it through a tunnel, with no payment.**
 GetServiceEstimatedCost on each known node, the balancer, StartService, StopService,

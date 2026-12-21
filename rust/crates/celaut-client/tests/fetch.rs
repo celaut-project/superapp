@@ -4,7 +4,9 @@
 mod common;
 
 use celaut_client::peer::content_digest;
-use celaut_client::{fetch_node_info, ClientError, MemoryPeerStore, PeerError, PeerStore, Seen};
+use celaut_client::{
+    fetch_node_info, obtain_client_id_with, ClientError, MemoryPeerStore, PeerError, PeerStore, Seen,
+};
 use celaut_proto::celaut::signed::Body;
 use celaut_proto::celaut::{Client, Descriptor, Peer, PoWRequired, Signed, Uri};
 use celaut_wire::WireError;
@@ -21,8 +23,34 @@ fn client_reply(id: &str) -> Vec<bee_rpc::buffer::Buffer> {
     )
 }
 
+/// A client id of a node: 32 characters of a UUID4 and a 32-character tag.
+const NODE_CLIENT_ID: &str = "c0ffee00c0ffee004c0ffee0c0ffee00aabbccddaabbccddaabbccddaabbccdd";
+
 fn pow_reply(challenge: &str, difficulty: u32) -> Vec<bee_rpc::buffer::Buffer> {
-    let required = PoWRequired {
+    pow_reply_at(challenge, difficulty, 0, 0)
+}
+
+fn pow_reply_at(
+    challenge: &str,
+    difficulty: u32,
+    expires_at: u64,
+    issued_at: u64,
+) -> Vec<bee_rpc::buffer::Buffer> {
+    pow_required(PoWRequired {
+        challenge: challenge.into(),
+        difficulty,
+        expires_at,
+        issued_at,
+        ..pow_message()
+    })
+}
+
+fn pow_required(required: PoWRequired) -> Vec<bee_rpc::buffer::Buffer> {
+    stream_of(2, &required)
+}
+
+fn pow_message() -> PoWRequired {
+    PoWRequired {
         descriptor: Some(Descriptor {
             tags: vec!["blake2b".into()],
             prose: "Find a solution.".into(),
@@ -30,11 +58,8 @@ fn pow_reply(challenge: &str, difficulty: u32) -> Vec<bee_rpc::buffer::Buffer> {
                 b"Blake2b(challenge || solution).hexdigest().endswith(\"0\" * difficulty)",
             ),
         }),
-        challenge: challenge.into(),
-        difficulty,
         ..Default::default()
-    };
-    stream_of(2, &required)
+    }
 }
 
 /// A Peer of the node of the vectors at `ts` (the form of nodo c2a61f6f).
@@ -66,7 +91,7 @@ async fn free_node_gives_a_verified_peer() {
     let vectors = common::vectors();
     let peer = signed(1_800_000_000);
     let transport = FixedStreams::new(vec![
-        client_reply("c0ffee00c0ffee00c0ffee00c0ffee00"),
+        client_reply(NODE_CLIENT_ID),
         // The Signed Peer comes in chunks.
         chunked_stream_of(1, &peer, 70),
     ]);
@@ -81,20 +106,18 @@ async fn free_node_gives_a_verified_peer() {
     let (method, parts) = transport.request(0);
     assert_eq!(method, "GenerateClient");
     let proposed = decode_client(&parts);
-    assert_eq!(proposed.client_id.len(), 32);
-    assert!(proposed
-        .client_id
-        .bytes()
-        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
-    assert_eq!(&proposed.client_id[12..13], "4"); // UUID4
+    // The caller sends a seed, a UUID4. It never sends a client id.
+    assert!(proposed.client_id.is_empty());
+    let seed = proposed.client_seed.as_deref().unwrap();
+    assert_eq!(seed.len(), 32);
+    assert!(seed.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
+    assert_eq!(&seed[12..13], "4"); // UUID4
     assert!(proposed.challenge.is_none() && proposed.pow_solution.is_none());
     // GetPeerInfo uses the id that the node gave.
     let (method, parts) = transport.request(1);
     assert_eq!(method, "GetPeerInfo");
-    assert_eq!(
-        decode_client(&parts).client_id,
-        "c0ffee00c0ffee00c0ffee00c0ffee00"
-    );
+    // The id of the node has 64 characters, and the app uses it as it is.
+    assert_eq!(decode_client(&parts).client_id, NODE_CLIENT_ID);
 
     let seen = store.get(&vectors.public_key).unwrap().unwrap();
     assert_eq!(
@@ -109,10 +132,10 @@ async fn free_node_gives_a_verified_peer() {
 #[tokio::test]
 async fn proof_of_work_is_solved_and_sent_back() {
     let vectors = common::vectors();
-    let work = &vectors.pow[2]; // difficulty 3
+    let work = &common::pow_vectors()[2]; // difficulty 3
     let transport = FixedStreams::new(vec![
         pow_reply(&work.challenge, work.difficulty),
-        client_reply("11111111111111111111111111111111"),
+        client_reply(NODE_CLIENT_ID),
         stream_of(1, &signed(7)),
     ]);
     let store = MemoryPeerStore::new();
@@ -125,7 +148,8 @@ async fn proof_of_work_is_solved_and_sent_back() {
     let first = decode_client(&transport.request(0).1);
     let retry = decode_client(&transport.request(1).1);
     assert_eq!(transport.request(1).0, "GenerateClient");
-    assert_eq!(retry.client_id, first.client_id);
+    assert_eq!(retry.client_seed, first.client_seed);
+    assert!(retry.client_id.is_empty());
     assert_eq!(retry.challenge.as_deref(), Some(work.challenge.as_str()));
     assert_eq!(retry.pow_solution.as_deref(), Some(work.solution.as_str()));
     assert_eq!(transport.request(2).0, "GetPeerInfo");
@@ -135,10 +159,10 @@ async fn proof_of_work_is_solved_and_sent_back() {
 async fn proof_of_work_uses_the_difficulty_of_the_challenge() {
     // The copy in PoWRequired says 1. The challenge says 2. The node checks the challenge.
     let vectors = common::vectors();
-    let work = &vectors.pow[1]; // difficulty 2
+    let work = &common::pow_vectors()[1]; // difficulty 2
     let transport = FixedStreams::new(vec![
         pow_reply(&work.challenge, 1),
-        client_reply("11111111111111111111111111111111"),
+        client_reply(NODE_CLIENT_ID),
         stream_of(1, &signed(7)),
     ]);
     fetch_node_info(&transport, &vectors.public_key, &MemoryPeerStore::new())
@@ -149,8 +173,160 @@ async fn proof_of_work_uses_the_difficulty_of_the_challenge() {
 }
 
 #[tokio::test]
+async fn an_expired_challenge_asks_a_new_one_with_the_same_seed() {
+    let vectors = common::vectors();
+    let old = &common::pow_vectors()[0];
+    let work = &common::pow_vectors()[1];
+    let transport = FixedStreams::new(vec![
+        // `expires_at` 1 with no `issued_at`: it is over by the local clock.
+        pow_reply_at(&old.challenge, 1, 1, 0),
+        pow_reply(&work.challenge, 2),
+        client_reply(NODE_CLIENT_ID),
+        stream_of(1, &signed(7)),
+    ]);
+    fetch_node_info(&transport, &vectors.public_key, &MemoryPeerStore::new())
+        .await
+        .unwrap();
+    assert_eq!(transport.calls(), 4);
+    let first = decode_client(&transport.request(0).1);
+    let second = decode_client(&transport.request(1).1);
+    let third = decode_client(&transport.request(2).1);
+    // The second request is a new ask: the same seed, no challenge.
+    assert_eq!(second.client_seed, first.client_seed);
+    assert!(second.challenge.is_none() && second.pow_solution.is_none());
+    assert_eq!(third.client_seed, first.client_seed);
+    assert_eq!(third.challenge.as_deref(), Some(work.challenge.as_str()));
+    assert_eq!(third.pow_solution.as_deref(), Some(work.solution.as_str()));
+}
+
+#[tokio::test]
+async fn challenges_that_are_always_late_end_in_an_error() {
+    let work = &common::pow_vectors()[0];
+    let transport = FixedStreams::new(vec![
+        pow_reply_at(&work.challenge, 1, 1, 0),
+        pow_reply_at(&work.challenge, 1, 1, 0),
+        pow_reply_at(&work.challenge, 1, 1, 0),
+    ]);
+    let err = fetch_node_info(&transport, "x", &MemoryPeerStore::new())
+        .await
+        .unwrap_err();
+    assert!(matches!(err, ClientError::PowExpired), "{err:?}");
+    assert_eq!(transport.calls(), 3);
+}
+
+#[tokio::test]
+async fn the_length_of_the_challenge_counts_from_the_local_time_when_issued_at_is_set() {
+    // The clock of the node is far in the past: `expires_at` is over by the local clock. The
+    // challenge lives for 600 seconds, and that is what counts.
+    let work = &common::pow_vectors()[1];
+    let transport = FixedStreams::new(vec![
+        pow_reply_at(&work.challenge, 2, 1_000_600, 1_000_000),
+        client_reply(NODE_CLIENT_ID),
+    ]);
+    let id = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap();
+    assert_eq!(id, NODE_CLIENT_ID);
+    assert_eq!(transport.calls(), 2);
+    let retry = decode_client(&transport.request(1).1);
+    assert_eq!(retry.client_seed.as_deref(), Some(work.client_seed.as_str()));
+    assert_eq!(retry.pow_solution.as_deref(), Some(work.solution.as_str()));
+}
+
+#[tokio::test]
+async fn a_challenge_of_zero_length_is_late() {
+    let work = &common::pow_vectors()[1];
+    let issued = 1_000_000;
+    let transport = FixedStreams::new(vec![
+        pow_reply_at(&work.challenge, 2, issued, issued),
+        pow_reply_at(&work.challenge, 2, issued, issued),
+        pow_reply_at(&work.challenge, 2, issued, issued),
+    ]);
+    let err = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap_err();
+    assert!(matches!(err, ClientError::PowExpired), "{err:?}");
+}
+
+#[tokio::test]
+async fn the_seed_and_the_binding_go_to_the_node_and_the_node_chooses_the_id() {
+    let seed = "0123456789abcdef4123456789abcdef";
+    let identity = [7u8; 32];
+    let binding = celaut_wire::gateway::sign_client_binding(seed, &identity).unwrap();
+    let transport = FixedStreams::new(vec![client_reply(NODE_CLIENT_ID)]);
+    let id = obtain_client_id_with(&transport, seed, Some(&binding)).await.unwrap();
+    assert_eq!(id, NODE_CLIENT_ID);
+    let (method, parts) = transport.request(0);
+    assert_eq!(method, "GenerateClient");
+    // The binding (a Signed, index 2) goes first and the Client (index 1) last.
+    assert_eq!(parts.len(), 2);
+    assert_eq!(parts[0].index, 2);
+    assert_eq!(parts[1].index, 1);
+    assert_eq!(Signed::decode(parts[0].data.as_slice()).unwrap(), binding);
+    let client = Client::decode(parts[1].data.as_slice()).unwrap();
+    assert_eq!(client.client_seed.as_deref(), Some(seed));
+    assert!(client.client_id.is_empty());
+    // The binding is a Signed Client with only the seed, and the key of the identity signed it.
+    let read = celaut_wire::signed::verify::<Client>(&binding, "celaut.Client", None).unwrap();
+    assert_eq!(read.message, Client { client_seed: Some(seed.into()), ..Default::default() });
+}
+
+#[tokio::test]
+async fn a_bibliography_that_is_not_valid_is_refused() {
+    let work = &common::pow_vectors()[0];
+    // A reference that is out of range.
+    let transport = FixedStreams::new(vec![pow_required(PoWRequired {
+        challenge: work.challenge.clone(),
+        difficulty: 1,
+        descriptor: Some(Descriptor {
+            formal: vec![celaut_wire::formal::reference(3)],
+            ..Default::default()
+        }),
+        bibliography: vec![],
+        ..Default::default()
+    })]);
+    let err = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap_err();
+    assert!(matches!(err, ClientError::Protocol(_)), "{err:?}");
+    // A cycle in the bibliography.
+    let looped = |to: u32| Descriptor {
+        formal: vec![celaut_wire::formal::reference(to)],
+        ..Default::default()
+    };
+    let transport = FixedStreams::new(vec![pow_required(PoWRequired {
+        challenge: work.challenge.clone(),
+        difficulty: 1,
+        bibliography: vec![looped(1), looped(0)],
+        ..Default::default()
+    })]);
+    let err = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap_err();
+    assert!(matches!(err, ClientError::Protocol(_)), "{err:?}");
+    // No request went on after the refusal.
+    assert_eq!(transport.calls(), 1);
+}
+
+#[tokio::test]
+async fn a_valid_bibliography_is_accepted() {
+    let work = &common::pow_vectors()[0];
+    let text = |t: &[u8]| Descriptor {
+        formal: vec![celaut_wire::formal::text(t)],
+        ..Default::default()
+    };
+    let transport = FixedStreams::new(vec![
+        pow_required(PoWRequired {
+            challenge: work.challenge.clone(),
+            difficulty: 1,
+            descriptor: Some(Descriptor {
+                formal: vec![celaut_wire::formal::text(b"rule "), celaut_wire::formal::reference(1)],
+                ..Default::default()
+            }),
+            bibliography: vec![text(b"leaf"), text(b"two ")],
+            ..Default::default()
+        }),
+        client_reply(NODE_CLIENT_ID),
+    ]);
+    let id = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap();
+    assert_eq!(id, NODE_CLIENT_ID);
+}
+
+#[tokio::test]
 async fn too_much_work_is_refused() {
-    let transport = FixedStreams::new(vec![pow_reply("id:nonce:40:mac", 40)]);
+    let transport = FixedStreams::new(vec![pow_reply("seed:nonce:40:0:mac", 40)]);
     let err = fetch_node_info(&transport, "x", &MemoryPeerStore::new())
         .await
         .unwrap_err();
@@ -160,8 +336,7 @@ async fn too_much_work_is_refused() {
 
 #[tokio::test]
 async fn a_second_proof_of_work_request_is_refused() {
-    let vectors = common::vectors();
-    let work = &vectors.pow[0];
+    let work = &common::pow_vectors()[0];
     let transport = FixedStreams::new(vec![
         pow_reply(&work.challenge, 1),
         pow_reply(&work.challenge, 1),

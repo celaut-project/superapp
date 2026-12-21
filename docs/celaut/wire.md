@@ -184,7 +184,7 @@ client). Auth "token" = possession of an instance token.
 
 | RPC | Request indices | Response indices | Auth |
 |---|---|---|---|
-| GenerateClient | 1 `Client` (optional) | 1 `Client` or 2 `PoWRequired` | none |
+| GenerateClient | 1 `Client` (with `client_seed`), 2 `Signed` `Client` (optional, send it first) | 1 `Client` or 2 `PoWRequired` | none |
 | GetPeerInfo | 1 `Client` | 1 `Peer` | client |
 | GenerateDepositToken | 1 `Client` | 1 `TokenMessage` | client |
 | Payable | 1 `Payment`, 2 `Client` | 1 `buffer.Empty` | client |
@@ -205,12 +205,32 @@ client). Auth "token" = possession of an instance token.
 
 Notes:
 
-- **GenerateClient** (`nodo:src/gateway/client_pow.py`): difficulty =
-  `clients // 500`. With difficulty > 0, `client_id` must be 32 lowercase hex characters
-  and the reply is `PoWRequired{challenge, difficulty}`. Retry with
-  `Client{client_id, challenge, pow_solution}`. Proof of work: the hex of
-  `blake2b-512(utf8(challenge) || utf8(solution))` must end with `difficulty` zeros. A
-  new client gets free credit (`free_tier.CREDIT_MU_PER_NEW_CLIENT`, default 4 500 000 MU).
+- **GenerateClient** (`nodo:src/gateway/client_pow.py`, issue #727): the caller sends a new UUID4 as
+  `Client.client_seed` (32 lowercase hex characters, required). The node refuses a seed that a client
+  already uses. The caller never chooses the `client_id`: the node makes it (64 hex characters: the
+  seed and a 32-character tag that only the node can compute) and returns it. GenerateClient does
+  not read `client_id`. The app stores the id that the node returns. An id of 32 characters that
+  is already in the database stays as it is, but the node does not accept it any more (it needs a
+  tag). The node then refuses the call as an unknown client, and the app asks the user what to do
+  (`ClientError::is_unknown_client`). It never makes a new client by itself.
+  - Difficulty = `clients // 500`. With difficulty > 0 the reply is
+    `PoWRequired{descriptor, challenge, difficulty, bibliography, expires_at, issued_at}`. The
+    challenge has five fields: `client_seed:nonce:difficulty:expires_at:mac`. The node uses the
+    difficulty in the challenge. Retry with `Client{client_seed, challenge, pow_solution}`.
+    Proof of work: the hex of `blake2b-512(utf8(challenge) || utf8(solution))` must end with
+    `difficulty` zeros. The rule has no other seed term: the challenge binds the work to the seed.
+  - The challenge expires (default 600 seconds). When `issued_at` is not zero, the time that is
+    left is `expires_at - issued_at`, counted from the local time when the message came. When it
+    is zero, `expires_at` is compared with the local clock. After that time the app stops the work
+    and asks a new challenge with the same seed (three times at most, then `PowExpired`).
+  - The app checks `PoWRequired.bibliography` (normal form, each reference in range, no cycle).
+  - A `Signed` `Client` with only the same `client_seed`, signed by the identity key of a peer, goes
+    first (index 2) and the `Client` last (index 1). The node binds the client to the peer if it
+    knows it. Else use `AssociateClient` later. The app sends it only when the caller gives an
+    identity seed (`celaut_wire::gateway::sign_client_binding`).
+  - A new client gets free credit (`free_tier.CREDIT_MU_PER_NEW_CLIENT`, default 4 500 000 MU).
+  - `block_skip` is not used. The `PoWRequired` can hold blocks, and the app reads them in full
+    (`ParseOptions::accepting`). It only costs bandwidth.
 - **GetPeerInfo** needs a client, so call GenerateClient first. Verify the `Peer`
   before you use it (`nodo:protos/celaut.proto:1117-1126` and `:1179-1181`):
   - `public_key` is 64 lowercase hex characters and is equal to the peer_id of the TLS

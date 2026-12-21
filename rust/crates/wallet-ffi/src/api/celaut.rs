@@ -192,7 +192,7 @@ pub(crate) fn error_of(e: ClientError) -> CelautError {
         ClientError::Peer(PeerError::UnsupportedScheme) => K::UnsupportedScheme,
         ClientError::Peer(_) => K::BadSignature,
         ClientError::Store(_) => K::Storage,
-        ClientError::PowTooHard(_) | ClientError::PowRejected => K::ProofOfWork,
+        ClientError::PowTooHard(_) | ClientError::PowRejected | ClientError::PowExpired => K::ProofOfWork,
         ClientError::Protocol(_) | ClientError::Random | ClientError::Amount(_) => K::Protocol,
         ClientError::Deposit(DepositError::BadAmount(_)) => K::InvalidInput,
         ClientError::Deposit(_) => K::Protocol,

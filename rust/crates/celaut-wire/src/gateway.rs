@@ -51,13 +51,24 @@ fn decode<M: Message + Default>(part: &Part, what: &str) -> Result<M, WireError>
         .map_err(|e| WireError::Protocol(format!("{what} does not decode: {e}")))
 }
 
-/// `GenerateClient`: send one `Client` (index 1), get a `Client` (1) or a
-/// `PoWRequired` (2).
+/// `GenerateClient`: send one `Client` (index 1) with a `client_seed`, get a `Client` (1) or a
+/// `PoWRequired` (2). `binding` is a `Signed` `Client` (index 2) that has only the same
+/// `client_seed`, signed by the identity key of a peer: the node binds the new client to that
+/// peer, if it knows it. The binding goes first and the `Client` last: the node stops reading at
+/// the `Client` and waits only a short time for a binding after that.
+///
+/// The `client_id` of the answer is the one to use from then on. The caller never chooses it, and
+/// the node does not read the `client_id` of the request.
 pub async fn generate_client<T: Transport>(
     transport: &T,
     request: &Client,
+    binding: Option<&Signed>,
 ) -> Result<GenerateClientReply, WireError> {
-    let parts = vec![Part::new(1, request.encode_to_vec())];
+    let mut parts = Vec::with_capacity(2);
+    if let Some(binding) = binding {
+        parts.push(Part::new(2, binding.encode_to_vec()));
+    }
+    parts.push(Part::new(1, request.encode_to_vec()));
     let answer = transport.call("GenerateClient", parts, &[1, 2]).await?;
     // The first part with a message index. Index 0 is raw bytes: not used here.
     for part in &answer {
@@ -102,6 +113,18 @@ pub fn read_peer(signed: Signed, peer_id: &str) -> Result<SignedPeer, SignedErro
         signer: read.signer,
         signed,
     })
+}
+
+/// The `Signed` `Client` that binds a new client to the peer of `identity_seed`: a `Client` that has
+/// only the `client_seed`, signed by the identity key. Give it to [`generate_client`].
+pub fn sign_client_binding(client_seed: &str, identity_seed: &[u8; 32]) -> Result<Signed, WireError> {
+    let client = Client {
+        client_seed: Some(client_seed.to_string()),
+        ..Default::default()
+    };
+    signed::sign_with_seed(&client, "celaut.Client", vec![], identity_seed)
+        .map(|(signed, _)| signed)
+        .map_err(|e| WireError::Protocol(format!("the Signed Client: {e}")))
 }
 
 fn signed_error(what: &str, e: SignedError) -> WireError {

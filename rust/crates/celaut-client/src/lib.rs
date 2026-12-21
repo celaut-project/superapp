@@ -69,7 +69,7 @@ pub mod session;
 pub mod spending;
 pub mod store;
 
-use celaut_proto::celaut::{Client, Peer};
+use celaut_proto::celaut::{Client, Peer, PoWRequired, Signed};
 use celaut_wire::gateway::{generate_client, GenerateClientReply};
 use celaut_wire::{ConnectOptions, Connection, Transport, WireError};
 
@@ -103,6 +103,9 @@ pub enum ClientError {
     /// The node did not accept the proof of work, or asked for it again.
     #[error("the node did not accept the proof of work")]
     PowRejected,
+    /// The challenge of the node expired before the work ended, again and again.
+    #[error("the proof of work challenge expired before the work ended")]
+    PowExpired,
     /// The answer of the node is not usable.
     #[error("unexpected answer: {0}")]
     Protocol(String),
@@ -219,7 +222,9 @@ pub struct NodeInfo {
     pub payment_wire: std::sync::Arc<Vec<Option<peer::WireContract>>>,
 }
 
-/// A new client id: the 32 lowercase hex characters of a random UUID4.
+/// A new random UUID4: its 32 lowercase hex characters. [`new_client_seed`] is for
+/// `GenerateClient`. Other ids that the app makes for itself (a deposit id, an instance id) use it
+/// too. It is not a `client_id` of a node: the node makes that one.
 pub fn new_client_id() -> Result<String, ClientError> {
     use ring::rand::{SecureRandom, SystemRandom};
     let mut bytes = [0u8; 16];
@@ -231,42 +236,93 @@ pub fn new_client_id() -> Result<String, ClientError> {
     Ok(hex::encode(bytes))
 }
 
-/// `GenerateClient`, with the proof of work when the node asks for it. Gives the
-/// client id.
+/// A new `client_seed` for `GenerateClient`: a UUID4, as 32 lowercase hex characters. The node
+/// refuses a seed that a client already uses, so each client has its own seed.
+pub fn new_client_seed() -> Result<String, ClientError> {
+    new_client_id()
+}
+
+/// How many challenges this client asks for before it stops. A challenge that expires before the
+/// work ends makes a new request with the same seed.
+const MAX_CHALLENGES: usize = 3;
+
+/// `GenerateClient`, with the proof of work when the node asks for it. Gives the `client_id`
+/// that the node made: the caller does not choose it.
 pub async fn obtain_client_id<T: Transport>(transport: &T) -> Result<String, ClientError> {
-    let proposed = new_client_id()?;
+    obtain_client_id_with(transport, &new_client_seed()?, None).await
+}
+
+/// [`obtain_client_id`] with a `client_seed` that the caller made, and the `Signed` `Client` that
+/// binds the new client to a peer (`binding`). The binding has only the `client_seed`, signed by
+/// the identity key of the peer. The node binds it only if it knows that peer.
+///
+/// The work stops when the challenge expires (`expires_at` and `issued_at` of the
+/// `PoWRequired`, see [`pow::local_deadline`]). Then this asks a new challenge with the same seed,
+/// up to three times.
+pub async fn obtain_client_id_with<T: Transport>(
+    transport: &T,
+    client_seed: &str,
+    binding: Option<&Signed>,
+) -> Result<String, ClientError> {
     let request = Client {
-        client_id: proposed.clone(),
+        client_seed: Some(client_seed.to_string()),
         ..Default::default()
     };
-    let required = match generate_client(transport, &request).await? {
-        GenerateClientReply::Client(client) => return accepted_client(client),
-        GenerateClientReply::PowRequired(required) => required,
-    };
+    for _ in 0..MAX_CHALLENGES {
+        let reply = generate_client(transport, &request, binding).await?;
+        let received_at = pow::now_unix();
+        let required = match reply {
+            GenerateClientReply::Client(client) => return accepted_client(client),
+            GenerateClientReply::PowRequired(required) => required,
+        };
+        check_pow_bibliography(&required)?;
 
-    // The node uses the difficulty in the challenge, not its copy.
-    let challenge = required.challenge;
-    let difficulty = pow::challenge_difficulty(&challenge)
-        .or(Some(required.difficulty))
-        .ok_or_else(|| ClientError::Protocol("the proof of work has no difficulty".into()))?;
-    if difficulty > pow::MAX_DIFFICULTY {
-        return Err(ClientError::PowTooHard(difficulty));
-    }
-    let work = challenge.clone();
-    let solution = tokio::task::spawn_blocking(move || pow::solve_pow(&work, difficulty))
-        .await
-        .map_err(|e| ClientError::Protocol(format!("the proof of work stopped: {e}")))??;
+        // The node uses the difficulty in the challenge, not its copy.
+        let challenge = required.challenge.clone();
+        let difficulty = pow::challenge_difficulty(&challenge)
+            .or(Some(required.difficulty))
+            .ok_or_else(|| ClientError::Protocol("the proof of work has no difficulty".into()))?;
+        if difficulty > pow::MAX_DIFFICULTY {
+            return Err(ClientError::PowTooHard(difficulty));
+        }
+        let deadline = pow::local_deadline(required.expires_at, required.issued_at, received_at);
+        let work = challenge.clone();
+        let solved =
+            tokio::task::spawn_blocking(move || pow::solve_pow_until(&work, difficulty, deadline))
+                .await
+                .map_err(|e| ClientError::Protocol(format!("the proof of work stopped: {e}")))?;
+        let solution = match solved {
+            Ok(solution) => solution,
+            // The challenge is late. Ask for a new one with the same seed.
+            Err(ClientError::PowExpired) => continue,
+            Err(e) => return Err(e),
+        };
 
-    let retry = Client {
-        client_id: proposed,
-        challenge: Some(challenge),
-        pow_solution: Some(solution),
-        ..Default::default()
-    };
-    match generate_client(transport, &retry).await? {
-        GenerateClientReply::Client(client) => accepted_client(client),
-        GenerateClientReply::PowRequired(_) => Err(ClientError::PowRejected),
+        let retry = Client {
+            client_seed: Some(client_seed.to_string()),
+            challenge: Some(challenge),
+            pow_solution: Some(solution),
+            ..Default::default()
+        };
+        return match generate_client(transport, &retry, binding).await? {
+            GenerateClientReply::Client(client) => accepted_client(client),
+            GenerateClientReply::PowRequired(_) => Err(ClientError::PowRejected),
+        };
     }
+    Err(ClientError::PowExpired)
+}
+
+/// The bibliography of a `PoWRequired` must be valid: each reference in range, no cycle, normal
+/// form. The rule of the work is fixed in this client, so the formal is not read further.
+fn check_pow_bibliography(required: &PoWRequired) -> Result<(), ClientError> {
+    let bibliography = celaut_wire::formal::Bibliography::new(&required.bibliography)
+        .map_err(|e| ClientError::Protocol(format!("the bibliography of the PoWRequired: {e}")))?;
+    if let Some(descriptor) = &required.descriptor {
+        bibliography
+            .check_place(&descriptor.formal)
+            .map_err(|e| ClientError::Protocol(format!("the formal of the PoWRequired: {e}")))?;
+    }
+    Ok(())
 }
 
 fn accepted_client(client: Client) -> Result<String, ClientError> {

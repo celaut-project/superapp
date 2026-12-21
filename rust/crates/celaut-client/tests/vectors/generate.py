@@ -8,8 +8,7 @@ It needs the nodo requirements (protobuf, cryptography). The keys, the
 challenges and the Peer messages are fixed, so the output is the same on each run.
 Ed25519 signatures are deterministic (RFC 8032).
 
-- "pow": challenge, difficulty, the solution of `solve_pow`, and the digest of
-  `pow_digest`, from src/gateway/client_pow.py.
+  The vectors of the proof of work are in `generate_pow.py`.
 - "peers": a serialized Peer, and its `canonical_peer_content_digest`,
   `canonical_peer_payload` and signature, from src/identity/node_identity.py.
 """
@@ -19,11 +18,9 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
 from protos import celaut_pb2
-from src.gateway import client_pow
 from src.identity import node_identity as ni
 from src.utils import keyvalue
 
-SECRET = bytes(range(32))
 IDENTITY_SEED = bytes([7] * 32)
 OTHER_SEED = bytes([9] * 32)
 
@@ -34,21 +31,6 @@ def identity(seed):
         serialization.Encoding.Raw, serialization.PublicFormat.Raw
     ).hex()
     return key, pub
-
-
-def pow_vectors():
-    out = []
-    for difficulty, nonce in ((1, "00" * 16), (2, "11" * 16), (3, "22" * 16), (4, "33" * 16)):
-        client_id = "0123456789abcdef0123456789abcdef"
-        challenge = client_pow.make_challenge(client_id, difficulty, SECRET, nonce=nonce)
-        solution = client_pow.solve_pow(challenge, difficulty)
-        out.append({
-            "challenge": challenge,
-            "difficulty": difficulty,
-            "solution": solution,
-            "digest": client_pow.pow_digest(challenge, solution),
-        })
-    return out
 
 
 def protocol(msg, tags, prose="", formal=b""):
@@ -197,7 +179,6 @@ def main():
         "public_key": pub,
         "other_public_key": other_pub,
         "scheme_formal_hex": bytes(scheme.formal).hex(),
-        "pow": pow_vectors(),
         "peers": peers,
     }, indent=2))
 

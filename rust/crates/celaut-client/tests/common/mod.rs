@@ -18,7 +18,9 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct PowVector {
+    pub client_seed: String,
     pub challenge: String,
+    pub expires_at: u64,
     pub difficulty: u32,
     pub solution: String,
     pub digest: String,
@@ -41,8 +43,12 @@ pub struct Vectors {
     pub public_key: String,
     pub other_public_key: String,
     pub scheme_formal_hex: String,
-    pub pow: Vec<PowVector>,
     pub peers: Vec<PeerVector>,
+}
+
+/// The vectors of the proof of work (`vectors/generate_pow.py`).
+pub fn pow_vectors() -> Vec<PowVector> {
+    serde_json::from_str(include_str!("../vectors/pow_vectors.json")).expect("pow_vectors.json")
 }
 
 pub fn vectors() -> Vectors {
