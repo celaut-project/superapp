@@ -38,6 +38,7 @@ use celaut_proto::celaut::{
     Policy, Signed,
 };
 
+use crate::formal::{self, Bibliography};
 use crate::hash::{blake2b_256, compute, id as hash_id, is_well_formed, parse_id, Algorithm};
 use crate::integer_text::integer_of;
 use crate::signed::{self, SignedError};
@@ -56,11 +57,9 @@ pub const ACCOUNT_PREFIX: &str = "celaut-ledger-account:";
 /// The prefix of the `instance_ref` of an instance token.
 pub const INSTANCE_PREFIX: &str = "celaut-ledger-instance:";
 
-/// The `formal` of the rate `statement-query` of a node (`prices/node/statement-query.descriptor`):
-/// the price of one answer of `GetBalanceStatement`, in MU.
-pub const RATE_STATEMENT_QUERY: &str = "base=one\nclass=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:34fb84d724961653ec9c905e8c2f3d2043a1cf1c5ac4b698c0a129d61f56bc38\nname=statement-query\nof=one GetBalanceStatement answer, charged to the caller before the node answers\nscope=none";
-/// The `formal` of the rate `statement-row`: the price of one movement of an answer, in MU.
-pub const RATE_STATEMENT_ROW: &str = "base=one\nclass=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:34fb84d724961653ec9c905e8c2f3d2043a1cf1c5ac4b698c0a129d61f56bc38\nname=statement-row\nof=one movement in a GetBalanceStatement answer, charged to the caller with the query\nscope=none";
+pub use crate::descriptors::{
+    RATE_STATEMENT_QUERY, RATE_STATEMENT_QUERY_HASH, RATE_STATEMENT_ROW, RATE_STATEMENT_ROW_HASH,
+};
 
 /// The most movements that a node gives in one answer (`ledger.MAX_STATEMENT_ROWS`, the
 /// default of nodo). An operator can set a lower limit, so this is the most that a read
@@ -134,15 +133,31 @@ fn amount_text(amount: &Option<Amount>) -> &str {
 /// The hash of a movement (nodo `src/database/ledger.py`: `message_hash`): blake2b-256 of
 /// `"celaut-balance-movement:"` and the canonical encoding of the movement, with its
 /// `prev_hash`. The type of the hash is blake2b-256 (`ledger.hash_type`). `None` if the
-/// movement has no `prev_hash`.
+/// movement has no `prev_hash`, or if its kind cannot be read in `bibliography`.
+///
+/// The references of the descriptor of the kind index the bibliography of the artifact that holds the
+/// movement, and the writer chooses its order. So nodo does not hash the descriptor as it stands: it
+/// hashes the local hash of its structure ([`Bibliography::local_hash`]) as the text of the only part
+/// of the descriptor, with no tags and no prose. The hash of a movement is then the same in every
+/// bibliography. `bibliography` is the one of the artifact that holds the movement.
 ///
 /// nodo hashes the encoding of the movement that it parsed, with the fields that it does not
 /// know; prost drops them. So [`verify`] refuses a movement with such a field
 /// ([`exact_movements`]).
-pub fn movement_hash(m: &BalanceMovement) -> Option<Hash> {
+pub fn movement_hash(m: &BalanceMovement, bibliography: &Bibliography<'_>) -> Option<Hash> {
     m.prev_hash.as_ref()?;
+    let kind = m.kind.clone().unwrap_or_default();
+    let digest = bibliography.local_hash(&kind.descriptor.unwrap_or_default().formal).ok()?;
+    let mut canonical = m.clone();
+    canonical.kind = Some(Policy {
+        descriptor: Some(Descriptor {
+            formal: vec![formal::text(digest.as_bytes())],
+            ..Default::default()
+        }),
+        value: kind.value,
+    });
     let mut data = MOVEMENT_PREFIX.as_bytes().to_vec();
-    data.extend(m.encode_to_vec());
+    data.extend(canonical.encode_to_vec());
     Some(blake2b_256(&data))
 }
 
@@ -177,7 +192,15 @@ fn exact_movements(signed: &Signed) -> Result<(), StatementError> {
 /// Read the statement in `signed`, and check that `peer_id` signed it. This is the whole check
 /// of the signature of a statement: [`verify`] does it first.
 pub fn read_signed(signed: &Signed, peer_id: &str) -> Result<BalanceStatement, SignedError> {
-    Ok(signed::verify::<BalanceStatement>(signed, TYPE_NAME, Some(peer_id))?.message)
+    Ok(read_signed_with_bibliography(signed, peer_id)?.message)
+}
+
+/// [`read_signed`], with the bibliography of the body: the movements read their kinds in it.
+pub fn read_signed_with_bibliography(
+    signed: &Signed,
+    peer_id: &str,
+) -> Result<signed::Verified<BalanceStatement>, SignedError> {
+    signed::verify::<BalanceStatement>(signed, TYPE_NAME, Some(peer_id))
 }
 
 /// Sign `s` with the Ed25519 key of this `seed`, as a node does, and give the `Signed` and the
@@ -198,26 +221,30 @@ pub struct Rates {
     pub row_mu: u128,
 }
 
-/// The general rate (the one with no scope) of the `Peer` whose formal is `formal`, in MU. A
-/// rate is a `Descriptor`: nodes compare it by its formal, never by its tags. `None` if the
-/// `Peer` does not announce it, or not as an integer (rule 5.2: no leading zero): then the app does
-/// not know the cost.
-pub fn peer_rate(peer: &Peer, formal: &str) -> Option<u128> {
+/// The general rate (the one with no scope) of the `Peer` whose rate has the local hash `rate_hash`
+/// (for example [`RATE_STATEMENT_QUERY_HASH`]), in MU. A rate is a `Descriptor`: nodes compare it by the
+/// structure of its formal, never by its tags. `bibliography` is the one of the `Signed` that held the
+/// `Peer`. `None` if the `Peer` does not announce it, or not as an integer (rule 5.2: no leading zero),
+/// or the bibliography is not valid: then the app does not know the cost.
+pub fn peer_rate(peer: &Peer, bibliography: &[Descriptor], rate_hash: &str) -> Option<u128> {
+    let bibliography = Bibliography::new(bibliography).ok()?;
     let entry = peer.rates.iter().find(|e| {
-        let text = |d: &Descriptor| crate::formal_stub::text_bytes(&d.formal);
-        e.scope.is_empty() && e.descriptor.as_ref().is_some_and(|d| text(d) == formal.as_bytes())
+        e.scope.is_empty()
+            && e.descriptor
+                .as_ref()
+                .is_some_and(|d| bibliography.local_hash(&d.formal).is_ok_and(|hash| hash == rate_hash))
     })?;
     integer_of(&entry.value.as_ref()?.n)
 }
 
 impl Rates {
-    /// The rates that the `Peer` announces in `rates`. `None` if it announces
-    /// one of them not at all, or not as a decimal integer: then the app does not know
-    /// the cost and must not read.
-    pub fn from_peer(peer: &Peer) -> Option<Rates> {
+    /// The rates that the `Peer` announces in `rates`, read through `bibliography` (the one of the
+    /// `Signed` that held the `Peer`). `None` if it announces one of them not at all, or not as a
+    /// decimal integer: then the app does not know the cost and must not read.
+    pub fn from_peer(peer: &Peer, bibliography: &[Descriptor]) -> Option<Rates> {
         Some(Rates {
-            query_mu: peer_rate(peer, RATE_STATEMENT_QUERY)?,
-            row_mu: peer_rate(peer, RATE_STATEMENT_ROW)?,
+            query_mu: peer_rate(peer, bibliography, RATE_STATEMENT_QUERY_HASH)?,
+            row_mu: peer_rate(peer, bibliography, RATE_STATEMENT_ROW_HASH)?,
         })
     }
 
@@ -357,12 +384,15 @@ fn invalid<T>(text: impl Into<String>) -> Result<T, StatementError> {
 /// The setting `remaining-hops` with the value `hops` (nodo `src/utils/policies.py`:
 /// `hops_policy`). nodo `make` also copies the prose of the file; a node compares only the
 /// formal (`policies.check_list`). TODO(phase3): carry the prose of the file as `make` does.
+///
+/// A `BalanceStatementRequest` has no bibliography, so the formal is in catalog form
+/// ([`crate::descriptors::catalog_form`]): the references are indexes into the list of files of the node.
 pub fn remaining_hops(hops: u32) -> Policy {
     Policy {
         descriptor: Some(Descriptor {
             tags: vec!["remaining-hops".to_string(), "hops".to_string()],
             prose: String::new(),
-            formal: crate::formal_stub::from_text(crate::descriptors::REMAINING_HOPS.as_bytes()),
+            formal: crate::descriptors::catalog_form(crate::descriptors::REMAINING_HOPS),
         }),
         value: hops.to_string().into_bytes(),
     }
@@ -467,22 +497,22 @@ fn parse_kind_value(value: &[u8]) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// The stem of the file of `balance_movements/` whose formal is the formal of `kind` (nodo
-/// `src/database/ledger.py`: `_stems_by_formal`). `None` for a formal that this code does not
-/// know.
-fn stem_of(kind: &Option<Policy>) -> Option<&'static str> {
-    let formal = crate::formal_stub::text_bytes(&kind.as_ref()?.descriptor.as_ref()?.formal);
-    crate::descriptors::MOVEMENT_KINDS
+/// The stem of the file of `balance_movements/` whose descriptor is the descriptor of `kind` (nodo
+/// `src/database/ledger.py`: `kind_of`, `_stems_by_hash`): they have the same local hash. `None` for a
+/// formal that this code does not know, or that cannot be read in `bibliography`.
+fn stem_of(kind: &Option<Policy>, bibliography: &Bibliography<'_>) -> Option<&'static str> {
+    let hash = bibliography.local_hash(&kind.as_ref()?.descriptor.as_ref()?.formal).ok()?;
+    crate::descriptors::MOVEMENT_KIND_HASHES
         .iter()
-        .find(|(_, f)| f.as_bytes() == formal.as_slice())
+        .find(|(_, known)| *known == hash)
         .map(|(stem, _)| *stem)
 }
 
 /// The kind of a movement (nodo `src/database/ledger.py`: `kind_of`), with the checks of the
 /// kinds that move nothing. `hibernate` and `wake` are a `resource_change` with an `action`.
-fn parse_kind(m: &BalanceMovement, amount: i128) -> Result<Kind, StatementError> {
+fn parse_kind(m: &BalanceMovement, amount: i128, bibliography: &Bibliography<'_>) -> Result<Kind, StatementError> {
     let detail = parse_kind_value(m.kind.as_ref().map_or(&[][..], |k| k.value.as_slice()));
-    Ok(match stem_of(&m.kind) {
+    Ok(match stem_of(&m.kind, bibliography) {
         Some("deposit") => Kind::Deposit,
         Some("credit") => Kind::Credit,
         Some("debit") => Kind::Debit,
@@ -632,7 +662,10 @@ pub fn verify(
     kept: Option<&KeptHead>,
     now: i64,
 ) -> Result<VerifiedStatement, StatementError> {
-    let statement = read_signed(&answer, peer_id).map_err(signed_problem)?;
+    let read = read_signed_with_bibliography(&answer, peer_id).map_err(signed_problem)?;
+    let statement = read.message;
+    let bibliography = Bibliography::new(&read.bibliography)
+        .map_err(|e| StatementError::Invalid(format!("the bibliography is not valid: {e}")))?;
     exact_movements(&answer)?;
     let answer_ref = opt_id(&statement.instance_ref);
     // A node that ignores instance_ref answers with its own account and no instance_ref.
@@ -667,7 +700,7 @@ pub fn verify(
         ));
     }
     let balance = parse_amount("the balance", &statement.balance)?;
-    let movements = check_chain(request, &statement, account)?;
+    let movements = check_chain(request, &statement, account, &bibliography)?;
     check_head(&statement, account, &movements, balance, kept)?;
     let gap = movements
         .first()
@@ -706,6 +739,7 @@ fn check_chain(
     request: &StatementRequest,
     s: &BalanceStatement,
     account: &Hash,
+    bibliography: &Bibliography<'_>,
 ) -> Result<Vec<Movement>, StatementError> {
     if request.from_seq == 0 && !s.movements.is_empty() {
         return invalid("the answer holds movements, and the request asked for none");
@@ -726,7 +760,7 @@ fn check_chain(
                 m.seq
             ));
         }
-        let kind = parse_kind(m, amount)?;
+        let kind = parse_kind(m, amount, bibliography)?;
         if m.ts > s.ts {
             return invalid(format!("movement {} is dated after the statement", m.seq));
         }
@@ -762,8 +796,8 @@ fn check_chain(
                 ));
             }
         }
-        let Some(hash) = movement_hash(m) else {
-            return invalid(format!("movement {} has a hash type that is not known", m.seq));
+        let Some(hash) = movement_hash(m, bibliography) else {
+            return invalid(format!("movement {} has a kind that cannot be read, or no prev_hash", m.seq));
         };
         out.push(Movement {
             seq: m.seq,

@@ -1,0 +1,30 @@
+tags: lexicon, cpu
+
+The words and the names of the architectures of processors that the formals use: the processor and the memory, the instruction CPUID and its registers of x86, and the states and the instruction set of AArch64. It names technical-english-core. Each entry has a text of its own, with only the words of the stone, the words of technical-english-core and the entries before it, in the order below. The source of each name is the manual of the architecture, in the files that the formals name.
+
+Order of the entries: instruction, x86, ARM, SIMD, CPU, CPUs, RAM, EAX, EBX, ECX, EDX, CPUID, CR4, AArch64, A64, EL0, cpu, vcpu.
+
+=== formal
+A64=A64: the instruction set that a processor runs in the state AArch64. Each instruction has 32 bits.
+AArch64=AArch64: the state of execution of 64 bits of the instruction set of ARM, with its registers and its instructions.
+ARM=ARM: a family of processors, and the instruction sets of that family.
+CPU=CPU: the processor of a machine, the part that runs the instructions of the programs.
+CPUID=the instruction of x86 that tells a program what the processor has. The program puts a number, the input, in the register EAX, and the instruction puts the answer in the registers EAX, EBX, ECX and EDX.
+CPUs=CPUs: more than one CPU.
+CR4=the control register 4 of x86: its bits start features of the processor, for example the bit 9, that lets the system use the instructions of SIMD with the registers of floating point.
+EAX=the register of x86 of 32 bits that a program uses for the first value of an instruction and for the first part of its result.
+EBX=the register of x86 of 32 bits that a program uses to hold a value for an instruction.
+ECX=the register of x86 of 32 bits that a program uses to hold a value for an instruction, for example a count.
+EDX=the register of x86 of 32 bits that holds a value. Each bit of it can say if the processor has one feature.
+EL0=EL0: the level of the state AArch64 that can do the least, where the programs of a person run.
+RAM=RAM: the memory of a machine that a program reads and writes at any address in about the same time. It loses its data when the machine stops.
+SIMD=SIMD: an instruction that does the same operation on many values at one time.
+class=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:8bb3ee4550ba0fe55e5f3e32e1ba3501e438120a84dcc70e3bad2de703918b3f
+cpu=a cpu: a processor of a machine. the cpu share: the part of the time of the processors that one process gets.
+input_0x80000001=the result of the instruction that asks the CPU what it has, with the input 0x80000001, in the register EDX.
+input_1=the result of the instruction that asks the CPU what it has, with the input 1, in the register EDX.
+instruction=an instruction: one step that a processor does. A program is a list of instructions, each one written as bytes.
+name=cpu-architecture
+refs=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:9552e90bfbb171059c063549b0e6f41ba0af009869861d0666619decf78e8067
+vcpu=a vcpu: a virtual cpu: one core of a virtual machine. 4 vcpus: four such cores.
+x86=x86: the family of processors that follow the instructions of the 8086.

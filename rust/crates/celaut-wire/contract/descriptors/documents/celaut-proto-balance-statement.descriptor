@@ -1,0 +1,76 @@
+tags: celaut-proto-balance-statement, celaut.BalanceStatement
+
+The extract of the file contract/celaut.proto for the schema of celaut.BalanceStatement: the header of the file and the definition of this message, as the file has them, with the comments, in the order of the file.
+
+The script contract/scripts/schemas.py writes this file from the source. Do not edit it. After a change to the source, run the script again.
+
+The formal is the exact bytes of the extract: 3663 bytes.
+
+License notice: the source of nodo gives no license for this file.
+
+=== formal
+syntax = "proto3";
+package celaut;
+
+// The answer of GetBalanceStatement. The node signs it (Signed). A statement that is not
+// in a Signed with a valid signature is not valid.
+message BalanceStatement {
+    // When the node answered, in unix seconds, on the clock of the node.
+    uint64 ts = 1;
+    // True when the node that signs did not write the movements. It read the statement
+    // of a descendant from the next node, checked the signature of that node, and
+    // signs it again for its own caller.
+    bool relayed = 2;
+
+    // The account_ref of the account (see Names).
+    Hash account_ref = 3;
+    // In the answer to a read with instance_ref: the service of the instance that the
+    // statement is about, as its content hash. Absent when the node does not know it,
+    // and in the answer to a read without instance_ref.
+    Hash service_id = 4;
+    // In the answer to a read with instance_ref: the instance_ref of the request. The
+    // node signs that the statement is the account of that descendant. A reader refuses
+    // an answer to a read with instance_ref that does not have the same instance_ref. A
+    // node that relays sets the instance_ref that its own caller asked for. Absent in
+    // the answer to a read without instance_ref.
+    Hash instance_ref = 5;
+
+    // The first movement that the request asked for. 0 means none given.
+    uint64 from_seq = 6;
+    // The last movement that the request asked for. 0 means none given.
+    uint64 to_seq = 7;
+    // The movements of the range, in ascending seq order and with no gap. When the
+    // caller reads its own account up to the head, the last movement is the charge for
+    // this answer. If the node holds fewer movements than the range, because of its
+    // retention or its limit, they are the first it holds from from_seq: the caller asks
+    // again from the last seq it received.
+    repeated BalanceMovement movements = 8;
+
+    // The balance of the account at the head, in MU.
+    Amount balance = 9;
+    // The last movement of the account when the node answered. The balance is the
+    // balance after that movement. 0 for an account with no movement.
+    uint64 head_seq = 10;
+    // The hash of the last movement. For an account with no movement, its genesis hash.
+    Hash head_hash = 11;
+    // The first movement that the node still holds. Older ones were deleted when they
+    // passed its retention, and the first movement it holds hangs from the hash of a
+    // movement that it no longer has.
+    uint64 oldest_seq = 12;
+    // How long the node keeps the movements of the account of an instance that stopped,
+    // in days, after its last movement. 0 means for ever, which is the default: the node
+    // never deletes the movements of the account of an instance that has not stopped, nor
+    // those of an instance that stopped while an instance below it has not stopped. The
+    // field says what the node does. A reader can hold the node to a time only if the
+    // node promises it, in Peer.promises. How a reader judges a gap in the movements is
+    // a decision of the reader.
+    uint32 retention_days = 13;
+    // The start receipts of the processes whose movements are in this statement: the
+    // start of the instance and each wake, as the node signed them (a Signed
+    // StartReceipt). The movement of each start and each wake names its receipt in its
+    // kind. It is the way to get the receipt of a process that no caller asked for, for
+    // example a wake by a deposit or by the activity window of the node. Empty if no
+    // process started in the movements of this statement.
+    repeated Signed receipts = 14;
+}
+0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:48d32b7890f788cf6043451c2bdc3d03a323e1ebc3174d7263ad30fbdc82dfcf

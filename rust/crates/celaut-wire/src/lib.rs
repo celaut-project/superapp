@@ -39,11 +39,13 @@
     deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)
 )]
 
+pub mod catalog;
+pub mod catalog_files;
 pub mod channel;
 pub mod chat;
 pub mod descriptors;
 pub mod error;
-pub mod formal_stub;
+pub mod formal;
 pub mod gateway;
 pub mod hash;
 pub mod identity;

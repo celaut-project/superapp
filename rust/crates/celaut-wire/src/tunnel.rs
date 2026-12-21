@@ -289,6 +289,9 @@ fn open_with(
 /// The setting `receipts` with an empty value (nodo `src/utils/policies.py`: `make(RECEIPTS,
 /// b"")`). nodo `make` also copies the prose of the file; a node compares only the formal
 /// (`policies.check_list`). TODO(phase3): carry the prose of the file as `make` does.
+///
+/// A `TunnelRequest` has no bibliography, so the formal is in catalog form
+/// ([`crate::descriptors::catalog_form`]): the references are indexes into the list of files of the node.
 pub fn receipts_policy() -> Policy {
     Policy {
         descriptor: Some(Descriptor {
@@ -298,7 +301,7 @@ pub fn receipts_policy() -> Policy {
                 "checkpoints".to_string(),
             ],
             prose: String::new(),
-            formal: crate::formal_stub::from_text(crate::descriptors::RECEIPTS.as_bytes()),
+            formal: crate::descriptors::catalog_form(crate::descriptors::RECEIPTS),
         }),
         value: Vec::new(),
     }
@@ -325,7 +328,8 @@ pub fn descendant_handshake(
     slot: u16,
     remaining_hops: Option<u32>,
 ) -> TunnelRequest {
-    // nodo `src/tunneling/rpc_tunnel.py`: `tunnel_request`: the settings sorted by formal.
+    // nodo `src/tunneling/rpc_tunnel.py`: `tunnel_request`: the settings sorted by their descriptor. A
+    // reader does not require the order (`policies.check_list`), so this one is by the bytes of the parts.
     let mut policies = vec![receipts_policy()];
     policies.extend(remaining_hops.map(crate::statement::remaining_hops));
     policies.sort_by(|a, b| formal_of(a).cmp(&formal_of(b)));
@@ -338,10 +342,8 @@ pub fn descendant_handshake(
 }
 
 fn formal_of(policy: &Policy) -> Vec<u8> {
-    policy
-        .descriptor
-        .as_ref()
-        .map_or_else(Vec::new, |d| crate::formal_stub::text_bytes(&d.formal))
+    Descriptor { formal: policy.descriptor.as_ref().map_or_else(Vec::new, |d| d.formal.clone()), ..Default::default() }
+        .encode_to_vec()
 }
 
 /// How the receipts of the stream name the execution.

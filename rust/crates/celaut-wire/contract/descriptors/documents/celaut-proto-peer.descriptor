@@ -1,0 +1,68 @@
+tags: celaut-proto-peer, celaut.Peer
+
+The extract of the file contract/celaut.proto for the schema of celaut.Peer: the header of the file and the definition of this message, as the file has them, with the comments, in the order of the file.
+
+The script contract/scripts/schemas.py writes this file from the source. Do not edit it. After a change to the source, run the script again.
+
+The formal is the exact bytes of the extract: 3421 bytes.
+
+License notice: the source of nodo gives no license for this file.
+
+=== formal
+syntax = "proto3";
+package celaut;
+
+// What a node announces about itself: its addresses, its prices and its resources. The
+// node signs it (Signed): the signer is the identity of the node. A reader refuses a
+// Peer that is not in a Signed with a signature that verifies. Each list of a Peer is an
+// announcement: a reader keeps an entry that it does not know, and does not use it.
+message Peer {
+    // The unix time of the announcement, in seconds. A reader accepts a Peer only if its
+    // ts is more than the ts of the last Peer that it accepted from the same signer.
+    uint64 ts = 1;
+
+    // All the addresses of the node.
+    repeated Uri uri = 2;
+
+    // The payment contracts that the node accepts, and the value of each in MU. They are
+    // the same for all the addresses. No two entries have the same contract (the same
+    // ledger, the same protocol and the same xattrs): a sender writes one entry for each
+    // contract, and a reader uses the last entry of a contract. The order has no meaning.
+    repeated ContractRate payment_contracts = 3;
+    // The rates of the node: what it charges for each resource and for each action.
+    // Each rate is a base price. A condition or a promise of the node can say how the
+    // price changes.
+    repeated Rate rates = 4;
+    // The limits of the node. They are for one client (the caller that pays for the
+    // instance), or as their formal says.
+    repeated Limit limits = 5;
+
+    // The maximum resources that the node supports, one entry for each architecture
+    // that it runs. If the list is not empty, the node does not run an architecture
+    // that is not in it. If the list is empty, the node gives no data about its
+    // resources. Each value is a limit of capacity, not the free capacity now. The node
+    // can refuse a request that fits, because of load. The node always refuses a
+    // request that does not fit. Before a caller asks for a cost or for availability,
+    // it can skip a node whose entry does not fit the request.
+    repeated ArchitectureResources resources = 6;
+    // The devices that the node can give to an instance (see Device). One entry is one
+    // device as the guest sees it, as the node is configured now: a physical device or
+    // a part of one. The node repeats an entry for each device that it has, so this
+    // list can have two entries with the same architecture. The order of the list has
+    // no meaning. The values are a limit of capacity, not the free capacity now.
+    // GetResourceAvailability gives the real answer. This list is not Peer.resources:
+    // a reader does not read a device architecture as a main architecture.
+    repeated ArchitectureResources devices = 7;
+
+    // The conditions of the node: a list of Policy in an announcement. It has the meaning
+    // of EstimatedCost.conditions, but here it says what the node does now: the offer is
+    // the authority for one instance. For example: the hours in which it takes new work,
+    // or how its price changes when a resource is scarce.
+    repeated Policy conditions = 8;
+    // The promises of the node: a list of Policy in an announcement. It has the meaning
+    // of EstimatedCost.promises, but here it says what the node does now: the offer is
+    // the authority for one instance. For example: the maximum scarcity multiplier, or a
+    // notice period before a stop.
+    repeated Policy promises = 9;
+}
+0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:48d32b7890f788cf6043451c2bdc3d03a323e1ebc3174d7263ad30fbdc82dfcf

@@ -1,0 +1,65 @@
+tags: celaut-proto-estimated-cost, celaut.EstimatedCost
+
+The extract of the file contract/celaut.proto for the schema of celaut.EstimatedCost: the header of the file and the definition of this message, as the file has them, with the comments, in the order of the file.
+
+The script contract/scripts/schemas.py writes this file from the source. Do not edit it. After a change to the source, run the script again.
+
+The formal is the exact bytes of the extract: 3450 bytes.
+
+License notice: the source of nodo gives no license for this file.
+
+=== formal
+syntax = "proto3";
+package celaut;
+
+// The offer of a node to run a service: the cost, and the terms that the node keeps.
+// The node that answers sets it and signs it (Signed).
+//
+// The terms of the offer are in two lists of Policy: the conditions bind the caller,
+// and the promises bind the node. The test for a term is this: if the caller is better
+// off when the term is absent, the term is a condition. If the caller is equal or worse
+// off when the term is absent, the term is a promise. The node writes the conditions
+// and the promises of the offer that it keeps in the start movement of the instance.
+message EstimatedCost {
+    // The cost that the start spends, in MU. It is the cost to build the service, plus
+    // the cost to build its initial children. It does not include a balance, for the
+    // service or for its children. If the service is already built, its build cost is
+    // 0. The node takes the cost of the builds from Configuration.initial_mu, and the
+    // remainder is the balance of the instance.
+    //
+    // The initial children are the children of Service.initial_environment_workload.
+    // For each workload: count times the cost to build the child. The cost of a group is
+    // the sum of its workloads, the cost of a clause is the highest cost of its groups,
+    // and the total is the sum of the clauses. Each child gets its balance in its own
+    // StartService. The parent pays that start from its own balance.
+    Amount cost = 1;
+    // The cost of one maintenance period with the resources at_init, in MU, at the time
+    // of the offer. A promise of the offer can limit the cost of a later period. With
+    // no such promise, the cost of a later period can be higher.
+    Amount init_maintenance_cost = 2;
+    // The cost of one maintenance period with the resources at_most, in MU, at the time
+    // of the offer. It is not a limit on the charge of a period.
+    Amount max_maintenance_cost = 3;
+    // The length of one maintenance period, in seconds.
+    uint32 maintenance_seconds_loop = 4;
+    // The unix time, in seconds, until which the node keeps this offer for a start. A
+    // caller that sends the offer in Configuration.offer before this time gets an
+    // instance with the costs, the conditions and the promises of the offer. 0 means
+    // that the node makes no promise for the start.
+    uint64 valid_until = 5;
+    // The conditions of the offer: a list of Policy in a requirement for the caller. A
+    // condition binds the caller. For example: what the node does with the instance
+    // when its activity window closes, the schedule of the node, a new kind of charge,
+    // a limit of one instance. A caller that does not know a condition, or does not
+    // understand its value, does not accept the offer.
+    repeated Policy conditions = 6;
+    // The promises of the offer: a list of Policy in an announcement for the caller. A
+    // promise binds the node. For example: a limit on the growth of the maintenance
+    // price, the maximum scarcity multiplier, how long the node keeps a hibernated
+    // instance that cannot pay, a notice period before a stop. A caller that does not
+    // know a promise ignores it. A promise never reduces what the caller gets. If the
+    // node applies a promise against the caller, the signed offer is evidence against
+    // the node. A promise that is not in the list is not made.
+    repeated Policy promises = 7;
+}
+0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:48d32b7890f788cf6043451c2bdc3d03a323e1ebc3174d7263ad30fbdc82dfcf

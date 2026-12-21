@@ -639,7 +639,7 @@ pub fn receipt_digest(receipt: &Signed) -> Result<String, SignedError> {
     let opened = signed::open(receipt)?;
     let context = opened.body.context.as_ref();
     if ![START_TYPE, CHECKPOINT_TYPE, crate::observe::CHECKPOINT_TYPE].iter()
-        .any(|name| context.is_some_and(|c| signed::context_is(c, name))) {
+        .any(|name| context.is_some_and(|c| signed::context_is(c, &opened.body.bibliography, name))) {
         return Err(SignedError::WrongContext { expected: "an execution receipt".into() });
     }
     Ok(hash::blake2b_256_hex(&receipt.body))

@@ -16,17 +16,22 @@
 use celaut_proto::celaut::{Contract, FaultEvidence, ReputationOpinion, ReputationProof, Signed};
 use prost::Message;
 
+use crate::formal::Bibliography;
 use crate::hash::{leading_zero_bits, Algorithm};
 use crate::signed::{self, SignedError, Verified};
 
 /// The full name of the type of the content, as the context of the `Signed` gives it.
 pub const TYPE_NAME: &str = "celaut.ReputationProof";
 
-/// A text key of a payment `Contract`, to compare contracts: the formal of the ledger, the
-/// formal of the protocol, and the xattrs by key (the last entry of a repeated key wins). The
-/// tags and the prose are not part of it: nodes compare a descriptor by its formal. It is a
-/// local key and it is never signed or sent.
-pub fn canonical_contract_message(contract: &Contract) -> String {
+/// A text key of a payment `Contract`, to compare contracts: the local hash of the formal of the
+/// ledger, the local hash of the formal of the protocol, and the xattrs by key (the last entry of a
+/// repeated key wins). The formal is read through `bibliography`, the one of the artifact that holds
+/// the contract. The local hash is the same for equal descriptors in any bibliography
+/// ([`crate::formal::Bibliography::local_hash`]); the bytes of the parts are not, because a reference
+/// is an index. The tags and the prose are not part of it: nodes compare a descriptor by its
+/// structure. It is a local key and it is never signed or sent. `None` if a formal cannot be read in
+/// `bibliography`.
+pub fn canonical_contract_message(contract: &Contract, bibliography: &Bibliography<'_>) -> Option<String> {
     let ledger = contract.ledger.clone().unwrap_or_default();
     let protocol = contract.protocol.clone().unwrap_or_default();
     let xattrs = contract
@@ -43,12 +48,14 @@ pub fn canonical_contract_message(contract: &Contract) -> String {
         .map(|(key, value)| format!("{key}={value}"))
         .collect::<Vec<_>>()
         .join(";");
-    [
-        hex::encode(crate::formal_stub::text_bytes(&ledger.formal)),
-        hex::encode(crate::formal_stub::text_bytes(&protocol.formal)),
-        xattrs,
-    ]
-    .join("~")
+    Some(
+        [
+            bibliography.local_hash(&ledger.formal).ok()?,
+            bibliography.local_hash(&protocol.formal).ok()?,
+            xattrs,
+        ]
+        .join("~"),
+    )
 }
 
 /// The hash of the signed bytes that gives the work of the proof: Blake2b-256 of `Signed.body`.
@@ -181,15 +188,20 @@ mod tests {
     }
 
     #[test]
-    fn a_contract_key_ignores_tags_and_prose() {
-        let contract = |tag: &str| Contract {
+    fn a_contract_key_ignores_tags_prose_and_the_order_of_the_bibliography() {
+        let entry = |tag: &str, formal: &[u8]| Descriptor {
+            tags: vec![tag.into()],
+            prose: tag.into(),
+            formal: crate::formal::normalize([crate::formal::text(formal)]),
+        };
+        let contract = |tag: &str, ledger: u32, protocol: u32| Contract {
             ledger: Some(Descriptor {
                 tags: vec![tag.into()],
                 prose: tag.into(),
-                formal: crate::formal_stub::from_text(b"ledger"),
+                formal: vec![crate::formal::reference(ledger)],
             }),
             protocol: Some(Descriptor {
-                formal: crate::formal_stub::from_text(b"protocol"),
+                formal: vec![crate::formal::text(b"p="), crate::formal::reference(protocol)],
                 ..Default::default()
             }),
             xattrs: vec![BytesKeyValue {
@@ -197,9 +209,13 @@ mod tests {
                 value: Some(vec![1]),
             }],
         };
-        assert_eq!(
-            canonical_contract_message(&contract("a")),
-            canonical_contract_message(&contract("b"))
-        );
+        let a = vec![entry("x", b"ledger"), entry("y", b"protocol")];
+        let b = vec![entry("z", b"protocol"), entry("w", b"ledger")];
+        let (ba, bb) = (Bibliography::new(&a).unwrap(), Bibliography::new(&b).unwrap());
+        let key_a = canonical_contract_message(&contract("a", 0, 1), &ba).unwrap();
+        assert_eq!(key_a, canonical_contract_message(&contract("b", 1, 0), &bb).unwrap());
+        // Another ledger is another key, and a reference out of range has no key.
+        assert_ne!(key_a, canonical_contract_message(&contract("a", 1, 1), &ba).unwrap());
+        assert_eq!(canonical_contract_message(&contract("a", 7, 1), &ba), None);
     }
 }

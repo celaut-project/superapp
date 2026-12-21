@@ -17,41 +17,62 @@
 //! # The scheme
 //!
 //! The only scheme that this code verifies is `ed25519` (`descriptors/signatures/schemes/
-//! ed25519.descriptor` of nodo): nodes compare a scheme by the exact bytes of its `formal`
-//! ([`ED25519_FORMAL`]). nodo `src/identity/signed.py` (`wrap_with`, `verify`) writes
-//! `Body.signer` as the 32 raw public-key bytes and `Signed.signature` as the 64 raw
-//! signature bytes. The `peer_id` of the signer is the lowercase hex of those 32 bytes.
-//! A message with another scheme is read as not signed.
+//! ed25519.descriptor` of nodo). Nodes compare a scheme by the structure of its formal, never by
+//! its tags: a scheme in `Body.scheme` has reference parts, and the bibliography of the body holds
+//! the descriptors that they name. This code rebuilds the authoring text of the scheme from the
+//! bibliography and compares it with the formal of the file ([`ed25519_formal`]). Each id in the
+//! text is the id of the bytes of the entry that it names, so a scheme that has the same text has
+//! the same structure down to the last document. nodo `src/identity/signed.py` (`wrap_with`,
+//! `verify`) writes `Body.signer` as the 32 raw public-key bytes and `Signed.signature` as the 64
+//! raw signature bytes. The `peer_id` of the signer is the lowercase hex of those 32 bytes. A
+//! message with another scheme is read as not signed.
 //!
 //! # The context (`Body.context`)
 //!
-//! The context must match the exact schema formal calculated by nodo
-//! src/identity/schemas.py:is_schema_of; tags and prose never decide its type.
+//! The context must be the schema of the type that the caller needs, by structure
+//! ([`crate::schema::is_schema_of`], nodo `src/identity/schemas.py:is_schema_of`); tags and prose
+//! never decide its type.
+//!
+//! # The bibliography
+//!
+//! `Body.bibliography` holds the descriptors that the reference parts of the context, of the
+//! scheme and of each `Descriptor` in the content name. A reader checks it before it uses the
+//! body (normal form, each reference in range, no cycle). [`sign_with_seed`] writes the bibliography
+//! as nodo does: the closure of the context and of the scheme, children first
+//! ([`crate::catalog::Catalog::bibliography`]).
 
 use celaut_proto::celaut::signed::Body;
 use celaut_proto::celaut::{Descriptor, Hash, Signed};
 use prost::Message;
 use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
 
+use crate::catalog::Catalog;
+use crate::formal::Bibliography;
 use crate::hash;
 
-/// The `formal` of the scheme `ed25519`, the bytes of the descriptor of nodo after the line
-/// `=== formal` (without the last newline). Its id, with Blake2b-256, is
-/// `3acd227dd3bc61fc3040bb7d7b83a1e5423c7d47840f1bef4be197ef0438636f`.
-pub const ED25519_FORMAL: &str = "algorithm=eddsa\nclass=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:121c3e44a07cef79838e8b6282c385d2474dae7238022e9eff63f6f2e419db9d\ncontext=none\ncurve=edwards25519\nmessage=as-given\nname=ed25519\nprehash=none\nprivate_key_bytes=32\npublic_key_bytes=32\npublic_key_encoding=hex-lowercase\nsignature_bytes=64\nsignature_encoding=hex-lowercase\nsignature_layout=R||S\nspec=RFC8032\nvariant=pure\nverification=RFC8032-5.1.7";
+/// The file of the scheme `ed25519` below `contract/descriptors/`.
+const ED25519_FILE: &str = "signatures/schemes/ed25519.descriptor";
+
+/// The formal of the scheme `ed25519`, as authoring text: the bytes of the descriptor of nodo after
+/// the line `=== formal` (without the last newline). Each id in it is the id of a descriptor that
+/// a bibliography holds. The text is empty if this crate lacks the file (a test checks it).
+pub fn ed25519_formal() -> &'static [u8] {
+    let catalog = Catalog::embedded();
+    catalog
+        .index_of_rel(ED25519_FILE)
+        .and_then(|i| catalog.files().get(i))
+        .map_or(&[][..], |file| &file.formal)
+}
 
 /// The length of the public key of the scheme, as nodo writes it in `Body.signer`.
 const KEY_LEN: usize = 32;
 /// The length of the signature of the scheme, as nodo writes it in `Signed.signature`.
 const SIGNATURE_LEN: usize = 64;
 
-/// The descriptor of the scheme `ed25519`, as a signer writes it in `Body.scheme` (no prose).
-pub fn ed25519_scheme() -> Descriptor {
-    Descriptor {
-        tags: vec!["ed25519".to_string()],
-        prose: String::new(),
-        formal: crate::formal_stub::from_text(ED25519_FORMAL.as_bytes()),
-    }
+/// The descriptor of the scheme `ed25519` in catalog form, as nodo writes it in `Body.scheme`
+/// before it makes the bibliography: its references index [`Catalog::embedded`].
+pub fn ed25519_scheme() -> Option<Descriptor> {
+    Catalog::embedded().descriptor(ED25519_FILE)
 }
 
 /// Why a `Signed` is not a valid signed message.
@@ -69,11 +90,16 @@ pub enum SignedError {
     /// The scheme is not one that this code verifies.
     #[error("the signature scheme is not the ed25519 scheme that this code verifies")]
     UnknownScheme,
+    /// The bibliography of the body breaks a rule of the contract: a formal is not in normal form,
+    /// a reference is out of range, or the references have a cycle.
+    #[error("the bibliography of the body is not valid: {0}")]
+    BadBibliography(String),
     /// The signer is not 32 raw public-key bytes (nodo `signed.verify`).
     #[error("the signer is not a public key")]
     BadSigner,
-    /// The signature cannot verify over the bytes present. A bibliography omitted by
-    /// the writer before signing is valid. If removed afterwards, the whole original
+    /// The signature cannot verify over the bytes present. A body that has references and no
+    /// bibliography is refused with this error, also if the writer signed it so: a reference needs
+    /// its entry. If the bibliography was removed after the signing, the whole original
     /// bibliography is required; without it neither the signed body nor its hash verifies.
     #[error("the signature does not verify over this body; if its bibliography was removed after signing, the whole original bibliography is required")]
     BadSignature,
@@ -119,22 +145,22 @@ pub struct Verified<M> {
     pub bibliography: Vec<Descriptor>,
 }
 
-/// Check the signature of `signed` and give its body and its signer. It does not check the
-/// context: use [`verify`] for that.
-///
-/// nodo `src/identity/signed.py`: `verify`: `Body.signer` is 32 raw bytes and
-/// `Signed.signature` is 64 raw bytes. The `peer_id` is the lowercase hex of the signer.
-pub fn open(signed: &Signed) -> Result<Opened, SignedError> {
-    if signed.signature.is_empty() {
-        return Err(SignedError::NotSigned);
-    }
-    let body =
-        Body::decode(signed.body.as_slice()).map_err(|e| SignedError::BadBody(e.to_string()))?;
+/// Check the body of `signed` and its signature, and give the bibliography of the body, checked.
+/// `body` must be the decoded `signed.body`.
+fn open_body<'a>(signed: &Signed, body: &'a Body) -> Result<Bibliography<'a>, SignedError> {
     let scheme = body.scheme.as_ref().ok_or(SignedError::EmptyScheme)?;
     if scheme.formal.is_empty() {
         return Err(SignedError::EmptyScheme);
     }
-    if crate::formal_stub::text_bytes(&scheme.formal) != ED25519_FORMAL.as_bytes() {
+    let bibliography =
+        Bibliography::new(&body.bibliography).map_err(|e| SignedError::BadBibliography(e.to_string()))?;
+    // A reference of the scheme that no entry answers: the bibliography that the body needs is not
+    // there. If it was taken out after the signing, the signature did not cover these bytes.
+    if matches!(bibliography.check_place(&scheme.formal), Err(crate::formal::FormalError::OutOfRange { .. })) {
+        return Err(SignedError::BadSignature);
+    }
+    let is_ed25519 = crate::schema::known_scheme().is_some_and(|known| known.is_equal(&bibliography, &scheme.formal));
+    if !is_ed25519 {
         return Err(SignedError::UnknownScheme);
     }
     if body.signer.len() != KEY_LEN {
@@ -147,32 +173,62 @@ pub fn open(signed: &Signed) -> Result<Opened, SignedError> {
     UnparsedPublicKey::new(&ED25519, &body.signer)
         .verify(&signed.body, &signed.signature)
         .map_err(|_| SignedError::BadSignature)?;
+    Ok(bibliography)
+}
+
+fn decode_body(signed: &Signed) -> Result<Body, SignedError> {
+    if signed.signature.is_empty() {
+        return Err(SignedError::NotSigned);
+    }
+    Body::decode(signed.body.as_slice()).map_err(|e| SignedError::BadBody(e.to_string()))
+}
+
+/// Check the signature of `signed` and give its body and its signer. It does not check the
+/// context: use [`verify`] for that.
+///
+/// nodo `src/identity/signed.py`: `verify`: `Body.signer` is 32 raw bytes and
+/// `Signed.signature` is 64 raw bytes. The `peer_id` is the lowercase hex of the signer.
+pub fn open(signed: &Signed) -> Result<Opened, SignedError> {
+    let body = decode_body(signed)?;
+    open_body(signed, &body)?;
     Ok(Opened {
-        body: body.clone(),
         signer: hex::encode(&body.signer),
+        body,
     })
 }
 
-/// nodo src/identity/schemas.py:is_schema_of: compare the exact formal, not tags.
-pub fn context_is(context: &Descriptor, type_name: &str) -> bool {
-    crate::schema::is_schema_of(Some(context), type_name)
+/// True if `context`, in the bibliography `bibliography` of its artifact, is the schema of
+/// `type_name` (nodo `src/identity/schemas.py:is_schema_of`): the structure, never the tags.
+pub fn context_is(context: &Descriptor, bibliography: &[Descriptor], type_name: &str) -> bool {
+    Bibliography::new(bibliography)
+        .is_ok_and(|bibliography| crate::schema::is_schema_of(Some(context), &bibliography, type_name))
 }
 
 /// [`open`], then check that the context is `type_name` and read the content as `M`.
 /// `expected_signer`, if given, is the `peer_id` that must have signed.
+///
+/// Difference from nodo `open_signed` (`src/identity/signed.py`): nodo also validates each descriptor
+/// in the content (for example `Peer.rates`) with `formal_parts.validate`, and refuses the whole
+/// message if one has a reference out of range or is not in normal form. This function checks the
+/// bibliography, the context and the scheme only. This is a decision: the content has many types,
+/// and a reader here uses a descriptor only through `local_hash`, which fails on a bad descriptor
+/// (the reader then skips the entry). The test `a_bad_descriptor_in_the_content_is_skipped_not_refused`
+/// records this.
 pub fn verify<M: Message + Default>(
     signed: &Signed,
     type_name: &str,
     expected_signer: Option<&str>,
 ) -> Result<Verified<M>, SignedError> {
-    let Opened { body, signer } = open(signed)?;
+    let mut body = decode_body(signed)?;
+    let bibliography = open_body(signed, &body)?;
+    let signer = hex::encode(&body.signer);
     if let Some(expected) = expected_signer {
         if expected != signer {
             return Err(SignedError::WrongSigner);
         }
     }
     let context = body.context.clone().unwrap_or_default();
-    if !context_is(&context, type_name) {
+    if !crate::schema::is_schema_of(Some(&context), &bibliography, type_name) {
         return Err(SignedError::WrongContext {
             expected: type_name.to_string(),
         });
@@ -185,7 +241,7 @@ pub fn verify<M: Message + Default>(
         message,
         signer,
         context,
-        bibliography: body.bibliography,
+        bibliography: std::mem::take(&mut body.bibliography),
     })
 }
 
@@ -217,21 +273,41 @@ pub fn signed_hash(signed: &Signed, type_bytes: &[u8]) -> Option<Hash> {
 }
 
 /// Sign `message` as the type `type_name` with the Ed25519 key of this `seed`, as a node
-/// does. Gives the `Signed` and the `peer_id` of the key. The app never signs a message of a
-/// node: this is for tests and tools. `bibliography` goes in the body.
+/// does. Gives the `Signed` and the `peer_id` of the key. The app signs only the binding of a
+/// client to a peer; the rest is for tests and tools.
+///
+/// The body holds the context (the schema of the type), the scheme and the bibliography that
+/// they need: the same bytes that nodo `signed.wrap_with` writes for the same message and key.
+/// `content_bibliography` is for the descriptors in the content: its entries go after the entries
+/// of the context and of the scheme, in the order that you give. A reference in the content
+/// is an index into the whole bibliography, so the first of these entries is at the index
+/// [`schema_bibliography_len`] of the type. Give `vec![]` for a content with no reference.
 pub fn sign_with_seed<M: Message>(
     message: &M,
     type_name: &str,
-    bibliography: Vec<Descriptor>,
+    content_bibliography: Vec<Descriptor>,
+    seed: &[u8; 32],
+) -> Result<(Signed, String), String> {
+    sign_bytes_with_seed(message.encode_to_vec(), type_name, content_bibliography, seed)
+}
+
+/// [`sign_with_seed`] for a content that is already bytes: a test can sign bytes that have a field that this
+/// code does not know.
+pub fn sign_bytes_with_seed(
+    content: Vec<u8>,
+    type_name: &str,
+    content_bibliography: Vec<Descriptor>,
     seed: &[u8; 32],
 ) -> Result<(Signed, String), String> {
     let pair = Ed25519KeyPair::from_seed_unchecked(seed).map_err(|e| e.to_string())?;
     let peer_id = hex::encode(pair.public_key().as_ref());
+    let (context, scheme, mut bibliography) = context_and_scheme(type_name)?;
+    bibliography.extend(content_bibliography);
     let body = Body {
-        context: Some(crate::schema::schema(type_name).ok_or("unknown schema type")?),
+        context: Some(context),
         signer: pair.public_key().as_ref().to_vec(),
-        scheme: Some(ed25519_scheme()),
-        content: message.encode_to_vec(),
+        scheme: Some(scheme),
+        content,
         bibliography,
     }
     .encode_to_vec();
@@ -239,52 +315,171 @@ pub fn sign_with_seed<M: Message>(
     Ok((Signed { body, signature }, peer_id))
 }
 
+/// The context, the scheme and the bibliography of a body of `type_name`, as nodo writes them.
+fn context_and_scheme(type_name: &str) -> Result<(Descriptor, Descriptor, Vec<Descriptor>), String> {
+    let catalog = Catalog::embedded();
+    let (context, scheme, bibliography) = body_parts(catalog, type_name, Vec::new())?;
+    Ok((context, scheme, bibliography))
+}
+
+/// The context, the scheme and the bibliography of a body of `type_name`, with the descriptors of the
+/// content that `places` gives, in catalog form: the bibliography holds what the context, the scheme and these
+/// places reach, once each, children first (nodo `signed.body_for`). The references of the places become
+/// indexes into the bibliography.
+fn body_parts(
+    catalog: &Catalog,
+    type_name: &str,
+    places: Vec<&mut Vec<celaut_proto::celaut::FormalPart>>,
+) -> Result<(Descriptor, Descriptor, Vec<Descriptor>), String> {
+    let form = crate::schema::schema_in(catalog, type_name).ok_or("unknown schema type")?;
+    let mut context = form.context;
+    let mut scheme = catalog.descriptor(ED25519_FILE).ok_or("no scheme ed25519")?;
+    let bibliography = {
+        let mut all: Vec<&mut Vec<celaut_proto::celaut::FormalPart>> = Vec::new();
+        all.push(&mut context.formal);
+        all.push(&mut scheme.formal);
+        for place in places {
+            all.push(place);
+        }
+        catalog.bibliography(&mut all, &form.extras).map_err(|e| e.to_string())?
+    };
+    Ok((context, scheme, bibliography))
+}
+
+/// Sign a message whose content holds descriptors, as nodo `signed.wrap_with` does. `catalog` has the files
+/// that the descriptors name ([`Catalog::with_directories`]). `places` gives the formal of each descriptor of
+/// the message, in catalog form (a reference is the index of a file of `catalog`): this function writes the
+/// indexes of the bibliography into them, then it encodes the message. For tests and tools.
+pub fn sign_with_places<M: Message>(
+    catalog: &Catalog,
+    message: &mut M,
+    places: fn(&mut M) -> Vec<&mut Vec<celaut_proto::celaut::FormalPart>>,
+    type_name: &str,
+    seed: &[u8; 32],
+) -> Result<(Signed, String), String> {
+    let pair = Ed25519KeyPair::from_seed_unchecked(seed).map_err(|e| e.to_string())?;
+    let (context, scheme, bibliography) = body_parts(catalog, type_name, places(message))?;
+    let body = Body {
+        context: Some(context),
+        signer: pair.public_key().as_ref().to_vec(),
+        scheme: Some(scheme),
+        content: message.encode_to_vec(),
+        bibliography,
+    }
+    .encode_to_vec();
+    let signature = pair.sign(&body).as_ref().to_vec();
+    Ok((Signed { body, signature }, hex::encode(pair.public_key().as_ref())))
+}
+
+/// The number of entries that the bibliography of a body of `type_name` has before the entries of
+/// the content ([`sign_with_seed`]).
+pub fn schema_bibliography_len(type_name: &str) -> Option<usize> {
+    context_and_scheme(type_name).ok().map(|(_, _, bibliography)| bibliography.len())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use celaut_proto::celaut::Ack;
+    use celaut_proto::celaut::Amount;
 
     const SEED: [u8; 32] = [7; 32];
+    const TYPE: &str = "celaut.Amount";
 
-    fn ack() -> Ack {
-        Ack {
-            accepted: true,
-            reason: "ok".into(),
-        }
+    fn amount() -> Amount {
+        Amount { n: "5".into() }
+    }
+
+    fn sign(seed: &[u8; 32]) -> (Signed, String) {
+        sign_with_seed(&amount(), TYPE, vec![], seed).unwrap()
     }
 
     #[test]
-    fn the_formal_has_the_id_of_the_descriptor_of_nodo() {
+    fn the_formal_of_the_scheme_is_the_file_of_nodo() {
+        // The id that `descriptor_file.file_id` of nodo ad575e89 gives to
+        // `signatures/schemes/ed25519.descriptor`.
         assert_eq!(
-            hex::encode(hash::Algorithm::Blake2b256.digest(ED25519_FORMAL.as_bytes())),
-            "3acd227dd3bc61fc3040bb7d7b83a1e5423c7d47840f1bef4be197ef0438636f"
+            crate::formal::authoring_id(ed25519_formal()),
+            "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:5266fe4679fadcbb81a3477f1df90585a7e1285d1c2235e0e4ff7ba8554f4a09"
         );
     }
 
     #[test]
+    fn a_bad_descriptor_in_the_content_is_skipped_not_refused() {
+        use celaut_proto::celaut::{formal_part::Part, FormalPart, Peer, Rate};
+        // A rate whose formal names an entry that the bibliography does not have.
+        let bad = Descriptor {
+            formal: vec![FormalPart { part: Some(Part::Ref(9999)) }],
+            ..Default::default()
+        };
+        let rate = Rate { descriptor: Some(bad.clone()), ..Default::default() };
+        let peer = Peer { rates: vec![rate], ..Default::default() };
+        let (signed, id) = sign_with_seed(&peer, "celaut.Peer", vec![], &SEED).unwrap();
+        // Nodo refuses this Peer. This code reads it, and the descriptor cannot give a hash.
+        let read = verify::<Peer>(&signed, "celaut.Peer", Some(&id)).unwrap();
+        let bibliography = Bibliography::new(&read.bibliography).unwrap();
+        assert!(bibliography.local_hash(&bad.formal).is_err());
+    }
+
+    #[test]
     fn a_signed_message_verifies_and_reads() {
-        let (signed, peer_id) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
-        let read = verify::<Ack>(&signed, "celaut.Ack", Some(&peer_id)).unwrap();
-        assert_eq!(read.message, ack());
+        let (signed, peer_id) = sign(&SEED);
+        let read = verify::<Amount>(&signed, TYPE, Some(&peer_id)).unwrap();
+        assert_eq!(read.message, amount());
         assert_eq!(read.signer, peer_id);
-        assert_eq!(context_type(&signed).as_deref(), Some("celaut.Ack"));
+        assert_eq!(context_type(&signed).as_deref(), Some(TYPE));
+        assert!(context_is(&read.context, &read.bibliography, TYPE));
+        assert!(!context_is(&read.context, &read.bibliography, "celaut.Peer"));
+        // The bibliography is the closure of the context and of the scheme.
+        assert_eq!(Some(read.bibliography.len()), schema_bibliography_len(TYPE));
+        assert!(Bibliography::new(&read.bibliography).is_ok());
+    }
+
+    #[test]
+    fn the_scheme_has_the_structure_of_the_file_in_any_order_of_the_bibliography() {
+        // A writer chooses the order of the bibliography: the same descriptors in the reverse
+        // order are the same scheme, and the check reads them. The bytes are not the signed ones, so
+        // only the structure is tested here.
+        let (signed, _) = sign(&SEED);
+        let mut body = Body::decode(signed.body.as_slice()).unwrap();
+        let last = u32::try_from(body.bibliography.len() - 1).unwrap();
+        let remap = |parts: &mut Vec<celaut_proto::celaut::FormalPart>| {
+            for part in parts {
+                if let Some(celaut_proto::celaut::formal_part::Part::Ref(r)) = &mut part.part {
+                    *r = last - *r;
+                }
+            }
+        };
+        body.bibliography.reverse();
+        for entry in &mut body.bibliography {
+            remap(&mut entry.formal);
+        }
+        remap(&mut body.scheme.as_mut().unwrap().formal);
+        remap(&mut body.context.as_mut().unwrap().formal);
+        let bibliography = Bibliography::new(&body.bibliography).unwrap();
+        let scheme = crate::schema::known_scheme().unwrap();
+        assert!(scheme.is_equal(&bibliography, &body.scheme.as_ref().unwrap().formal));
+        assert!(crate::schema::is_schema_of(body.context.as_ref(), &bibliography, TYPE));
     }
 
     #[test]
     fn a_message_with_no_signature_is_not_signed() {
-        let (mut signed, _) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
+        let (mut signed, _) = sign(&SEED);
         signed.signature.clear();
         assert_eq!(open(&signed), Err(SignedError::NotSigned));
     }
 
     #[test]
     fn a_changed_byte_of_the_body_breaks_the_signature() {
-        let (mut signed, _) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
+        let (mut signed, _) = sign(&SEED);
         let last = signed.body.len() - 1;
         signed.body[last] ^= 1;
         assert!(matches!(
             open(&signed),
-            Err(SignedError::BadSignature | SignedError::BadBody(_) | SignedError::BadSigner)
+            Err(SignedError::BadSignature
+                | SignedError::BadBody(_)
+                | SignedError::BadSigner
+                | SignedError::UnknownScheme
+                | SignedError::BadBibliography(_))
         ));
     }
 
@@ -292,7 +487,7 @@ mod tests {
     fn the_signature_is_over_the_bytes_that_came() {
         // The same body with its fields in another order is the same message, but it is not
         // the bytes that were signed: the signature does not cover it.
-        let (signed, _) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
+        let (signed, _) = sign(&SEED);
         let body = Body::decode(signed.body.as_slice()).unwrap();
         let mut reordered = Vec::new();
         // Field 4 (content) first, then the rest.
@@ -300,6 +495,7 @@ mod tests {
         prost::encoding::message::encode(1, body.context.as_ref().unwrap(), &mut reordered);
         prost::encoding::bytes::encode(2, &body.signer, &mut reordered);
         prost::encoding::message::encode(3, body.scheme.as_ref().unwrap(), &mut reordered);
+        prost::encoding::message::encode_repeated(5, &body.bibliography, &mut reordered);
         assert_ne!(reordered, signed.body);
         let forged = Signed {
             body: reordered,
@@ -310,7 +506,7 @@ mod tests {
 
     #[test]
     fn another_signer_is_refused() {
-        let (signed, _) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
+        let (signed, _) = sign(&SEED);
         let other = hex::encode(
             Ed25519KeyPair::from_seed_unchecked(&[9; 32])
                 .unwrap()
@@ -318,28 +514,50 @@ mod tests {
                 .as_ref(),
         );
         assert_eq!(
-            verify::<Ack>(&signed, "celaut.Ack", Some(&other)).unwrap_err(),
+            verify::<Amount>(&signed, TYPE, Some(&other)).unwrap_err(),
             SignedError::WrongSigner
         );
     }
 
     #[test]
     fn another_type_of_context_is_refused() {
-        let (signed, _) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
+        let (signed, _) = sign(&SEED);
         assert!(matches!(
-            verify::<Ack>(&signed, "celaut.Peer", None),
+            verify::<Amount>(&signed, "celaut.Peer", None),
+            Err(SignedError::WrongContext { .. })
+        ));
+    }
+
+    #[test]
+    fn a_context_with_the_text_of_the_schema_and_no_structure_is_refused() {
+        // The authoring text of the schema as one text part has the ids as text. It is the same
+        // text and not the same structure (`FormalPart`: text and reference are not equal).
+        let (signed, _) = sign(&SEED);
+        let mut body = Body::decode(signed.body.as_slice()).unwrap();
+        let bibliography = Bibliography::new(&body.bibliography).unwrap();
+        let text = bibliography.authoring(&body.context.as_ref().unwrap().formal).unwrap();
+        body.context = Some(Descriptor {
+            tags: vec![TYPE.into()],
+            prose: String::new(),
+            formal: crate::formal::normalize([crate::formal::text(&text)]),
+        });
+        let body_bytes = body.encode_to_vec();
+        let pair = Ed25519KeyPair::from_seed_unchecked(&SEED).unwrap();
+        let resigned = Signed { signature: pair.sign(&body_bytes).as_ref().to_vec(), body: body_bytes };
+        assert!(matches!(
+            verify::<Amount>(&resigned, TYPE, None),
             Err(SignedError::WrongContext { .. })
         ));
     }
 
     #[test]
     fn a_scheme_that_this_code_does_not_verify_is_refused() {
-        let (signed, _) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
+        let (signed, _) = sign(&SEED);
         let mut body = Body::decode(signed.body.as_slice()).unwrap();
         body.scheme = Some(Descriptor {
             tags: vec!["ed25519".into()],
             prose: String::new(),
-            formal: crate::formal_stub::from_text(b"name=other"),
+            formal: crate::formal::normalize([crate::formal::text(b"name=other")]),
         });
         let forged = Signed {
             body: body.encode_to_vec(),
@@ -355,8 +573,30 @@ mod tests {
     }
 
     #[test]
+    fn a_bibliography_that_breaks_a_rule_is_refused() {
+        let (signed, _) = sign(&SEED);
+        let mut body = Body::decode(signed.body.as_slice()).unwrap();
+        // A cycle: the last entry names itself.
+        let last = u32::try_from(body.bibliography.len() - 1).unwrap();
+        body.bibliography.push(Descriptor {
+            formal: vec![crate::formal::text(b"x="), crate::formal::reference(last + 1)],
+            ..Default::default()
+        });
+        let forged = Signed { body: body.encode_to_vec(), signature: signed.signature.clone() };
+        assert!(matches!(open(&forged), Err(SignedError::BadBibliography(_))));
+        // A reference out of range, in an entry.
+        body.bibliography.pop();
+        body.bibliography.push(Descriptor {
+            formal: vec![crate::formal::reference(1000)],
+            ..Default::default()
+        });
+        let forged = Signed { body: body.encode_to_vec(), signature: signed.signature };
+        assert!(matches!(open(&forged), Err(SignedError::BadBibliography(_))));
+    }
+
+    #[test]
     fn the_hash_of_a_signed_is_of_its_bytes() {
-        let (signed, _) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
+        let (signed, _) = sign(&SEED);
         let t = hash::Algorithm::Blake2b256.type_bytes();
         let h = signed_hash(&signed, &t).unwrap();
         assert_eq!(
@@ -369,7 +609,7 @@ mod tests {
     #[test]
     fn nodo_writes_raw_signer_and_signature() {
         // nodo `signed.wrap_with` / `verify`: 32 raw + 64 raw. Hex in those fields is refused.
-        let (signed, peer_id) = sign_with_seed(&ack(), "celaut.Ack", vec![], &SEED).unwrap();
+        let (signed, peer_id) = sign(&SEED);
         let body = Body::decode(signed.body.as_slice()).unwrap();
         assert_eq!(body.signer.len(), 32);
         assert_eq!(signed.signature.len(), 64);

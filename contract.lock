@@ -16,12 +16,100 @@ contract/extensions/ -> rust/crates/celaut-proto/protos/extensions/
 # The peer invitation (nodo#579). It is not part of celaut.proto.
 protos/invite.proto -> rust/crates/celaut-proto/protos/invite.proto
 
-# Descriptors that celaut-wire hashes to build the schema of a signed content
-# (src/identity/schemas.py of nodo): the stone, the two documents of the language, the
-# signature scheme and the class descriptor of a schema. Only five files:
+# Descriptors that celaut-wire reads and writes (src/identity/schemas.py and src/utils/descriptor_file.py of nodo).
+# The folder schemas/ has the schema of each type: a reader compares the context of a Signed with it.
+# The files below it are the closure of the schemas that the app signs (Client, Peer, receipts, chat, ...) and
+# of the scheme ed25519: a writer puts them in Signed.Body.bibliography. They are listed one by one, because
 # contract/descriptors/documents/ is large.
-contract/descriptors/documents/stone.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/stone.descriptor
+contract/descriptors/schemas/ -> rust/crates/celaut-wire/contract/descriptors/schemas/
+contract/descriptors/classes/concept.descriptor -> rust/crates/celaut-wire/contract/descriptors/classes/concept.descriptor
+contract/descriptors/classes/lexicon.descriptor -> rust/crates/celaut-wire/contract/descriptors/classes/lexicon.descriptor
+contract/descriptors/classes/schema.descriptor -> rust/crates/celaut-wire/contract/descriptors/classes/schema.descriptor
+contract/descriptors/classes/signature-scheme.descriptor -> rust/crates/celaut-wire/contract/descriptors/classes/signature-scheme.descriptor
+contract/descriptors/concepts/edwards25519-point-bytes.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/edwards25519-point-bytes.descriptor
+contract/descriptors/concepts/edwards25519.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/edwards25519.descriptor
+contract/descriptors/concepts/field-25519.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/field-25519.descriptor
+contract/descriptors/concepts/instance.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/instance.descriptor
+contract/descriptors/concepts/ledger.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/ledger.descriptor
+contract/descriptors/concepts/movement.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/movement.descriptor
+contract/descriptors/concepts/node.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/node.descriptor
+contract/descriptors/concepts/number-in-bytes.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/number-in-bytes.descriptor
+contract/descriptors/concepts/service.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/service.descriptor
+contract/descriptors/concepts/sha-512.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/sha-512.descriptor
+contract/descriptors/documents/celaut-proto-amount.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-amount.descriptor
+contract/descriptors/documents/celaut-proto-architecture-resources.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-architecture-resources.descriptor
+contract/descriptors/documents/celaut-proto-balance-movement.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-balance-movement.descriptor
+contract/descriptors/documents/celaut-proto-balance-statement.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-balance-statement.descriptor
+contract/descriptors/documents/celaut-proto-bytes-key-value.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-bytes-key-value.descriptor
+contract/descriptors/documents/celaut-proto-client.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-client.descriptor
+contract/descriptors/documents/celaut-proto-contract-rate.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-contract-rate.descriptor
+contract/descriptors/documents/celaut-proto-contract.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-contract.descriptor
+contract/descriptors/documents/celaut-proto-descriptor.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-descriptor.descriptor
+contract/descriptors/documents/celaut-proto-estimated-cost.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-estimated-cost.descriptor
+contract/descriptors/documents/celaut-proto-event-chain.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-event-chain.descriptor
+contract/descriptors/documents/celaut-proto-formal-part.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-formal-part.descriptor
+contract/descriptors/documents/celaut-proto-hash.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-hash.descriptor
+contract/descriptors/documents/celaut-proto-layer.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-layer.descriptor
+contract/descriptors/documents/celaut-proto-limit.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-limit.descriptor
+contract/descriptors/documents/celaut-proto-peer.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-peer.descriptor
+contract/descriptors/documents/celaut-proto-policy.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-policy.descriptor
+contract/descriptors/documents/celaut-proto-quantity.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-quantity.descriptor
+contract/descriptors/documents/celaut-proto-rate.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-rate.descriptor
+contract/descriptors/documents/celaut-proto-reputation-opinion.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-reputation-opinion.descriptor
+contract/descriptors/documents/celaut-proto-reputation-proof.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-reputation-proof.descriptor
+contract/descriptors/documents/celaut-proto-signed.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-signed.descriptor
+contract/descriptors/documents/celaut-proto-start-receipt.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-start-receipt.descriptor
+contract/descriptors/documents/celaut-proto-tunnel-checkpoint.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-tunnel-checkpoint.descriptor
+contract/descriptors/documents/celaut-proto-uri.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-uri.descriptor
+contract/descriptors/documents/chat-proto-chat-chat-entry.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/chat-proto-chat-chat-entry.descriptor
+contract/descriptors/documents/observe-proto-observe-observe-checkpoint.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/observe-proto-observe-observe-checkpoint.descriptor
 contract/descriptors/documents/protobuf-dev-encoding-7712b0c3.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/protobuf-dev-encoding-7712b0c3.descriptor
 contract/descriptors/documents/protobuf-dev-proto3-spec-7712b0c3.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/protobuf-dev-proto3-spec-7712b0c3.descriptor
+contract/descriptors/documents/stone.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/stone.descriptor
+contract/descriptors/lexicons/arithmetic.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/arithmetic.descriptor
+contract/descriptors/lexicons/celaut-core.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/celaut-core.descriptor
+contract/descriptors/lexicons/cpu-architecture.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/cpu-architecture.descriptor
+contract/descriptors/lexicons/cryptography.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/cryptography.descriptor
+contract/descriptors/lexicons/linux-abi.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/linux-abi.descriptor
+contract/descriptors/lexicons/protobuf-encoding.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/protobuf-encoding.descriptor
+contract/descriptors/lexicons/technical-english-core.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/technical-english-core.descriptor
+contract/descriptors/lexicons/text-notation.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/text-notation.descriptor
 contract/descriptors/signatures/schemes/ed25519.descriptor -> rust/crates/celaut-wire/contract/descriptors/signatures/schemes/ed25519.descriptor
-contract/descriptors/classes/schema.descriptor -> rust/crates/celaut-wire/contract/descriptors/classes/schema.descriptor
+
+# Descriptors that only the tests of celaut-wire read: the closure of the movement kinds, of the rates and of the settings
+# that it compares. A test builds with them the bibliography of a message that nodo would write. They are not in the
+# library. The files that the library holds are above.
+contract/descriptors/balance_movements/build.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/build.descriptor
+contract/descriptors/balance_movements/child-bound.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/child-bound.descriptor
+contract/descriptors/balance_movements/child-start.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/child-start.descriptor
+contract/descriptors/balance_movements/credit.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/credit.descriptor
+contract/descriptors/balance_movements/debit.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/debit.descriptor
+contract/descriptors/balance_movements/deposit.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/deposit.descriptor
+contract/descriptors/balance_movements/hibernate.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/hibernate.descriptor
+contract/descriptors/balance_movements/maintenance.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/maintenance.descriptor
+contract/descriptors/balance_movements/refund.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/refund.descriptor
+contract/descriptors/balance_movements/resource-change.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/resource-change.descriptor
+contract/descriptors/balance_movements/start.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/start.descriptor
+contract/descriptors/balance_movements/statement-query.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/statement-query.descriptor
+contract/descriptors/balance_movements/stop.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/stop.descriptor
+contract/descriptors/balance_movements/top-up.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/top-up.descriptor
+contract/descriptors/balance_movements/tunnel.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/tunnel.descriptor
+contract/descriptors/balance_movements/wake.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/wake.descriptor
+contract/descriptors/balance_movements/withdrawal.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/withdrawal.descriptor
+contract/descriptors/classes/limit.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/classes/limit.descriptor
+contract/descriptors/classes/movement-kind.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/classes/movement-kind.descriptor
+contract/descriptors/classes/rate.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/classes/rate.descriptor
+contract/descriptors/classes/setting.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/classes/setting.descriptor
+contract/descriptors/concepts/utf-8.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/concepts/utf-8.descriptor
+contract/descriptors/documents/rfc-20.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-20.descriptor
+contract/descriptors/documents/rfc-3629.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-3629.descriptor
+contract/descriptors/documents/rfc-7693.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-7693.descriptor
+contract/descriptors/documents/rfc-8259.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-8259.descriptor
+contract/descriptors/documents/unicode-18.0.0-unicodedata.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/unicode-18.0.0-unicodedata.descriptor
+contract/descriptors/lexicons/web-formats.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/lexicons/web-formats.descriptor
+contract/descriptors/limits/recursion-hops.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/limits/recursion-hops.descriptor
+contract/descriptors/policies/tunnel_request/receipts.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/policies/tunnel_request/receipts.descriptor
+contract/descriptors/policies/tunnel_request/remaining-hops.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/policies/tunnel_request/remaining-hops.descriptor
+contract/descriptors/prices/node/statement-query.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/prices/node/statement-query.descriptor
+contract/descriptors/prices/node/statement-row.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/prices/node/statement-row.descriptor
+contract/descriptors/prices/node/tunnel-open.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/prices/node/tunnel-open.descriptor

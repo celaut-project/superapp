@@ -1,0 +1,37 @@
+tags: celaut-proto-reputation-proof, celaut.ReputationProof
+
+The extract of the file contract/celaut.proto for the schema of celaut.ReputationProof: the header of the file and the definition of this message, as the file has them, with the comments, in the order of the file.
+
+The script contract/scripts/schemas.py writes this file from the source. Do not edit it. After a change to the source, run the script again.
+
+The formal is the exact bytes of the extract: 1246 bytes.
+
+License notice: the source of nodo gives no license for this file.
+
+=== formal
+syntax = "proto3";
+package celaut;
+
+// The opinions of a node, signed with its identity key (Signed). The signer is the
+// publisher, and its peer_id is the id of the proof. It is the off-chain form of a
+// reputation proof on a ledger. Nothing joins it to a proof on a ledger: on a ledger, the
+// owner of a proof is a key of that ledger, and a reader weighs each proof by what the
+// ledger shows. A receiver keeps only the newest proof of each publisher.
+//
+// The bibliography of the proof is the bibliography of the Signed.Body that holds it.
+// It can hold the descriptors that the formals of the reasons and of the opinion types
+// name.
+message ReputationProof {
+    // When the publisher signed, in unix seconds. A receiver refuses a proof that is
+    // not newer than the last proof that it accepted from the same publisher.
+    uint64 ts = 1;
+    // The nonce of the proof of work. The work of the proof is the number of leading
+    // zero bits of a hash of the signed bytes. The celaut-gateway layer gives the hash.
+    // The publisher tries nonces until the hash has the zero bits that it wants. The
+    // signature covers the nonce.
+    uint64 pow_nonce = 2;
+
+    // The opinions.
+    repeated ReputationOpinion opinions = 3;
+}
+0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:48d32b7890f788cf6043451c2bdc3d03a323e1ebc3174d7263ad30fbdc82dfcf

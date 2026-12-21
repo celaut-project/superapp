@@ -1,24 +1,29 @@
 //! Balance statements with `instance_ref`, as a `Signed` `BalanceStatement`.
 //!
-//! Golden values come from service-library/tests/data/gen_node_vectors.py running
-//! nodo dd19a1e4 ledger.message_hash and statement_signature (node_vectors.json).
+//! Golden values come from `tests/data/gen_vectors.py` running nodo ad575e89 `ledger.message_hash` and
+//! `signed.wrap_with` (statement_vectors.json).
+//!
+//! The kind of a movement is a descriptor with references. A test writes it in catalog form (a reference is the index of
+//! a file of `tests/common`), and the helpers there make the bibliography of the `Signed` as nodo does.
+
+mod common;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use bee_rpc::frame::Part;
 use celaut_proto::celaut::{
-    Amount, BalanceMovement, BalanceStatement, BalanceStatementRequest, Descriptor, Hash, Peer,
+    Amount, BalanceMovement, BalanceStatement, BalanceStatementRequest, Hash, Peer,
     Policy, Rate, Signed,
 };
 use celaut_wire::descriptors;
 use celaut_wire::gateway::get_balance_statement;
 use celaut_wire::hash::{self, id as hash_id, Algorithm};
 use celaut_wire::statement::{
-    self, account_ref, account_ref_with, genesis_hash, instance_ref, instance_ref_with,
-    movement_hash, KeptHead, Kind, Rates, StatementError, StatementRequest, RATE_STATEMENT_QUERY,
-    RATE_STATEMENT_ROW,
+    self, account_ref, account_ref_with, genesis_hash, instance_ref, instance_ref_with, KeptHead,
+    Kind, Rates, StatementError, StatementRequest, RATE_STATEMENT_QUERY, RATE_STATEMENT_ROW,
 };
+use common::movement_hash;
 use celaut_wire::{Transport, WireError};
 use prost::Message;
 
@@ -101,10 +106,7 @@ fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
         _ => detail.to_string(),
     };
     Some(Policy {
-        descriptor: Some(Descriptor {
-            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
-            ..Default::default()
-        }),
+        descriptor: Some(common::descriptor_of(formal)),
         value: value.into_bytes(),
     })
 }
@@ -190,7 +192,7 @@ fn rechain(mut s: BalanceStatement) -> BalanceStatement {
 }
 
 fn signed(s: BalanceStatement) -> Signed {
-    let (signed, id) = statement::sign_with_seed(&s, &SEED).unwrap();
+    let (signed, id) = common::sign_statement(&s, &SEED);
     assert_eq!(id, peer_id());
     signed
 }
@@ -249,15 +251,61 @@ fn a_ref_has_the_algorithm_that_its_type_names() {
     assert_eq!(genesis_hash(&a).unwrap().r#type, b2());
 }
 
+/// The statement of a vector: the movements are built from the rows of nodo, with the kind in catalog form.
+fn vector_statement(vector: &serde_json::Value) -> BalanceStatement {
+    let account = hash::parse_id(&format!("{}:{}", hex::encode(b2()), vector["account_ref"].as_str().unwrap())).unwrap();
+    let text = |v: &serde_json::Value| v.as_str().unwrap().to_string();
+    let movements = vector["movements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| {
+            let stem = text(&m["stem"]);
+            // nodo writes the kind with the tags and the prose of its file.
+            let descriptor = common::catalog().descriptor(&format!("balance_movements/{stem}.descriptor")).unwrap();
+            let id = |hex_text: &str| {
+                (!hex_text.is_empty()).then(|| Hash { r#type: b2(), value: hex::decode(hex_text).unwrap() })
+            };
+            BalanceMovement {
+                seq: m["seq"].as_u64().unwrap(),
+                ts: m["ts"].as_u64().unwrap(),
+                amount: amount(&text(&m["amount"])),
+                balance_after: amount(&text(&m["balance_after"])),
+                kind: Some(Policy {
+                    descriptor: Some(descriptor),
+                    value: hex::decode(text(&m["value"])).unwrap(),
+                }),
+                instance_ref: id(&text(&m["instance_ref"])),
+                prev_hash: id(&text(&m["prev_hash"])),
+            }
+        })
+        .collect::<Vec<_>>();
+    BalanceStatement {
+        ts: 1798329600,
+        account_ref: Some(account),
+        from_seq: u64::from(!movements.is_empty()),
+        to_seq: movements.len() as u64,
+        head_seq: movements.len() as u64,
+        head_hash: Some(Hash { r#type: b2(), value: hex::decode(vector["head_hash"].as_str().unwrap()).unwrap() }),
+        balance: amount(&vector["balance"].to_string()),
+        movements,
+        ..Default::default()
+    }
+}
+
+fn statement_vectors() -> serde_json::Value {
+    serde_json::from_str(include_str!("data/statement_vectors.json")).unwrap()
+}
+
 #[test]
 fn the_hash_of_a_movement_follows_the_text_of_the_contract() {
-    // nodo src/database/ledger.py:message_hash, via gen_node_vectors.py:statements.
-    let vectors: serde_json::Value = serde_json::from_str(include_str!("data/node_vectors.json")).unwrap();
+    // nodo src/database/ledger.py:message_hash, via gen_vectors.py:statements. The hash holds the local hash of the
+    // kind, so it is the same in the bibliography of a statement and in any other.
+    let vectors = statement_vectors();
     for vector in vectors["statements"].as_array().unwrap() {
-        let signed = Signed::decode(hex::decode(vector["bytes"].as_str().unwrap()).unwrap().as_slice()).unwrap();
-        let statement = statement::read_signed(&signed, vector["peer_id"].as_str().unwrap()).unwrap();
-        for (movement, expected) in statement.movements.iter().zip(vector["movement_hashes"].as_array().unwrap()) {
-            assert_eq!(hex::encode(movement_hash(movement).unwrap().value), expected.as_str().unwrap());
+        let statement = vector_statement(vector);
+        for (movement, expected) in statement.movements.iter().zip(vector["movements"].as_array().unwrap()) {
+            assert_eq!(hex::encode(movement_hash(movement).unwrap().value), expected["hash"].as_str().unwrap());
         }
         assert_eq!(hex::encode(genesis_hash(statement.account_ref.as_ref().unwrap()).unwrap().value),
                    vector["genesis_hash"].as_str().unwrap());
@@ -265,6 +313,32 @@ fn the_hash_of_a_movement_follows_the_text_of_the_contract() {
     let mut bare = base_movements()[1].clone();
     bare.prev_hash = None;
     assert_eq!(movement_hash(&bare), None);
+}
+
+#[test]
+fn the_signed_statement_has_the_bytes_that_nodo_writes() {
+    // The bibliography holds the closure of the schema, of the scheme and of the kinds, in one post-order.
+    let vectors = statement_vectors();
+    for vector in vectors["statements"].as_array().unwrap() {
+        let mut statement = vector_statement(vector);
+        if vector["name"] == "with_ref" {
+            statement.relayed = true;
+            statement.instance_ref = instance_ref_with("child-token", &b2());
+            statement.service_id = Some(Hash { r#type: b2(), value: vec![0xcd; 32] });
+            statement.oldest_seq = 1;
+            statement.retention_days = 30;
+        }
+        let seed: [u8; 32] = std::array::from_fn(|i| i as u8);
+        let (signed, id) = common::sign_statement(&statement, &seed);
+        assert_eq!(id, vectors["peer_id"].as_str().unwrap());
+        let body = celaut_proto::celaut::signed::Body::decode(signed.body.as_slice()).unwrap();
+        assert_eq!(body.bibliography.len() as u64, vector["entries"].as_u64().unwrap(), "{}", vector["name"]);
+        assert_eq!(hash::value_hex(&hash::blake2b_256(&signed.body)), vector["body_blake2b"].as_str().unwrap(), "{}", vector["name"]);
+        assert_eq!(hex::encode(&signed.signature), vector["signature"].as_str().unwrap());
+        // And the statement reads as a statement of this node.
+        let read = statement::read_signed(&signed, &id).unwrap();
+        assert_eq!(read.movements.len(), statement.movements.len());
+    }
 }
 
 // ─── A valid statement ────────────────────────────────────────────────────
@@ -586,11 +660,7 @@ fn a_head_only_read_checks_the_genesis_of_an_empty_account() {
 
 fn rate(formal: &str, n: &str) -> Rate {
     Rate {
-        descriptor: Some(Descriptor {
-            tags: vec![],
-            prose: String::new(),
-            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
-        }),
+        descriptor: Some(common::descriptor_of(formal)),
         value: amount(n),
         scope: vec![],
         target: vec![],
@@ -612,7 +682,7 @@ fn the_rates_come_from_the_peer_by_their_formal() {
         rate("name=build", "5"),
     ]);
     assert_eq!(
-        Rates::from_peer(&p),
+        Rates::from_peer(&p, common::universe()),
         Some(Rates {
             query_mu: 100,
             row_mu: 1
@@ -620,14 +690,14 @@ fn the_rates_come_from_the_peer_by_their_formal() {
     );
     // One rate is missing.
     assert_eq!(
-        Rates::from_peer(&peer(vec![rate(RATE_STATEMENT_QUERY, "100")])),
+        Rates::from_peer(&peer(vec![rate(RATE_STATEMENT_QUERY, "100")]), common::universe()),
         None
     );
     // The tags do not name a rate: only the formal does.
     let mut by_tag = rate("name=other", "100");
     by_tag.descriptor.as_mut().unwrap().tags = vec!["statement-query".into()];
     assert_eq!(
-        Rates::from_peer(&peer(vec![by_tag, rate(RATE_STATEMENT_ROW, "1")])),
+        Rates::from_peer(&peer(vec![by_tag, rate(RATE_STATEMENT_ROW, "1")]), common::universe()),
         None
     );
     // A rate that is not a decimal integer, or that has a leading zero (rule 5.2).
@@ -636,7 +706,7 @@ fn the_rates_come_from_the_peer_by_their_formal() {
             Rates::from_peer(&peer(vec![
                 rate(RATE_STATEMENT_QUERY, bad),
                 rate(RATE_STATEMENT_ROW, "1")
-            ])),
+            ]), common::universe()),
             None,
             "{bad:?}"
         );
@@ -645,10 +715,10 @@ fn the_rates_come_from_the_peer_by_their_formal() {
     let mut scoped = rate(RATE_STATEMENT_QUERY, "100");
     scoped.scope = vec![1];
     assert_eq!(
-        Rates::from_peer(&peer(vec![scoped, rate(RATE_STATEMENT_ROW, "1")])),
+        Rates::from_peer(&peer(vec![scoped, rate(RATE_STATEMENT_ROW, "1")]), common::universe()),
         None
     );
-    assert_eq!(Rates::from_peer(&Peer::default()), None);
+    assert_eq!(Rates::from_peer(&Peer::default(), common::universe()), None);
 }
 
 #[test]
