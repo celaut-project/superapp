@@ -71,7 +71,7 @@ async fn node_read_only() {
     println!("script             {}", hex::encode(&erg.script));
     let ledger = erg.contract.ledger.clone().unwrap_or_default();
     println!("ledger tags        {:?}", ledger.tags);
-    println!("ledger formal\n{}", String::from_utf8_lossy(&ledger.formal));
+    println!("ledger formal\n{}", String::from_utf8_lossy(&celaut_wire::formal_stub::text_bytes(&ledger.formal)));
     for kv in &erg.contract.xattrs {
         let value = kv.value.clone().unwrap_or_default();
         println!(

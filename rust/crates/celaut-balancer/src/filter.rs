@@ -365,7 +365,7 @@ mod tests {
     fn quantity(formal: &str, value: Option<u64>) -> Quantity {
         Quantity {
             descriptor: Some(Descriptor {
-                formal: formal.as_bytes().to_vec(),
+                formal: crate::formal_stub::from_text(formal.as_bytes()),
                 ..Default::default()
             }),
             value,

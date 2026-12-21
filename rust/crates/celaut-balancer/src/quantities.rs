@@ -36,25 +36,25 @@ pub struct Sysresources {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QuantityError(pub String);
 
-fn formal_of(q: &Quantity) -> &[u8] {
+fn formal_of(q: &Quantity) -> Vec<u8> {
     q.descriptor
         .as_ref()
-        .map_or(&[][..], |d| d.formal.as_slice())
+        .map_or_else(Vec::new, |d| crate::formal_stub::text_bytes(&d.formal))
 }
 
 /// `quantities._check_formal`.
-fn check_formal<'a>(
-    q: &'a Quantity,
+fn check_formal(
+    q: &Quantity,
     place: &str,
-    seen: &mut BTreeSet<&'a [u8]>,
-) -> Result<&'a [u8], QuantityError> {
+    seen: &mut BTreeSet<Vec<u8>>,
+) -> Result<Vec<u8>, QuantityError> {
     let formal = formal_of(q);
     if formal.is_empty() {
         return Err(QuantityError(format!(
             "A quantity in {place} has no formal."
         )));
     }
-    if !seen.insert(formal) {
+    if !seen.insert(formal.clone()) {
         return Err(QuantityError(format!(
             "Two quantities in {place} have the same formal."
         )));
@@ -85,7 +85,7 @@ pub fn read_resources(
     let mut seen = BTreeSet::new();
     for q in quantities {
         let formal = check_formal(q, place, &mut seen)?;
-        if benchmark_key(formal).is_some() {
+        if benchmark_key(&formal).is_some() {
             return Err(QuantityError(format!(
                 "A formal of a benchmark is not valid in {place}."
             )));
@@ -122,8 +122,8 @@ pub fn read_benchmarks(
     let mut scores = BTreeMap::new();
     for q in quantities {
         let formal = check_formal(q, place, &mut seen)?;
-        let Some(key) = benchmark_key(formal) else {
-            if is_resource(formal) {
+        let Some(key) = benchmark_key(&formal) else {
+            if is_resource(&formal) {
                 return Err(QuantityError(format!(
                     "A formal of a resource is not valid in {place}."
                 )));
@@ -160,7 +160,7 @@ pub fn cpu_millis(sys: &Sysresources) -> Option<u64> {
 fn resource(formal: &str, value: u64) -> Quantity {
     Quantity {
         descriptor: Some(Descriptor {
-            formal: formal.as_bytes().to_vec(),
+            formal: crate::formal_stub::from_text(formal.as_bytes()),
             ..Default::default()
         }),
         value: Some(value),

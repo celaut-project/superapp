@@ -43,7 +43,12 @@ pub fn canonical_contract_message(contract: &Contract) -> String {
         .map(|(key, value)| format!("{key}={value}"))
         .collect::<Vec<_>>()
         .join(";");
-    [hex::encode(&ledger.formal), hex::encode(&protocol.formal), xattrs].join("~")
+    [
+        hex::encode(crate::formal_stub::text_bytes(&ledger.formal)),
+        hex::encode(crate::formal_stub::text_bytes(&protocol.formal)),
+        xattrs,
+    ]
+    .join("~")
 }
 
 /// The hash of the signed bytes that gives the work of the proof: Blake2b-256 of `Signed.body`.
@@ -181,10 +186,10 @@ mod tests {
             ledger: Some(Descriptor {
                 tags: vec![tag.into()],
                 prose: tag.into(),
-                formal: b"ledger".to_vec(),
+                formal: crate::formal_stub::from_text(b"ledger"),
             }),
             protocol: Some(Descriptor {
-                formal: b"protocol".to_vec(),
+                formal: crate::formal_stub::from_text(b"protocol"),
                 ..Default::default()
             }),
             xattrs: vec![BytesKeyValue {

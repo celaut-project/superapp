@@ -111,7 +111,7 @@ fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
     };
     Some(Policy {
         descriptor: Some(Descriptor {
-            formal: formal.as_bytes().to_vec(),
+            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
             ..Default::default()
         }),
         value: value.into_bytes(),
@@ -762,7 +762,7 @@ fn signed_peer(rates: &[(&str, &str)]) -> Signed {
         .iter()
         .map(|(formal, v)| Rate {
             descriptor: Some(Descriptor {
-                formal: formal.as_bytes().to_vec(),
+                formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
                 ..Default::default()
             }),
             value: amount(v),
@@ -770,7 +770,7 @@ fn signed_peer(rates: &[(&str, &str)]) -> Signed {
         })
         .collect();
     peer.rates.sort_by(|a, b| {
-        let f = |r: &Rate| r.descriptor.as_ref().map(|d| d.formal.clone());
+        let f = |r: &Rate| r.descriptor.as_ref().map(|d| celaut_wire::formal_stub::text_bytes(&d.formal));
         f(a).cmp(&f(b))
     });
     let (signed, id) = celaut_wire::signed::sign_with_seed(

@@ -2,24 +2,29 @@
 /// A description of a thing that this contract does not define: a format, a protocol, a
 /// ledger, an architecture, a signature scheme. It is the one form of each replaceable
 /// component. The tags name the thing for a reader. The prose explains it to an
-/// implementer. The formal defines it. Nodes compare two descriptors by the exact bytes
-/// of their formal fields, and never by their tags or their prose. A published formal
-/// never changes: a new meaning is a new formal. A descriptor with an empty formal names
-/// a thing and does not identify it: a reader can use it to look for the thing, and never
-/// to decide that two things are the same. Where a place of this contract lets a reader
+/// implementer. The formal defines it. Nodes compare two descriptors by the structure of
+/// their formals (see FormalPart), and never by their tags or their prose. A published
+/// formal never changes: a new meaning is a new formal. A descriptor with an empty
+/// formal, that is, an empty list of parts, names a thing and does not identify it: a
+/// reader can use it to look for the thing, and never to decide that two things are the
+/// same. Where a place of this contract lets a reader
 /// compare by tag, the place says so.
 ///
-/// A formal names other descriptors by their ids. A Descriptor does not hold them. The
-/// bibliography of the Service or of the Signed.Body that holds the Descriptor can hold
-/// them (Service.bibliography, Signed.Body.bibliography). A reader looks for an id in that
-/// bibliography and in what it already knows. If it does not find it, it does not know
-/// the formal that names it. The formal of a document is the bytes of the document, and it
-/// names no descriptor. The id of a descriptor is the digest of its formal, with the
-/// algorithm of the type of the id. The tags and the prose are not a part of the id.
+/// A formal is a list of parts (FormalPart). A part is text or a reference. A reference
+/// names another descriptor: it is an index into the bibliography of the Service, of the
+/// Signed.Body or of the Payment that holds the Descriptor.
+/// A reference holds no digest. The formal of a document is the bytes of the document as
+/// one text part, then a reference to the stone.
+///
+/// The id of a descriptor is not a part of the wire. A .descriptor file has an id as a
+/// handle for the author: it is a "type:digest" text that the author computes on the text
+/// of the file, and the tools of the repository write it into formals. The wire has no
+/// such id. Two descriptors are equal when their formals are equal by structure. See
+/// FormalPart. The tags and the prose are not a part of the comparison.
 ///
 /// The formal of a descriptor that is not a document is lines of key=value, in the form
-/// that the stone teaches. Its line class gives the id of a class descriptor: the formal
-/// names it, as it names other descriptors. A class descriptor gives the places of this
+/// that the stone teaches. Its line class gives a class descriptor: the formal
+/// refers to it, as it refers to other descriptors. A class descriptor gives the places of this
 /// contract where a descriptor of its class is valid. It also gives what each line of a
 /// formal of its class means. It has no line class, as a document. Its formal has a line
 /// name, a line place, and a line line.<key> for each line <key> of a formal of the
@@ -29,7 +34,7 @@
 /// has the line <key>. It starts with "can:" if a formal can have no such line. Then it
 /// says what the value of the line <key> means. A formal can have a line whose key its
 /// class descriptor does not give: the value of that line says what it means.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Descriptor {
     /// Names, for a reader.
     #[prost(string, repeated, tag = "1")]
@@ -37,9 +42,47 @@ pub struct Descriptor {
     /// The text, for an implementer.
     #[prost(string, tag = "2")]
     pub prose: ::prost::alloc::string::String,
-    /// The definition. It is what nodes compare.
-    #[prost(bytes = "vec", tag = "3")]
-    pub formal: ::prost::alloc::vec::Vec<u8>,
+    /// The definition. It is what nodes compare, by structure (see FormalPart).
+    #[prost(message, repeated, tag = "3")]
+    pub formal: ::prost::alloc::vec::Vec<FormalPart>,
+}
+/// One part of a formal. A text part holds bytes of the formal. A reference part holds an
+/// index into the bibliography of the artifact that holds the Descriptor (the Service, the
+/// Signed.Body or the Payment). A reference holds no digest of any hash algorithm. The writer of the
+/// artifact chooses the order of the bibliography. The order has no meaning.
+///
+/// A formal is in normal form: it has no empty text part, and it has no two text parts in
+/// a row (the writer merges them). A reader refuses a formal that is not in normal form.
+///
+/// Two descriptors, each in its own bibliography, are equal if their lists of parts have
+/// the same length and, part by part:
+/// - text with text: the bytes are equal.
+/// - reference with reference: the two descriptors that they name are equal. A reader
+///    compares them with the same rules. It keeps a memory of the pairs that it already
+///    compared, so that the work stays small.
+/// - any other pair: not equal.
+///
+/// A reader validates an artifact before it uses it: each reference is an index in range
+/// of the bibliography, the graph of the references has no cycle, and each formal is in
+/// normal form. A node can compute a local hash of a descriptor to index it. It replaces
+/// each reference by the local hash of the descriptor that the reference names. That hash
+/// is an implementation detail and is not a part of this contract.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FormalPart {
+    #[prost(oneof = "formal_part::Part", tags = "1, 2")]
+    pub part: ::core::option::Option<formal_part::Part>,
+}
+/// Nested message and enum types in `FormalPart`.
+pub mod formal_part {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Part {
+        /// Bytes of the formal.
+        #[prost(bytes, tag = "1")]
+        Text(::prost::alloc::vec::Vec<u8>),
+        /// An index into the bibliography of the artifact that holds the Descriptor.
+        #[prost(uint32, tag = "2")]
+        Ref(u32),
+    }
 }
 /// One entry of a list of key-value entries, with a bytes value. In a list, a sender
 /// sorts the entries by key (UTF-8 bytes, ascending), writes one entry for each key and
@@ -58,11 +101,10 @@ pub struct BytesKeyValue {
 /// promise of an offer, a fact that a node attests. It is a Descriptor plus the value.
 /// The formal of the entry is the formal of its descriptor. The formal defines what the
 /// entry means, the form of its value, the places where it is valid, and what an absent
-/// entry means. Nodes compare an entry by the exact bytes of its formal, and never by its
-/// tags or its prose. In one list, two entries do not have the same formal, and a sender
-/// sorts the list by formal (bytes, ascending). The order does not change the meaning,
-/// and a reader does not refuse a list for its order. A reader refuses a list with a
-/// repeated formal. An entry with an empty formal is not valid. A value has exact numbers
+/// entry means. Nodes compare an entry by the structure of its formal (see FormalPart),
+/// and never by its tags or its prose. In one list, two entries do not have equal
+/// formals. The order of the list does not change the meaning, and a reader does not
+/// refuse a list for its order. A reader refuses a list with a repeated formal. An entry with an empty formal is not valid. A value has exact numbers
 /// only: a ratio is two integers.
 ///
 /// The place of a list decides what a reader does with a formal that it does not know, or
@@ -75,7 +117,7 @@ pub struct BytesKeyValue {
 /// the formal. It uses such a service only if it trusts the binding of that service to
 /// that formal. Where the reader finds the binding is its own decision, not a part of
 /// this contract.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Policy {
     /// What the entry is. Its formal is what nodes compare, and it is not empty.
     #[prost(message, optional, tag = "1")]
@@ -86,7 +128,7 @@ pub struct Policy {
 }
 /// One entry of a list of key-value entries, with a Descriptor value. The list follows
 /// the same rules as a list of BytesKeyValue.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DescriptorKeyValue {
     /// The key.
     #[prost(string, tag = "1")]
@@ -161,10 +203,10 @@ pub struct Hash {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Service {
     /// The schema of this message: a requirement. Its formal gives the full name of the
-    /// type. It names, by their ids, the document of the definition of the type (the text
-    /// of Service and of each message that it reaches, with their comments, and no other
-    /// message of the contract), the language of that text and of the encoding of the
-    /// messages, and the stone. The stone is the document that teaches a reader with no
+    /// type. It refers to the document of the definition of the type.
+    /// That document holds the text of the messages of this schema only, with their comments.
+    /// The schema also refers to the schemas of the other messages. It refers to the language
+    /// of that text and of the encoding of the messages, and to the stone. The stone is the document that teaches a reader with no
     /// other knowledge to read the bytes. Its tags also give the full name of the type, for
     /// example "celaut.Service". A reader reads this field first. It reads the other fields
     /// only if it knows the formal, or if it reads the formal and decides that the two
@@ -204,20 +246,20 @@ pub struct Service {
     /// not refuse a list for its order.
     #[prost(message, repeated, tag = "7")]
     pub initial_environment_workload: ::prost::alloc::vec::Vec<service::Clause>,
-    /// The bibliography of the service: descriptors that the formals of the service name
-    /// by their ids, at any depth, also documents. The writer selects the entries and
-    /// their order. The order has no meaning for a reader. The list is a part of the bytes
-    /// of the service, so the id of the service covers it, as it covers each other field.
-    /// A node that stores or forwards a Service keeps the list with no change.
+    /// The bibliography of the service: the descriptors that the reference parts of the
+    /// formals of the service point to , at any depth, also documents. The
+    /// formals of the entries can have references too: they point into this same list. The
+    /// writer selects the entries and their order. The order has no meaning for a reader.
+    /// The list is a part of the bytes of the service, so the id of the service covers it,
+    /// as it covers each other field. A node that stores or forwards a Service keeps the
+    /// list with no change.
     ///
-    /// A reader calculates the id of each entry with its own algorithm, and uses the list
-    /// as a source of descriptors, with what it already knows. A reader does not refuse a
-    /// service because of its bibliography: an entry that no formal names, or a repeated
-    /// entry, has no effect. A formal that names an id that the reader does not find is a
-    /// formal that it does not know, and its place gives what the reader does.
+    /// A reader validates the list: each reference is an index in range, the graph of the
+    /// references has no cycle, and each formal is in normal form. It refuses a service
+    /// that fails this check. An entry that no reference points to has no effect.
     ///
-    /// A service whose bibliography holds each descriptor that its formals name, at any
-    /// depth, is self-contained: a reader with no other knowledge can read it.
+    /// A service is self-contained: each reference of each formal points to an entry, so a
+    /// reader with no other knowledge can read it.
     #[prost(message, repeated, tag = "8")]
     pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
@@ -499,9 +541,9 @@ pub mod service {
         /// is, how a node finds the members, and which addresses the instance can reach.
         /// Its value gives the parameters of the domain, in the form that the formal
         /// defines. For example: a host name and its ports, or the identity of a database
-        /// that instances share. Two domains are the same only if their formals have the
-        /// same bytes and their values have the same bytes, after the node applies the
-        /// settings of the network. The tags and the prose are for a reader: a node never
+        /// that instances share. Two domains are the same only if their formals are
+        /// equal (see FormalPart) and their values have the same bytes, after the node applies
+        /// the settings of the network. The tags and the prose are for a reader: a node never
         /// compares two domains by them. A node that does not know the formal does not run
         /// the service.
         #[prost(message, optional, tag = "1")]
@@ -512,7 +554,7 @@ pub mod service {
         ///
         /// The tree must be a subset of the tree of layers of the port of the peer instance
         /// (Service.Api.Slot.protocol). A tree A is a subset of a tree B if each layer of A
-        /// has a layer of B with the same formal (the exact bytes), at the same depth, under
+        /// has a layer of B with an equal formal (see FormalPart), at the same depth, under
         /// the layer of B that matches the parent of that layer of A, from the roots. The
         /// port can speak more than the tree: the layers of B that A does not name do not
         /// matter.
@@ -535,8 +577,8 @@ pub mod service {
 /// example TLS by ALPN, or gRPC by the path of the service). The formal of each child
 /// includes the value by which its parent selects it.
 ///
-/// By default, a party compares two layers by the exact bytes of their formal. A
-/// published layer never changes. A new version of a protocol, or a variant of it, is a
+/// By default, a party compares two layers by the structure of their formal (see
+/// FormalPart). A published layer never changes. A new version of a protocol, or a variant of it, is a
 /// new formal: a node announces it as a sibling of the old one, and keeps the old one
 /// while its callers need it. A caller looks for its own path, from a root and from child
 /// to child, with a compatible layer at each step. If no path of the tree matches its
@@ -700,14 +742,13 @@ pub mod configuration_file {
 ///    must be stable.
 /// A node refuses a formal in a list of the wrong class.
 ///
-/// Nodes compare a quantity by the exact bytes of its formal, and never by its tags or
-/// its prose. One rule of comparison is for all the formals: more is better. A node
-/// offers enough if its value is greater than or equal to the value that is asked for.
+/// Nodes compare a quantity by the structure of its formal (see FormalPart), and never by
+/// its tags or its prose. One rule of comparison is for all the formals: more is better.
+/// A node offers enough if its value is greater than or equal to the value that is asked for.
 /// A thing that is better when it is less (a latency) is a rate (operations per second).
-/// In one list, two quantities do not have the same formal, and a sender sorts the list
-/// by formal (bytes, ascending). The order does not change the meaning, and a reader does
-/// not refuse a list for its order. A quantity with an empty formal is not valid. A
-/// quantity without a value says nothing. It is not 0.
+/// In one list, two quantities do not have equal formals. The order of the list does not
+/// change the meaning, and a reader does not refuse a list for its order. A quantity with
+/// an empty formal is not valid. A quantity without a value says nothing. It is not 0.
 ///
 /// What a node does with a formal that it does not know depends on the place:
 /// - In a requirement or a limit (Container.Resources, Device.resources, a
@@ -717,7 +758,7 @@ pub mod configuration_file {
 /// - In an announcement (Peer.resources, Peer.devices), the node keeps the quantity and
 ///    does not use it. A node never refuses a peer because the peer measures a thing that
 ///    the node does not know.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Quantity {
     /// What the quantity is. Its formal is what nodes compare, and it is not empty.
     #[prost(message, optional, tag = "1")]
@@ -732,10 +773,9 @@ pub struct Quantity {
 /// (Service.Api.Slot.rates). The formal names the thing and gives the unit of the price.
 /// The rules of Quantity for the formal apply. A sender does not send a rate of 0. A list
 /// of rates is an announcement: a reader keeps a rate that it does not know, and does
-/// not use it. In one list, two rates do not have the same formal, target and scope. A
-/// sender sorts the list by formal, then by target (item by item, each item by the bytes
-/// of its formal, ascending; a shorter target before a longer one that starts with it),
-/// then by scope (bytes, ascending). A reader does not refuse a list for its order.
+/// not use it. In one list, two rates do not have equal formals, equal targets (item by
+/// item, by equal formals) and equal scopes. The order of the list has no meaning, and a
+/// reader does not refuse a list for its order.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Rate {
     /// The model of the charge and its unit: for example each call, or an hour of use with
@@ -746,7 +786,7 @@ pub struct Rate {
     /// The layer where the rate applies, in a rate of Service.Api.Slot.rates: the layers of
     /// the tree of Service.Api.Slot.protocol, from a root to the layer, one Descriptor for
     /// each layer (Layer.protocol). A target is one branch: it has no more than one layer
-    /// at each depth. Nodes compare each item by the exact bytes of its formal. An empty
+    /// at each depth. Nodes compare each item by the structure of its formal (see FormalPart). An empty
     /// target is the whole slot. A rate for a layer applies also to the layers above it
     /// (the layers that it carries). If more than one rate with the same formal applies to
     /// a call, the rate with the longest target is used, and then the rate with a scope
@@ -769,9 +809,9 @@ pub struct Rate {
 /// the limit and gives its unit. The rules of Quantity for the formal apply. A list of
 /// limits is an announcement. A limit that is absent is not a promise of no limit: the
 /// conditions and the promises of the offer (EstimatedCost) are the authority for one
-/// instance. In one list, two limits do not have the same formal and scope. A sender
-/// sorts the list as a list of Rate. A reader does not refuse a list for its order.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+/// instance. In one list, two limits do not have equal formals and equal scopes. The
+/// order of the list has no meaning, and a reader does not refuse a list for its order.
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Limit {
     /// The limit and its unit. Its formal is what nodes compare.
     #[prost(message, optional, tag = "1")]
@@ -864,9 +904,11 @@ pub mod signed {
     #[derive(Clone, PartialEq, ::prost::Message)]
     pub struct Body {
         /// The schema of the content. Its formal gives the full name of the type of the
-        /// content. It names, by their ids, the document of the definition of the type (the
-        /// text of the type and of each message that it reaches, with their comments), the
-        /// language of that text and of the encoding of the messages, and the stone. Its
+        /// content. It refers to the document of the definition of the type.
+        /// That document holds the text of the messages of this schema only, with their
+        /// comments. The schema also refers to the schemas of the other messages. It refers
+        /// to the language of that text and of the encoding of the messages, and to the
+        /// stone. Its
         /// tags also give the full name of the type, for example "celaut.Peer". A reader
         /// refuses a context that is not the type that the place needs. It reads the
         /// content only if it knows the formal, or if it reads the formal and decides that
@@ -879,7 +921,7 @@ pub mod signed {
         #[prost(bytes = "vec", tag = "2")]
         pub signer: ::prost::alloc::vec::Vec<u8>,
         /// The signature scheme: the cryptography of signer and of signature. Nodes
-        /// compare it by the exact bytes of its formal. A scheme with more than one key
+        /// compare it by the structure of its formal (see FormalPart). A scheme with more than one key
         /// or algorithm is one scheme with one formal. A reader refuses a scheme with an
         /// empty formal.
         #[prost(message, optional, tag = "3")]
@@ -887,21 +929,27 @@ pub mod signed {
         /// The serialized message of the type that context gives.
         #[prost(bytes = "vec", tag = "4")]
         pub content: ::prost::alloc::vec::Vec<u8>,
-        /// The bibliography of the body: descriptors that the formals of context, of scheme
-        /// and of each Descriptor in content name by their ids, at any depth. It has the
-        /// rules of Service.bibliography: the writer selects the entries and their order,
-        /// the signature covers the list, and a reader uses it as a source of descriptors
-        /// and does not refuse the message because of it.
+        /// The bibliography of the body: the descriptors that the reference parts of the
+        /// formals of context, of scheme and of each Descriptor in content point to
+        /// , at any depth. It has the rules of Service.bibliography: the
+        /// writer selects the entries and their order, the order has no meaning, the
+        /// signature covers the list, and a reader validates it.
         #[prost(message, repeated, tag = "5")]
         pub bibliography: ::prost::alloc::vec::Vec<super::Descriptor>,
     }
 }
 /// A client of the node: the identity of a caller. The node gives balance and limits
 /// calls for each client. To bind a client to a peer, the caller also sends a Signed
-/// Client that has only the client_id, signed by the identity key of that peer.
+/// Client that has only the client_id (or, in GenerateClient, only the client_seed),
+/// signed by the identity key of that peer.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Client {
-    /// The identifier of the client: 32 lowercase hexadecimal characters.
+    /// The identifier of the client: 64 lowercase hexadecimal characters. The node
+    /// makes it in GenerateClient, as the 32 characters of a UUID4 and a 32-character
+    /// tag that only the node can compute. The caller does not choose it: it uses the
+    /// one that the node returns. A node that gets a client_id of another node does not
+    /// read its parts. Every request but GenerateClient has this field. GenerateClient
+    /// does not read it.
     #[prost(string, tag = "1")]
     pub client_id: ::prost::alloc::string::String,
     /// The challenge of a PoWRequired, without a change. Only in the GenerateClient
@@ -911,22 +959,53 @@ pub struct Client {
     /// The solution of the proof of work. Only with challenge.
     #[prost(string, optional, tag = "3")]
     pub pow_solution: ::core::option::Option<::prost::alloc::string::String>,
+    /// The seed of a new client: a UUID4, as 32 lowercase hexadecimal characters, that the
+    /// caller chooses. Only in the GenerateClient request, and it is required there. The
+    /// node makes the client_id from it. A seed that a client already uses is refused,
+    /// so a caller sends a new seed for each client. The proof of work binds to the
+    /// seed, and so does a Signed Client that binds the new client to a peer. A seed
+    /// gives no identity: only the client_id that the node returns does.
+    #[prost(string, optional, tag = "4")]
+    pub client_seed: ::core::option::Option<::prost::alloc::string::String>,
 }
 /// The answer of GenerateClient when the node needs a proof of work before it gives a
 /// new client.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PoWRequired {
     /// The proof of work. Its formal is the rule of the work, as a text that a program
     /// can read.
     #[prost(message, optional, tag = "1")]
     pub descriptor: ::core::option::Option<Descriptor>,
-    /// The challenge. Send it back without a change, with the solution.
+    /// The challenge. Send it back without a change, with the solution. The node refuses it
+    /// after expires_at.
     #[prost(string, tag = "2")]
     pub challenge: ::prost::alloc::string::String,
     /// The difficulty of the work, as a number in the unit that the formal defines. It is
     /// a copy for the caller: the node uses the difficulty in the challenge.
     #[prost(uint32, tag = "3")]
     pub difficulty: u32,
+    /// The bibliography of the message: the descriptors that the reference parts
+    /// in the formal of descriptor point to, at any depth. It has the rules
+    /// of Service.bibliography: the node chooses the order, and the order has no meaning. A
+    /// caller does not read a reference as an index of its own files. The caller validates
+    /// the bibliography (each reference in range, no cycle, normal form).
+    #[prost(message, repeated, tag = "4")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
+    /// The time when the challenge stops being valid, as unix time in seconds, by the clock
+    /// of the node. After it, the node refuses the solution and the caller asks for a new
+    /// challenge with the same client_seed. It is a copy for the caller: the node uses the
+    /// time that is in the challenge. A caller stops the work when its own clock passes
+    /// this time. A node that uses a shorter or longer time than the default says it here.
+    #[prost(uint64, tag = "5")]
+    pub expires_at: u64,
+    /// The time when the node made the challenge, as unix time in seconds, by the clock of
+    /// the node. With expires_at it gives how long the challenge is valid, and that number
+    /// does not depend on the clocks: both times are from the same clock. A caller counts
+    /// that time from the time when it gets the message, with its own clock. The caller does
+    /// not compare expires_at with its own clock when issued_at is not zero. Zero means that the
+    /// node does not send it, and then the caller compares expires_at with its own clock.
+    #[prost(uint64, tag = "6")]
+    pub issued_at: u64,
 }
 /// What a node announces about itself: its addresses, its prices and its resources. The
 /// node signs it (Signed): the signer is the identity of the node. A reader refuses a
@@ -1421,6 +1500,15 @@ pub struct Payment {
     /// refuses the payment.
     #[prost(message, repeated, tag = "4")]
     pub xattrs: ::prost::alloc::vec::Vec<BytesKeyValue>,
+    /// The bibliography of the payment: the descriptors that the reference parts
+    /// in the formals of the ledger and of the protocol of the contract point
+    /// to, at any depth. A payment is a message with no Signed around it, so it holds its
+    /// own bibliography. It has the rules of Service.bibliography: the payer chooses the
+    /// order, and the order has no meaning. A payee does not read a reference as an index of
+    /// its own files. The payee validates the bibliography (each reference in range, no
+    /// cycle, normal form) and refuses the payment if it is not valid.
+    #[prost(message, repeated, tag = "5")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// The request of GetBalanceStatement. The caller asks for a range of movements by their
 /// seq, and nothing about the range changes what the node has already signed: a movement
@@ -1457,7 +1545,7 @@ pub struct BalanceStatementRequest {
     pub policies: ::prost::alloc::vec::Vec<Policy>,
 }
 /// One movement of a balance.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct BalanceMovement {
     /// The number of the movement in its account. The first movement is 1, and each
     /// movement adds 1, with no gap.
@@ -1659,9 +1747,8 @@ pub struct TunnelCheckpoint {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct FaultEvidence {
     /// The reason of the fault: the full descriptor. Its formal gives which signed
-    /// messages show the fault, and how a reader checks them. The bibliography of the
-    /// Signed that holds the ReputationProof can hold the descriptors that this formal
-    /// names.
+    /// messages show the fault, and how a reader checks them. The references of this
+    /// formal point into the bibliography of the Signed that holds the ReputationProof.
     #[prost(message, optional, tag = "1")]
     pub reason: ::core::option::Option<Descriptor>,
     /// Messages that the accused node signed, each as that node sent it: for example
@@ -1674,15 +1761,15 @@ pub struct FaultEvidence {
 }
 /// One opinion of a ReputationProof. A reputation proof on a ledger also holds opinions:
 /// its protocol gives their form on that ledger.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReputationOpinion {
     /// What kind of object the opinion is about. The type does not depend on a ledger:
     /// on a ledger, the protocol of the proof gives how a box marks its type. The
     /// opinions are an announcement: a reader uses only the types that it knows, and
     /// keeps the others. For example, the types of a registry of objectives (objective,
     /// coverage, benchmark, result) are for the clients, and a node does not need to
-    /// know them. The bibliography of the Signed that holds the ReputationProof can hold
-    /// the descriptors that the formal of the type names.
+    /// know them. The references of the formal of the type point into the bibliography of
+    /// the Signed that holds the ReputationProof.
     #[prost(message, optional, tag = "1")]
     pub r#type: ::core::option::Option<Descriptor>,
     /// The object of the opinion, as the bytes that the formal of the type gives. Two

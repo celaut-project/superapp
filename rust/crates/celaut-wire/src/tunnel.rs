@@ -298,7 +298,7 @@ pub fn receipts_policy() -> Policy {
                 "checkpoints".to_string(),
             ],
             prose: String::new(),
-            formal: crate::descriptors::RECEIPTS.as_bytes().to_vec(),
+            formal: crate::formal_stub::from_text(crate::descriptors::RECEIPTS.as_bytes()),
         }),
         value: Vec::new(),
     }
@@ -328,7 +328,7 @@ pub fn descendant_handshake(
     // nodo `src/tunneling/rpc_tunnel.py`: `tunnel_request`: the settings sorted by formal.
     let mut policies = vec![receipts_policy()];
     policies.extend(remaining_hops.map(crate::statement::remaining_hops));
-    policies.sort_by(|a, b| formal_of(a).cmp(formal_of(b)));
+    policies.sort_by(|a, b| formal_of(a).cmp(&formal_of(b)));
     TunnelRequest {
         token: token.to_string(),
         instance_ref: Some(instance_ref.clone()),
@@ -337,11 +337,11 @@ pub fn descendant_handshake(
     }
 }
 
-fn formal_of(policy: &Policy) -> &[u8] {
+fn formal_of(policy: &Policy) -> Vec<u8> {
     policy
         .descriptor
         .as_ref()
-        .map_or(&[][..], |d| d.formal.as_slice())
+        .map_or_else(Vec::new, |d| crate::formal_stub::text_bytes(&d.formal))
 }
 
 /// How the receipts of the stream name the execution.

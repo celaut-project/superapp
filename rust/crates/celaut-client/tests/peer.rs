@@ -106,7 +106,7 @@ fn another_type_is_not_a_peer() {
 fn a_scheme_that_is_not_ed25519_is_refused() {
     let (mut s, id) = signed(&peer());
     let mut b = body(&s);
-    b.scheme.as_mut().unwrap().formal = b"name=other".to_vec();
+    b.scheme.as_mut().unwrap().formal = celaut_wire::formal_stub::from_text(b"name=other");
     s.body = b.encode_to_vec();
     assert_eq!(open_peer(s, &id), Err(PeerError::UnsupportedScheme));
     let (mut s, id) = signed(&peer());

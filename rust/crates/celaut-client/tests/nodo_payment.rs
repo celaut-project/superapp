@@ -50,7 +50,7 @@ fn the_bitcoin_contract_of_nodo_is_read() {
     let contract = rate(&v, "bitcoin_mainnet_btc").contract.unwrap();
     let formal = |d: &Option<celaut_proto::celaut::Descriptor>| d.as_ref().unwrap().formal.clone();
     for f in [formal(&contract.ledger), formal(&contract.protocol)] {
-        let text = String::from_utf8_lossy(&f).into_owned();
+        let text = String::from_utf8_lossy(&celaut_wire::formal_stub::text_bytes(&f)).into_owned();
         let line = |l: &str| l.starts_with("payment.min_confirmations=");
         assert!(!text.lines().any(line));
     }
@@ -110,7 +110,10 @@ fn only_the_ledger_and_protocol_of_nodo_are_taken_as_nodo_s() {
     for key in ["ergo_mainnet_erg", "bitcoin_mainnet_btc"] {
         let mut r = rate(&v, key);
         let contract = r.contract.as_mut().unwrap();
-        contract.protocol.as_mut().unwrap().formal.push(b'x');
+        let formal = &mut contract.protocol.as_mut().unwrap().formal;
+        let mut text = celaut_wire::formal_stub::text_bytes(formal);
+        text.push(b'x');
+        *formal = celaut_wire::formal_stub::from_text(&text);
         let peer = Peer {
             payment_contracts: vec![r],
             ..Default::default()
@@ -123,7 +126,10 @@ fn only_the_ledger_and_protocol_of_nodo_are_taken_as_nodo_s() {
         assert!(unknown, "{key}: {err}");
         let mut r = rate(&v, key);
         let contract = r.contract.as_mut().unwrap();
-        contract.ledger.as_mut().unwrap().formal.push(b'x');
+        let formal = &mut contract.ledger.as_mut().unwrap().formal;
+        let mut text = celaut_wire::formal_stub::text_bytes(formal);
+        text.push(b'x');
+        *formal = celaut_wire::formal_stub::from_text(&text);
         let peer = Peer {
             payment_contracts: vec![r],
             ..Default::default()

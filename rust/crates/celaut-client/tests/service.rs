@@ -124,7 +124,7 @@ async fn session_priced(
             "modify_resources_mu" => peer.rates.push(rate_of(MODIFY_RESOURCES, v)),
             "scarcity_max_multiplier" => peer.promises.push(Policy {
                 descriptor: Some(Descriptor {
-                    formal: SCARCITY_MAX.as_bytes().to_vec(),
+                    formal: celaut_wire::formal_stub::from_text(SCARCITY_MAX.as_bytes()),
                     ..Default::default()
                 }),
                 value: v.as_bytes().to_vec(),
@@ -139,7 +139,7 @@ async fn session_priced(
 fn rate_of(formal: &str, n: &str) -> Rate {
     Rate {
         descriptor: Some(Descriptor {
-            formal: formal.as_bytes().to_vec(),
+            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
             ..Default::default()
         }),
         value: mu(n),
@@ -420,7 +420,7 @@ fn resources(quota: Option<u64>, period: Option<u64>, mem: Option<u64>) -> Sysre
 fn quantity(formal: &str, value: u64) -> Quantity {
     Quantity {
         descriptor: Some(Descriptor {
-            formal: formal.as_bytes().to_vec(),
+            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
             ..Default::default()
         }),
         value: Some(value),
@@ -735,7 +735,7 @@ async fn quotes_skip_a_node_whose_announced_schedule_says_that_it_is_closed() {
         let end = (minute + to).rem_euclid(1440);
         Policy {
             descriptor: Some(Descriptor {
-                formal: SCHEDULE.as_bytes().to_vec(),
+                formal: celaut_wire::formal_stub::from_text(SCHEDULE.as_bytes()),
                 ..Default::default()
             }),
             value: format!("{start}-{end}").into_bytes(),

@@ -131,7 +131,7 @@ pub(crate) fn parse(data: &[u8]) -> Option<Descriptor> {
     Some(Descriptor {
         tags,
         prose: prose.trim_matches('\n').to_string(),
-        formal: formal.to_vec(),
+        formal: crate::formal_stub::from_text(formal),
     })
 }
 
@@ -243,7 +243,10 @@ fn language() -> &'static str {
     LANGUAGE.get_or_init(|| {
         let mut ids: Vec<String> = LANGUAGE_DOCUMENTS
             .iter()
-            .map(|d| formal_id(&parse(d).expect("a document is a descriptor file").formal))
+            .map(|d| {
+                let file = parse(d).expect("a document is a descriptor file");
+                formal_id(&crate::formal_stub::text_bytes(&file.formal))
+            })
             .collect();
         ids.sort();
         ids.join(",")
@@ -255,7 +258,10 @@ fn language() -> &'static str {
 #[allow(clippy::expect_used)]
 fn base() -> &'static str {
     static BASE: OnceLock<String> = OnceLock::new();
-    BASE.get_or_init(|| formal_id(&parse(STONE).expect("the stone is a descriptor file").formal))
+    BASE.get_or_init(|| {
+        let file = parse(STONE).expect("the stone is a descriptor file");
+        formal_id(&crate::formal_stub::text_bytes(&file.formal))
+    })
 }
 
 /// The id of the class descriptor of a schema (`descriptor_file.class_id("schema")`): the
@@ -265,7 +271,10 @@ fn base() -> &'static str {
 #[allow(clippy::expect_used)]
 fn class() -> &'static str {
     static CLASS: OnceLock<String> = OnceLock::new();
-    CLASS.get_or_init(|| formal_id(&parse(SCHEMA_CLASS).expect("a class descriptor file").formal))
+    CLASS.get_or_init(|| {
+        let file = parse(SCHEMA_CLASS).expect("a class descriptor file");
+        formal_id(&crate::formal_stub::text_bytes(&file.formal))
+    })
 }
 
 /// `text` with each comment and each string as spaces: the same length, the same newlines
@@ -560,15 +569,15 @@ pub fn schema(type_name: &str) -> Option<Descriptor> {
     Some(Descriptor {
         tags: vec![type_name.to_string()],
         prose: String::new(),
-        formal: formal(type_name)?,
+        formal: crate::formal_stub::from_text(&formal(type_name)?),
     })
 }
 
 /// Whether `context` is the schema of `type_name` that this library knows, by the bytes of
 /// the formal (`schemas.is_schema_of`). An absent context has an empty formal: never.
 pub fn is_schema_of(context: Option<&Descriptor>, type_name: &str) -> bool {
-    let given = context.map(|c| c.formal.as_slice()).unwrap_or_default();
-    !given.is_empty() && formal(type_name).as_deref() == Some(given)
+    let given = context.map(|c| crate::formal_stub::text_bytes(&c.formal)).unwrap_or_default();
+    !given.is_empty() && formal(type_name).as_deref() == Some(given.as_slice())
 }
 
 #[cfg(test)]

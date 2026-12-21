@@ -646,7 +646,7 @@ mod tests {
             .unwrap();
         vec![Quantity {
             descriptor: Some(Descriptor {
-                formal: formal.as_bytes().to_vec(),
+                formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
                 ..Default::default()
             }),
             value: Some(1_000_000),
@@ -693,7 +693,7 @@ mod tests {
                         descriptor: Some(Descriptor {
                             tags: vec!["api.example.org".into()],
                             prose: "The API".into(),
-                            formal: b"pow.chain=ergo".to_vec(),
+                            formal: celaut_wire::formal_stub::from_text(b"pow.chain=ergo"),
                         }),
                         value: Vec::new(),
                     }),
@@ -826,7 +826,7 @@ mod tests {
             let domain = info.networks[0].domain.as_ref().unwrap();
             let domain = domain.descriptor.as_ref().unwrap();
             assert_eq!(domain.tags, vec!["api.example.org".to_string()]);
-            assert_eq!(domain.formal, b"pow.chain=ergo");
+            assert_eq!(celaut_wire::formal_stub::text_bytes(&domain.formal), b"pow.chain=ergo");
             assert_eq!(info.workloads.len(), 1);
             assert_eq!(info.workloads[0].any_of[0].workloads[0].count, 3);
             assert_eq!(info.initial_workloads.len(), 1);

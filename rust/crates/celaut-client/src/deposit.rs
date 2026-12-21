@@ -115,7 +115,7 @@ fn nodo_ledger(contract: &Contract) -> Option<&'static str> {
     let tag = ledger.tags.first()?;
     LEDGERS
         .iter()
-        .find(|(t, formal)| t == tag && ledger.formal == formal.as_bytes())
+        .find(|(t, formal)| t == tag && celaut_wire::formal_stub::text_bytes(&ledger.formal) == formal.as_bytes())
         .map(|(t, _)| *t)
 }
 
@@ -135,8 +135,8 @@ fn chain_and_network(contract: &Contract) -> (Option<String>, Option<String>) {
 /// says how the deposit token is bound, and the app makes only that binding.
 // nodo:src/utils/payment_protocol.py:same_payment_protocol
 fn check_nodo_protocol(contract: &Contract, formal: &str) -> Result<(), DepositError> {
-    let protocol = contract.protocol.as_ref().map(|p| p.formal.as_slice());
-    if protocol == Some(formal.as_bytes()) {
+    let protocol = contract.protocol.as_ref().map(|p| celaut_wire::formal_stub::text_bytes(&p.formal));
+    if protocol.as_deref() == Some(formal.as_bytes()) {
         return Ok(());
     }
     Err(DepositError::UnknownBinding(
@@ -154,9 +154,9 @@ fn check_ledger(contract: &Contract) -> Result<(), DepositError> {
     let formal = contract
         .ledger
         .as_ref()
-        .map(|l| l.formal.as_slice())
+        .map(|l| celaut_wire::formal_stub::text_bytes(&l.formal))
         .unwrap_or_default();
-    let pairs = formal_pairs(formal);
+    let pairs = formal_pairs(&formal);
     let payment = payment_pairs(contract);
     match formal_value(&pairs, "chain") {
         Some("ergo") => {}
@@ -243,6 +243,7 @@ impl ErgPayment {
             }),
             // No values of the payer: the formals of these protocols define none.
             xattrs: Vec::new(),
+            bibliography: Vec::new(),
         })
     }
 }
@@ -366,7 +367,7 @@ fn on_bitcoin(contract: &Contract) -> bool {
 fn payment_pairs(contract: &Contract) -> Vec<(String, String)> {
     let mut pairs = formal_of(contract);
     if let Some(protocol) = &contract.protocol {
-        let mut own = formal_pairs(&protocol.formal);
+        let mut own = formal_pairs(&celaut_wire::formal_stub::text_bytes(&protocol.formal));
         own.extend(pairs);
         pairs = own;
     }
@@ -374,13 +375,11 @@ fn payment_pairs(contract: &Contract) -> Vec<(String, String)> {
 }
 
 fn formal_of(contract: &Contract) -> Vec<(String, String)> {
-    formal_pairs(
-        contract
-            .ledger
-            .as_ref()
-            .map(|l| l.formal.as_slice())
-            .unwrap_or_default(),
-    )
+    formal_pairs(&contract
+        .ledger
+        .as_ref()
+        .map(|l| celaut_wire::formal_stub::text_bytes(&l.formal))
+        .unwrap_or_default())
 }
 
 impl BtcPayment {
@@ -511,6 +510,7 @@ impl BtcPayment {
             }),
             // No values of the payer: the formals of these protocols define none.
             xattrs: Vec::new(),
+            bibliography: Vec::new(),
         })
     }
 }

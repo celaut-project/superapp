@@ -418,7 +418,9 @@ mod tests {
                 at_most: Vec::new(),
                 benchmarks: vec![celaut_proto::celaut::Quantity {
                     descriptor: Some(Descriptor {
-                        formal: celaut_balancer::descriptors::BENCHMARKS[0].1.as_bytes().to_vec(),
+                        formal: celaut_wire::formal_stub::from_text(
+                            celaut_balancer::descriptors::BENCHMARKS[0].1.as_bytes(),
+                        ),
                         ..Default::default()
                     }),
                     value: Some(7),

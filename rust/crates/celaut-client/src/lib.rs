@@ -258,6 +258,7 @@ pub async fn obtain_client_id<T: Transport>(transport: &T) -> Result<String, Cli
         client_id: proposed,
         challenge: Some(challenge),
         pow_solution: Some(solution),
+        ..Default::default()
     };
     match generate_client(transport, &retry).await? {
         GenerateClientReply::Client(client) => accepted_client(client),

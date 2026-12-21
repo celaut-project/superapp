@@ -47,12 +47,12 @@ fn btc_contract(formal: Vec<u8>, kind: &[u8], script: &[u8]) -> Contract {
         ledger: Some(Descriptor {
             tags: vec!["bitcoin-regtest".into()],
             prose: "This ledger is Bitcoin.".into(),
-            formal,
+            formal: celaut_wire::formal_stub::from_text(&formal),
         }),
         protocol: Some(Descriptor {
             tags: vec![format!("bitcoin-{}", String::from_utf8_lossy(kind))],
             prose: "How a payment is made.".into(),
-            formal: b"payment.kind=p2wpkh".to_vec(),
+            formal: celaut_wire::formal_stub::from_text(b"payment.kind=p2wpkh"),
         }),
         xattrs: vec![
             kv("script", script),
@@ -225,7 +225,7 @@ fn the_payment_lines_can_be_in_the_formal_of_the_protocol() {
     // nodo puts payment.* in the formal of the protocol, and the network in the ledger.
     let protocol_formal = |lines: &[&str]| {
         let mut c = btc_contract(bitcoin_formal("mainnet", &[]), b"p2wpkh", &script());
-        c.protocol.as_mut().unwrap().formal = lines.join("\n").into_bytes();
+        c.protocol.as_mut().unwrap().formal = celaut_wire::formal_stub::from_text(&lines.join("\n").into_bytes());
         peer(vec![(c, "1")])
     };
     // A payment.min_confirmations line is not read: nodo keeps the number in the xattr.

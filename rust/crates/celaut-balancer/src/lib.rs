@@ -42,6 +42,8 @@
 pub mod closing;
 pub mod descriptors;
 pub mod filter;
+#[doc(hidden)]
+pub mod formal_stub;
 pub mod funding;
 pub mod integer_text;
 pub mod quantities;

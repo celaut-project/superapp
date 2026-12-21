@@ -46,7 +46,7 @@ fn peer(query: Option<&str>, row: Option<&str>) -> Peer {
         if let Some(v) = value {
             p.rates.push(Rate {
                 descriptor: Some(Descriptor {
-                    formal: formal.as_bytes().to_vec(),
+                    formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
                     ..Default::default()
                 }),
                 value: Some(Amount { n: v.into() }),
@@ -81,7 +81,7 @@ fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
     };
     Some(Policy {
         descriptor: Some(Descriptor {
-            formal: formal.as_bytes().to_vec(),
+            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
             ..Default::default()
         }),
         value: value.into_bytes(),

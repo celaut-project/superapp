@@ -43,6 +43,7 @@ pub mod channel;
 pub mod chat;
 pub mod descriptors;
 pub mod error;
+pub mod formal_stub;
 pub mod gateway;
 pub mod hash;
 pub mod identity;

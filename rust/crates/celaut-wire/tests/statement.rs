@@ -102,7 +102,7 @@ fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
     };
     Some(Policy {
         descriptor: Some(Descriptor {
-            formal: formal.as_bytes().to_vec(),
+            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
             ..Default::default()
         }),
         value: value.into_bytes(),
@@ -589,7 +589,7 @@ fn rate(formal: &str, n: &str) -> Rate {
         descriptor: Some(Descriptor {
             tags: vec![],
             prose: String::new(),
-            formal: formal.as_bytes().to_vec(),
+            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
         }),
         value: amount(n),
         scope: vec![],

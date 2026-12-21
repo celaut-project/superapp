@@ -46,7 +46,7 @@ pub fn expiry_of(uri: &Uri) -> u64 {
     let Some(fact) = uri.facts.iter().find(|f| {
         f.descriptor
             .as_ref()
-            .is_some_and(|d| d.formal == ADDRESS_EXPIRY.as_bytes())
+            .is_some_and(|d| celaut_wire::formal_stub::text_bytes(&d.formal) == ADDRESS_EXPIRY.as_bytes())
     }) else {
         return 0;
     };
@@ -146,7 +146,7 @@ mod tests {
     fn expires(uri: &mut Uri, value: &str) {
         uri.facts.push(Policy {
             descriptor: Some(Descriptor {
-                formal: ADDRESS_EXPIRY.as_bytes().to_vec(),
+                formal: celaut_wire::formal_stub::from_text(ADDRESS_EXPIRY.as_bytes()),
                 ..Default::default()
             }),
             value: value.as_bytes().to_vec(),

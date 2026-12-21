@@ -50,7 +50,7 @@ pub fn ed25519_scheme() -> Descriptor {
     Descriptor {
         tags: vec!["ed25519".to_string()],
         prose: String::new(),
-        formal: ED25519_FORMAL.as_bytes().to_vec(),
+        formal: crate::formal_stub::from_text(ED25519_FORMAL.as_bytes()),
     }
 }
 
@@ -134,7 +134,7 @@ pub fn open(signed: &Signed) -> Result<Opened, SignedError> {
     if scheme.formal.is_empty() {
         return Err(SignedError::EmptyScheme);
     }
-    if scheme.formal != ED25519_FORMAL.as_bytes() {
+    if crate::formal_stub::text_bytes(&scheme.formal) != ED25519_FORMAL.as_bytes() {
         return Err(SignedError::UnknownScheme);
     }
     if body.signer.len() != KEY_LEN {
@@ -339,7 +339,7 @@ mod tests {
         body.scheme = Some(Descriptor {
             tags: vec!["ed25519".into()],
             prose: String::new(),
-            formal: b"name=other".to_vec(),
+            formal: crate::formal_stub::from_text(b"name=other"),
         });
         let forged = Signed {
             body: body.encode_to_vec(),

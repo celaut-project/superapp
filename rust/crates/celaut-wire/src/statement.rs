@@ -204,7 +204,8 @@ pub struct Rates {
 /// not know the cost.
 pub fn peer_rate(peer: &Peer, formal: &str) -> Option<u128> {
     let entry = peer.rates.iter().find(|e| {
-        e.scope.is_empty() && e.descriptor.as_ref().is_some_and(|d| d.formal == formal.as_bytes())
+        let text = |d: &Descriptor| crate::formal_stub::text_bytes(&d.formal);
+        e.scope.is_empty() && e.descriptor.as_ref().is_some_and(|d| text(d) == formal.as_bytes())
     })?;
     integer_of(&entry.value.as_ref()?.n)
 }
@@ -361,7 +362,7 @@ pub fn remaining_hops(hops: u32) -> Policy {
         descriptor: Some(Descriptor {
             tags: vec!["remaining-hops".to_string(), "hops".to_string()],
             prose: String::new(),
-            formal: crate::descriptors::REMAINING_HOPS.as_bytes().to_vec(),
+            formal: crate::formal_stub::from_text(crate::descriptors::REMAINING_HOPS.as_bytes()),
         }),
         value: hops.to_string().into_bytes(),
     }
@@ -470,10 +471,10 @@ fn parse_kind_value(value: &[u8]) -> BTreeMap<String, String> {
 /// `src/database/ledger.py`: `_stems_by_formal`). `None` for a formal that this code does not
 /// know.
 fn stem_of(kind: &Option<Policy>) -> Option<&'static str> {
-    let formal = kind.as_ref()?.descriptor.as_ref()?.formal.as_slice();
+    let formal = crate::formal_stub::text_bytes(&kind.as_ref()?.descriptor.as_ref()?.formal);
     crate::descriptors::MOVEMENT_KINDS
         .iter()
-        .find(|(_, f)| f.as_bytes() == formal)
+        .find(|(_, f)| f.as_bytes() == formal.as_slice())
         .map(|(stem, _)| *stem)
 }
 

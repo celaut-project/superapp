@@ -7,7 +7,8 @@
 /// protocol schema the whole network has to agree on.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PeerInvite {
-    /// The identity of the peer: its 32 raw ed25519 public key bytes.
+    /// The identity of the peer: its 32 raw ed25519 public key bytes. A key of another scheme
+    /// (ml-dsa-87 has 2592 bytes) does not fit in a QR code, so there is no invitation of it.
     #[prost(bytes = "vec", tag = "1")]
     pub public_key: ::prost::alloc::vec::Vec<u8>,
     /// Where to reach it, in order of preference.

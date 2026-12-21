@@ -65,12 +65,12 @@ fn contract(tag: &str, token_id: &str, formal: Vec<u8>, script: Option<&[u8]>) -
         ledger: Some(Descriptor {
             tags: vec![tag.into()],
             prose: "Ergo mainnet.".into(),
-            formal,
+            formal: celaut_wire::formal_stub::from_text(&formal),
         }),
         protocol: Some(Descriptor {
             tags: vec!["ergo-p2pk".into()],
             prose: "Pay to a public key.".into(),
-            formal: b"payment.kind=p2pk: proveDlog(decodePoint())".to_vec(),
+            formal: celaut_wire::formal_stub::from_text(b"payment.kind=p2pk: proveDlog(decodePoint())"),
         }),
         xattrs,
     }
@@ -399,12 +399,14 @@ async fn a_refused_payment_is_an_error() {
 fn the_binding_of_the_protocol_is_checked() {
     // nodo puts payment.deposit_token in the formal of the protocol.
     let mut bad = erg_contract();
-    bad.protocol.as_mut().unwrap().formal = b"payment.deposit_token=R5 of that box".to_vec();
+    bad.protocol.as_mut().unwrap().formal =
+        celaut_wire::formal_stub::from_text(b"payment.deposit_token=R5 of that box");
     assert!(matches!(
         ErgPayment::of(&peer_with(vec![rate(bad, "1")])).unwrap_err(),
         DepositError::UnknownBinding(_)
     ));
     let mut good = erg_contract();
-    good.protocol.as_mut().unwrap().formal = format!("payment.deposit_token={R4_BINDING}").into_bytes();
+    good.protocol.as_mut().unwrap().formal =
+        celaut_wire::formal_stub::from_text(format!("payment.deposit_token={R4_BINDING}").as_bytes());
     assert!(ErgPayment::of(&peer_with(vec![rate(good, "1")])).is_ok());
 }
