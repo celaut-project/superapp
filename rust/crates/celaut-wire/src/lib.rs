@@ -5,6 +5,8 @@
 //!   `ServerCertVerifier`.
 //! - [`channel`]: a TCP and TLS 1.3 connection that uses that verifier, and the tonic
 //!   channel on it. It gives the `peer_id` of the node.
+//! - [`blocks`]: the documents that the app holds, as the block store of the calls whose messages carry
+//!   blocks (`GetPeerInfo`, `GenerateClient`, `Payable`). The node does not send them.
 //! - [`transport`]: the [`Transport`] trait. One method sends bee-rpc parts to one
 //!   Gateway method and returns the parts of the answer. A test can replace it.
 //! - [`flat`]: the flat form of a formal, one text part with the authoring text. The client takes a message
@@ -41,6 +43,7 @@
     deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)
 )]
 
+pub mod blocks;
 pub mod catalog;
 pub mod catalog_files;
 pub mod channel;

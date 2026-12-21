@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bee_rpc::frame::{ParseOptions, Part};
+use prost::Message;
 use celaut_net::BoxStream;
 use hyper_util::rt::TokioIo;
 use rustls::pki_types::ServerName;
@@ -288,21 +289,74 @@ impl Connection {
         accepted: &[i32],
         timeout: Duration,
     ) -> Result<Vec<Part>, WireError> {
-        let options = bee_rpc::grpc::CallOptions {
-            parse: ParseOptions::accepting(accepted.iter().copied()),
-            block_skip: false,
-            timeout: Some(timeout),
-        };
-        let path = format!("/celaut.Gateway/{method}");
-        bee_rpc::grpc::call(self.channel.clone(), &path, parts, options)
-            .await
-            .map_err(wire_error)
+        call_on(self.channel.clone(), method, parts, accepted, timeout, crate::blocks::HeldBlocks::embedded()).await
     }
 
     /// The tonic channel, for the calls that are not one request and one answer
     /// (`ServiceTunnel`, [`crate::relay`]).
     pub fn channel(&self) -> Channel {
         self.channel.clone()
+    }
+}
+
+/// One call of `method` on `channel`, and the parts of the answer.
+///
+/// A call that can carry blocks ([`crate::blocks::wants_block_skip`]) uses `block_skip` and `held`: the
+/// node does not send a block that `held` has, and the parser takes its text from `held`. The parts are
+/// the same as in a call with no store.
+pub async fn call_on(
+    channel: Channel,
+    method: &str,
+    parts: Vec<Part>,
+    accepted: &[i32],
+    timeout: Duration,
+    held: Arc<dyn bee_rpc::frame::BlockStore>,
+) -> Result<Vec<Part>, WireError> {
+    let skip = crate::blocks::wants_block_skip(method, &parts);
+    let options = bee_rpc::grpc::CallOptions {
+        parse: ParseOptions::accepting(accepted.iter().copied()),
+        block_skip: skip,
+        timeout: Some(timeout),
+    };
+    let path = format!("/celaut.Gateway/{method}");
+    let answer = if skip && method == "Payable" {
+        // The request has the bibliography of the payment: send it as blocks, so that the node can skip
+        // the documents that it holds. The answer is an Ack with no block.
+        let input = payable_input(parts).await;
+        bee_rpc::grpc::call_buffers(channel, &path, input, options).await
+    } else if skip {
+        bee_rpc::grpc::call_with_store(channel, &path, parts, options, held).await
+    } else {
+        bee_rpc::grpc::call(channel, &path, parts, options).await
+    };
+    answer.map_err(wire_error)
+}
+
+/// The Buffers of the request of `Payable`: the `Payment` (1) in block form (see
+/// [`crate::blocks::payment_nodes`]), and the other parts as they are. The ids of the blocks are hashes of
+/// the whole bibliography, so they are made on a blocking thread.
+async fn payable_input(parts: Vec<Part>) -> bee_rpc::grpc::BufferStream {
+    let buffers = tokio::task::spawn_blocking(move || {
+        let mut out = Vec::new();
+        for part in &parts {
+            let nodes = if part.index == 1 {
+                celaut_proto::celaut::Payment::decode(part.data.as_slice())
+                    .ok()
+                    .and_then(|payment| crate::blocks::payment_nodes(&payment))
+            } else {
+                None
+            };
+            match nodes {
+                Some(nodes) => out.extend(crate::blocks::message_buffers(part.index, &nodes)),
+                None => out.extend(bee_rpc::frame::serialize_part(part)),
+            }
+        }
+        out
+    })
+    .await;
+    match buffers {
+        Ok(buffers) => Box::pin(tokio_stream::iter(buffers.into_iter().map(Ok))),
+        Err(e) => Box::pin(tokio_stream::iter([Err(bee_rpc::Error::Io(std::io::Error::other(e.to_string())))])),
     }
 }
 
