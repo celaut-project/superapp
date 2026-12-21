@@ -9,8 +9,9 @@
 use bee_rpc::frame::Part;
 use blake2::digest::consts::U32;
 use blake2::{Blake2b, Digest};
-use celaut_proto::celaut::{Client, Peer, Signed};
-use celaut_wire::gateway::{SignedPeer, PEER_TYPE};
+use celaut_proto::celaut::{Client, Contract, Descriptor, Peer, Signed};
+use celaut_wire::formal::Bibliography;
+use celaut_wire::gateway::PEER_TYPE;
 use celaut_wire::signed::{self, SignedError};
 use celaut_wire::{Transport, WireError};
 use prost::Message;
@@ -81,13 +82,38 @@ pub fn check_ts(last: Option<&Seen>, ts: i64, digest: &str) -> Result<(), PeerEr
     }
 }
 
+/// A payment contract of a `Peer` in the wire form, with the bibliography that its formals need. A `Payment`
+/// holds both: the node compares the structure of the formals of the contract it gets, and it reads no
+/// reference in its own files (`Payment.bibliography`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct WireContract {
+    /// The contract as the node advertised it, with the references renumbered for `bibliography`.
+    pub contract: Contract,
+    /// The descriptors that the formals of the contract name, at any depth, and nothing else.
+    pub bibliography: Vec<Descriptor>,
+}
+
+/// A `Peer` that its node signed, after the checks of [`open_peer`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct OpenedPeer {
+    /// The announcement, with each formal in the flat form (`celaut_wire::flat`).
+    pub peer: Peer,
+    /// The `Signed` that held it: what the node signed.
+    pub signed: Signed,
+    /// The `peer_id` of the signer.
+    pub signer: String,
+    /// The wire form of the contract of each entry of `peer.payment_contracts` (`None` for an entry with no
+    /// contract), to send it back in a `Payment`.
+    pub payment_wire: Vec<Option<WireContract>>,
+}
+
 /// nodo `manager.open_peer`: the `Peer` of `signed`, checked with
 /// `celaut_wire::signed::verify` (nodo `signed.open_signed`), whose signer must be
 /// `certificate_peer_id`. Every other form is refused.
 /// nodo src/identity/signed.py:open_signed accepts a writer-omitted bibliography.
 /// Its exact bytes remain signed: removal after signing fails with BadSignature.
 /// The context is compared by its schema formal, never by the bibliography or tags.
-pub fn open_peer(signed: Signed, certificate_peer_id: &str) -> Result<SignedPeer, PeerError> {
+pub fn open_peer(signed: Signed, certificate_peer_id: &str) -> Result<OpenedPeer, PeerError> {
     let read = signed::verify::<Peer>(&signed, PEER_TYPE, None).map_err(|e| match e {
         SignedError::NotSigned => PeerError::Unsigned,
         SignedError::EmptyScheme | SignedError::UnknownScheme => PeerError::UnsupportedScheme,
@@ -101,8 +127,25 @@ pub fn open_peer(signed: Signed, certificate_peer_id: &str) -> Result<SignedPeer
             advertised: read.signer,
         });
     }
-    Ok(SignedPeer {
-        peer: read.message,
+    // Each formal is read one time through the bibliography of the Signed. The rest of the client reads the
+    // flat form (`celaut_wire::flat`). The bytes that the node signed stay in `signed`.
+    let mut peer = read.message;
+    let bibliography = Bibliography::new(&read.bibliography).map_err(|e| PeerError::NotAPeer(e.to_string()))?;
+    let bad = |e: celaut_wire::formal::FormalError| PeerError::NotAPeer(e.to_string());
+    let payment_wire = peer
+        .payment_contracts
+        .iter()
+        .map(|rate| match &rate.contract {
+            Some(contract) => celaut_wire::flat::contract_closure(&bibliography, contract)
+                .map(|(contract, bibliography)| Some(WireContract { contract, bibliography })),
+            None => Ok(None),
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(bad)?;
+    celaut_wire::flat::peer(&mut peer, &bibliography).map_err(bad)?;
+    Ok(OpenedPeer {
+        payment_wire,
+        peer,
         signed,
         signer: read.signer,
     })
@@ -114,7 +157,7 @@ pub async fn get_signed_peer<T: Transport>(
     transport: &T,
     certificate_peer_id: &str,
     client_id: &str,
-) -> Result<SignedPeer, ClientError> {
+) -> Result<OpenedPeer, ClientError> {
     let client = Client {
         client_id: client_id.to_string(),
         ..Default::default()

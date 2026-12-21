@@ -26,7 +26,7 @@ fn pow_reply(challenge: &str, difficulty: u32) -> Vec<bee_rpc::buffer::Buffer> {
         descriptor: Some(Descriptor {
             tags: vec!["blake2b".into()],
             prose: "Find a solution.".into(),
-            formal: celaut_wire::formal_stub::from_text(
+            formal: celaut_balancer::flat::from_authoring(
                 b"Blake2b(challenge || solution).hexdigest().endswith(\"0\" * difficulty)",
             ),
         }),

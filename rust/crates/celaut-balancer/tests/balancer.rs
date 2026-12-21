@@ -16,7 +16,7 @@ fn mu(n: &str) -> Option<Amount> {
 fn term(formal: &str, value: &[u8]) -> Policy {
     Policy {
         descriptor: Some(Descriptor {
-            formal: celaut_balancer::formal_stub::from_text(formal.as_bytes()),
+            formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
             ..Default::default()
         }),
         value: value.to_vec(),
@@ -456,7 +456,7 @@ fn a_contract_with_a_protocol_still_gives_the_erg_rate() {
     rate.contract.as_mut().unwrap().protocol = Some(Descriptor {
         tags: vec!["ergo-p2pk".into()],
         prose: String::new(),
-        formal: celaut_balancer::formal_stub::from_text(b"payment.kind=p2pk"),
+        formal: celaut_balancer::flat::from_authoring(b"payment.kind=p2pk"),
     });
     let peer = Peer {
         payment_contracts: vec![rate],
@@ -476,7 +476,7 @@ fn a_service_with_policies_is_ranked_like_any_other() {
             descriptor: Some(Descriptor {
                 tags: vec!["read_mode".into()],
                 prose: String::new(),
-                formal: celaut_balancer::formal_stub::from_text(b"read_mode"),
+                formal: celaut_balancer::flat::from_authoring(b"read_mode"),
             }),
             value: b"ro".to_vec(),
         }],

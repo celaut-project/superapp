@@ -1,12 +1,14 @@
 """Known-answer vectors of the payment side, made with the nodo code.
 
-Run from a nodo checkout (nodo c2a61f6f):
+Run from a nodo checkout (nodo ad575e89):
 
     cd <nodo> && PYTHONPATH=. venv/bin/python <this file> > payment_vectors.json
 
-The part "contracts" was made again with nodo dd19a1e4: since that commit, the line class of
-each formal is the id of a class descriptor. The other parts are still the output of
-c2a61f6f.
+The part "contracts" holds each `ContractRate` in the flat form that the client reads
+(`celaut_wire::flat`): the formal of the ledger and of the protocol is one text part, the
+authoring text of the file of nodo (`descriptor_file.formal_text`). On the wire the formal is
+a list of parts with references into the bibliography of the `Peer`. That bibliography holds
+the documents that the files name (23 MB or more), so it is not in the vectors.
 
 It uses a temporary copy of `config.example.yaml` (`tests.config_bootstrap`), nothing is
 written in nodo. The vectors are used by:
@@ -36,6 +38,7 @@ from protos import celaut_pb2
 from src.payment_system.contracts.bitcoin import signer
 from src.reputation_system import bip_wallet_verification as bip
 from src.payment_system.contracts.ergo import ergo_tree
+from src.utils import descriptor_file
 from src.utils import ledger_descriptors as ld
 from src.utils.contract_xattrs import set_min_confirmations
 
@@ -93,11 +96,20 @@ def op_returns():
     return out
 
 
+def flat(descriptor):
+    """The descriptor with its formal as one text part: the authoring text of its file."""
+    out = celaut_pb2.Descriptor()
+    out.tags.extend(descriptor.tags)
+    out.prose = descriptor.prose
+    out.formal.add().text = descriptor_file.formal_text(descriptor)
+    return out
+
+
 def contract(ledger, protocol, script, token_id, mu, min_confirmations=None):
     rate = celaut_pb2.ContractRate()
     rate.mu_per_unit.n = mu
-    rate.contract.ledger.CopyFrom(ledger)
-    rate.contract.protocol.CopyFrom(protocol)
+    rate.contract.ledger.CopyFrom(flat(ledger))
+    rate.contract.protocol.CopyFrom(flat(protocol))
     rate.contract.xattrs.add(key="script", value=script)
     rate.contract.xattrs.add(key="token_id", value=token_id)
     if min_confirmations is not None:

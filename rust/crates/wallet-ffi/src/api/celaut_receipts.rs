@@ -320,33 +320,44 @@ mod tests {
         assert!(db().read(|d| !d.receipts.contains_key("rcpt-gone")));
     }
     #[test]
-    fn nodo_receipts_with_complete_or_omitted_bibliography_reach_the_ui_but_stripped_do_not() {
-        use celaut_proto::Message;
-        use celaut_proto::celaut::Signed;
+    fn a_receipt_with_its_bibliography_reaches_the_ui_but_a_stripped_one_does_not() {
         use celaut_client::receipts::StoredReceipt;
-        let vectors: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../celaut-wire/tests/data/node_bibliography.json")).unwrap();
-        let golden: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../celaut-wire/tests/data/node_vectors.json")).unwrap();
-        for form in ["complete", "omitted", "stripped"] {
+        use celaut_proto::celaut::signed::Body;
+        use celaut_proto::celaut::{Signed, StartReceipt};
+        use celaut_proto::Message;
+        const SEED: [u8; 32] = [5; 32];
+        let signer = celaut_wire::receipt::sign_start(&StartReceipt::default(), &SEED).unwrap().1;
+        let b2 = celaut_wire::hash::Algorithm::Blake2b256.type_bytes();
+        let start = StartReceipt {
+            ts: 100,
+            execution_name: celaut_wire::receipt::execution_name("tok-1", &signer, &b2),
+            service_id: Some(celaut_wire::hash::blake2b_256(b"service")),
+            envs_digest: Some(celaut_wire::hash::blake2b_256(b"envs")),
+            initial_mu: Some(celaut_proto::celaut::Amount { n: "7".into() }),
+            ..Default::default()
+        };
+        let complete = celaut_wire::receipt::sign_start(&start, &SEED).unwrap().0;
+        let mut body = Body::decode(complete.body.as_slice()).unwrap();
+        body.bibliography.clear();
+        // `stripped`: the bibliography is taken out of a signed body and the signature stays.
+        let stripped = Signed { signature: complete.signature.clone(), body: body.encode_to_vec() };
+        for (form, signed) in [("complete", complete), ("stripped", stripped)] {
             let id = format!("bibliography-{form}");
             record(&id);
-            let signed = Signed::decode(hex::decode(vectors[form]["receipt"]["bytes"].as_str().unwrap()).unwrap().as_slice()).unwrap();
             db().update(|d| {
                 let row = d.instances.get_mut(&id).unwrap();
-                row.peer_id = golden["peer_id"].as_str().unwrap().into();
+                row.peer_id = signer.clone();
                 row.token = "tok-1".into();
                 d.receipts.entry(id.clone()).or_default().start = Some(StoredReceipt::new(&signed, vec![]));
             })
             .unwrap();
             let view = celaut_instance_receipts(id).unwrap();
-            if form == "stripped" {
-                assert_eq!(view.start, StartReceiptState::Invalid);
-                assert!(view.faults.iter().any(|f| f.kind == ReceiptFaultKind::Invalid
-                    && f.detail.contains("bibliography")));
-            } else {
+            if form == "complete" {
                 assert_eq!(view.start, StartReceiptState::Valid);
                 assert!(view.faults.is_empty());
+            } else {
+                assert_eq!(view.start, StartReceiptState::Invalid, "{form}");
+                assert!(view.faults.iter().any(|f| f.kind == ReceiptFaultKind::Invalid), "{form}");
             }
         }
     }

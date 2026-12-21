@@ -106,7 +106,7 @@ fn another_type_is_not_a_peer() {
 fn a_scheme_that_is_not_ed25519_is_refused() {
     let (mut s, id) = signed(&peer());
     let mut b = body(&s);
-    b.scheme.as_mut().unwrap().formal = celaut_wire::formal_stub::from_text(b"name=other");
+    b.scheme.as_mut().unwrap().formal = celaut_balancer::flat::from_authoring(b"name=other");
     s.body = b.encode_to_vec();
     assert_eq!(open_peer(s, &id), Err(PeerError::UnsupportedScheme));
     let (mut s, id) = signed(&peer());
@@ -155,4 +155,49 @@ fn ts_rules() {
             last: i64::MAX
         })
     );
+}
+
+/// A payment contract with a reference in the formal of its ledger: the entry that it names is in the bibliography
+/// of the `Signed`. The ledger says `chain=ergo` and `network=mainnet`, so the app takes the contract.
+#[test]
+fn a_payment_contract_keeps_its_wire_form_for_the_payment_and_reads_flat() {
+    use celaut_balancer::flat;
+    use celaut_client::deposit::ErgPayment;
+    use celaut_proto::celaut::{formal_part::Part, BytesKeyValue, Contract, ContractRate, Descriptor, FormalPart};
+    let part = |part| FormalPart { part: Some(part) };
+    let first = celaut_wire::signed::schema_bibliography_len(PEER_TYPE).unwrap() as u32;
+    let leaf = Descriptor { formal: vec![part(Part::Text(b"leaf".to_vec()))], ..Default::default() };
+    let ledger = Descriptor {
+        tags: vec!["ergo-mainnet".into()],
+        formal: vec![part(Part::Text(b"chain=ergo\nnetwork=mainnet\nnote=".to_vec())), part(Part::Ref(first))],
+        ..Default::default()
+    };
+    let rate = ContractRate {
+        contract: Some(Contract {
+            ledger: Some(ledger),
+            xattrs: vec![
+                BytesKeyValue { key: "token_id".into(), value: Some(b"ERG".to_vec()) },
+                BytesKeyValue { key: "script".into(), value: Some(vec![0, 8, 0xcd]) },
+            ],
+            ..Default::default()
+        }),
+        mu_per_unit: Some(celaut_proto::celaut::Amount { n: "1000".into() }),
+    };
+    let peer = Peer { ts: 1, payment_contracts: vec![rate], ..Default::default() };
+    let (s, id) = sign_with_seed(&peer, PEER_TYPE, vec![leaf], &KEY).unwrap();
+    let opened = open_peer(s, &id).unwrap();
+    // The peer is flat: the text of the leaf is not a reference any more, and its id is in the text.
+    let flat_ledger = &opened.peer.payment_contracts[0].contract.as_ref().unwrap().ledger.as_ref().unwrap().formal;
+    let text = String::from_utf8(flat::authoring(flat_ledger).unwrap()).unwrap();
+    assert!(text.starts_with("chain=ergo\nnetwork=mainnet\nnote=") && text.len() > 40, "{text}");
+    // The wire form has the reference and the one entry that it names.
+    let wire = opened.payment_wire[0].as_ref().unwrap();
+    assert_eq!(wire.bibliography.len(), 1);
+    assert!(matches!(wire.contract.ledger.as_ref().unwrap().formal[1].part, Some(Part::Ref(0))));
+    // The payment sends the wire form back.
+    let mut payment = ErgPayment::of(&opened.peer).unwrap();
+    payment.wire = opened.payment_wire[payment.rate_index].clone();
+    let sent = payment.payment("token-1", 5).unwrap();
+    assert_eq!(sent.bibliography, wire.bibliography);
+    assert_eq!(sent.contract.as_ref(), Some(&wire.contract));
 }

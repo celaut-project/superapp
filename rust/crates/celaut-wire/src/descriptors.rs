@@ -92,23 +92,63 @@ pub const MOVEMENT_KIND_HASHES: [(&str, &str); 17] = [
 /// `contract.lock` (`descriptor_file.files()`), by the id of the file. A message with no bibliography
 /// (`TunnelRequest.policies`, `BalanceStatementRequest.policies`) holds its policies in catalog form: a
 /// reference is such an index, read by the receiver in its own list (`policies.make`). Only the ids that
-/// the formals of [`REMAINING_HOPS`] and [`RECEIPTS`] name are here.
+/// the formals of [`REMAINING_HOPS`], [`RECEIPTS`] and of the four resources of a quantity name are here.
 pub const NODO_CATALOG: &[(&str, u32)] = &[
+    (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:4bfa94527bfced8035eea707f7ec317d218ad859cb670d98f1c18287f22ad8bb",
+        39,
+    ),
     (
         "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:e48dcd0a56811ecc75744d4e20ccd30f924bb6b1217e208f3400dca4b70bc67f",
         41,
+    ),
+    (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:6f624634c45c692f64dc58302be93d8c3608b00b809bb8e4e633e0061f156547",
+        46,
+    ),
+    (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:06b166d083707d5e22e876e06752b397b961b57898d0172e8575bb8391a3ad02",
+        47,
+    ),
+    (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:1b29846e39374682b58f40a7b0bb88313ae6d521de935d2c6314b86731baee8f",
+        62,
     ),
     (
         "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:f5eb536102e1bae9f753e2e2205d3e2aac7e71d4985ceed937e9d619de745963",
         68,
     ),
     (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:571fc67fcca90e21767414c98a3a51a639909bf99f7487361adfd5e10b2b9efc",
+        69,
+    ),
+    (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:0fd9e5db34624f43988be6ffa843903dddbf36b979df46e40879acd6dbc49ee8",
+        151,
+    ),
+    (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:cd5fde8ccd1b78ea7fd3c973a4460567cfd4ebe7e5527674e736b8ababe2ae84",
+        173,
+    ),
+    (
         "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:48d32b7890f788cf6043451c2bdc3d03a323e1ebc3174d7263ad30fbdc82dfcf",
         214,
     ),
     (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:e033dc908d7d5f4fd265d647ec8b297c825d26338826b3ff33185cf3a6064675",
+        249,
+    ),
+    (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:1839e79f587d7348a06ea283b7c112a19adcd609f424368614d9885d362e00ad",
+        253,
+    ),
+    (
         "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:979428f36e84a5918f81282432db96ff7ae5091018139ee68c0114613e0272eb",
         268,
+    ),
+    (
+        "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:56d4034ecbce4e4db274eb251131a8cc85e1598e65048d2fbd3572c2e76cbc4e",
+        293,
     ),
 ];
 

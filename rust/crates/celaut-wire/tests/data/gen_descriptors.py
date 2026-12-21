@@ -36,6 +36,10 @@ SINGLE = [
      "/// `policies/balance_statement_request/remaining-hops.descriptor` too."),
     ("RECEIPTS", "policies/tunnel_request/receipts.descriptor", "`policies/tunnel_request/receipts.descriptor`."),
 ]
+# The resources that a quantity of `ModifyServiceSystemResources` names (a message with no bibliography).
+RESOURCES = [
+    "quantities/resources/" + name + ".descriptor" for name in ("cpu", "memory", "disk", "device-memory")
+]
 
 
 def literal(data):
@@ -107,6 +111,8 @@ use crate::formal;
         lines.append("")
         if name in ("REMAINING_HOPS", "RECEIPTS"):
             note_ids(text)
+    for rel in RESOURCES:
+        note_ids(formal(rel))
     lines.append("/// The kinds of a `BalanceMovement`: the stem of each file of `balance_movements/` and")
     lines.append("/// its formal (nodo `src/database/ledger.py`: `_stems_by_formal`).")
     lines.append(f"pub const MOVEMENT_KINDS: [(&str, &str); {len(KINDS)}] = [")
@@ -124,7 +130,7 @@ use crate::formal;
     lines.append("/// `contract.lock` (`descriptor_file.files()`), by the id of the file. A message with no bibliography")
     lines.append("/// (`TunnelRequest.policies`, `BalanceStatementRequest.policies`) holds its policies in catalog form: a")
     lines.append("/// reference is such an index, read by the receiver in its own list (`policies.make`). Only the ids that")
-    lines.append("/// the formals of [`REMAINING_HOPS`] and [`RECEIPTS`] name are here.")
+    lines.append("/// the formals of [`REMAINING_HOPS`], [`RECEIPTS`] and of the four resources of a quantity name are here.")
     lines.append("pub const NODO_CATALOG: &[(&str, u32)] = &[")
     for fid, i in sorted(ids.items(), key=lambda kv: kv[1]):
         lines.append(f"    (\n        {literal(fid.encode())},\n        {i},\n    ),")

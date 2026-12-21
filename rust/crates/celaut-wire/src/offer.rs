@@ -11,6 +11,7 @@
 
 use celaut_proto::celaut::{EstimatedCost, Signed};
 
+use crate::formal::Bibliography;
 use crate::signed::{self, SignedError};
 
 /// The full name of the type of the content, as the context of the `Signed` gives it.
@@ -20,6 +21,17 @@ pub const TYPE_NAME: &str = "celaut.EstimatedCost";
 /// the connection: 64 lowercase hex digits. An offer with no signature is never valid.
 pub fn verify(signed: &Signed, peer_id: &str) -> Result<EstimatedCost, SignedError> {
     Ok(signed::verify::<EstimatedCost>(signed, TYPE_NAME, Some(peer_id))?.message)
+}
+
+/// [`verify`], with the formals of the terms in the flat form ([`crate::flat`]). The formals are read
+/// through the bibliography of the `Signed`. An offer that breaks a rule of the contract is refused.
+pub fn verify_flat(signed: &Signed, peer_id: &str) -> Result<EstimatedCost, SignedError> {
+    let read = signed::verify::<EstimatedCost>(signed, TYPE_NAME, Some(peer_id))?;
+    let bibliography =
+        Bibliography::new(&read.bibliography).map_err(|e| SignedError::BadBibliography(e.to_string()))?;
+    let mut offer = read.message;
+    crate::flat::quote(&mut offer, &bibliography).map_err(|e| SignedError::BadBibliography(e.to_string()))?;
+    Ok(offer)
 }
 
 /// `committed_until`: the time until which `peer_id` keeps the price of the offer, in unix

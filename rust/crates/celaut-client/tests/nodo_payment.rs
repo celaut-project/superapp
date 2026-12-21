@@ -50,7 +50,7 @@ fn the_bitcoin_contract_of_nodo_is_read() {
     let contract = rate(&v, "bitcoin_mainnet_btc").contract.unwrap();
     let formal = |d: &Option<celaut_proto::celaut::Descriptor>| d.as_ref().unwrap().formal.clone();
     for f in [formal(&contract.ledger), formal(&contract.protocol)] {
-        let text = String::from_utf8_lossy(&celaut_wire::formal_stub::text_bytes(&f)).into_owned();
+        let text = String::from_utf8_lossy(&celaut_balancer::flat::text_bytes(&f)).into_owned();
         let line = |l: &str| l.starts_with("payment.min_confirmations=");
         assert!(!text.lines().any(line));
     }
@@ -60,7 +60,7 @@ fn the_bitcoin_contract_of_nodo_is_read() {
 
 /// Each value of the `min_confirmations` xattr is read as nodo reads it
 /// (`ledger_descriptors.declared_min_confirmations`): the same number, nothing when absent,
-/// or refused. nodo also reads digits of other scripts; the app reads only ASCII.
+/// or refused. Both read the integer under rule 5.2: ASCII digits, no sign, no space, no leading zero.
 #[test]
 fn the_min_confirmations_of_nodo_are_read_as_nodo_reads_them() {
     let v = vectors();
@@ -86,12 +86,7 @@ fn the_min_confirmations_of_nodo_are_read_as_nodo_reads_them() {
             ..Default::default()
         };
         let ours = declared_min_confirmations(&contract);
-        let non_ascii = entries.iter().any(|e| !e.is_ascii());
         match (&case["number"], &case["error"]) {
-            (Value::Number(n), _) if non_ascii => {
-                assert!(n.as_u64().is_some());
-                assert!(ours.is_err(), "{case}: only ASCII is read");
-            }
             (Value::Number(n), _) => {
                 assert_eq!(ours.unwrap(), Some(n.as_u64().unwrap() as u32), "{case}")
             }
@@ -111,9 +106,9 @@ fn only_the_ledger_and_protocol_of_nodo_are_taken_as_nodo_s() {
         let mut r = rate(&v, key);
         let contract = r.contract.as_mut().unwrap();
         let formal = &mut contract.protocol.as_mut().unwrap().formal;
-        let mut text = celaut_wire::formal_stub::text_bytes(formal);
+        let mut text = celaut_balancer::flat::text_bytes(formal);
         text.push(b'x');
-        *formal = celaut_wire::formal_stub::from_text(&text);
+        *formal = celaut_balancer::flat::from_authoring(&text);
         let peer = Peer {
             payment_contracts: vec![r],
             ..Default::default()
@@ -127,9 +122,9 @@ fn only_the_ledger_and_protocol_of_nodo_are_taken_as_nodo_s() {
         let mut r = rate(&v, key);
         let contract = r.contract.as_mut().unwrap();
         let formal = &mut contract.ledger.as_mut().unwrap().formal;
-        let mut text = celaut_wire::formal_stub::text_bytes(formal);
+        let mut text = celaut_balancer::flat::text_bytes(formal);
         text.push(b'x');
-        *formal = celaut_wire::formal_stub::from_text(&text);
+        *formal = celaut_balancer::flat::from_authoring(&text);
         let peer = Peer {
             payment_contracts: vec![r],
             ..Default::default()

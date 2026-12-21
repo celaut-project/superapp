@@ -214,6 +214,9 @@ pub struct NodeInfo {
     pub peer_id: String,
     /// The `Peer`, signed by that identity.
     pub peer: Peer,
+    /// The contract of each entry of `peer.payment_contracts` in the wire form, for a `Payment`
+    /// ([`peer::WireContract`]). The `Peer` itself has flat formals.
+    pub payment_wire: std::sync::Arc<Vec<Option<peer::WireContract>>>,
 }
 
 /// A new client id: the 32 lowercase hex characters of a random UUID4.
@@ -304,6 +307,7 @@ pub async fn fetch_node_info_as<T: Transport>(
     Ok(NodeInfo {
         peer_id: certificate_peer_id.to_string(),
         peer: signed.peer,
+        payment_wire: std::sync::Arc::new(signed.payment_wire),
     })
 }
 

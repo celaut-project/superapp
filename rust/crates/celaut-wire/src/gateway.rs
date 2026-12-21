@@ -300,7 +300,7 @@ pub struct SignedOffer {
 }
 
 fn read_offer(signed: Signed, peer_id: &str) -> Result<SignedOffer, WireError> {
-    let offer = crate::offer::verify(&signed, peer_id)
+    let offer = crate::offer::verify_flat(&signed, peer_id)
         .map_err(|e| signed_error("the offer of the node", e))?;
     Ok(SignedOffer { offer, signed })
 }
@@ -441,6 +441,9 @@ pub struct ResourceChange {
 /// With an empty `change` the request changes nothing and the answer holds the current state.
 /// The node takes its fee from the balance of the instance, not from the client.
 ///
+/// The messages have no bibliography, so the formals are in catalog form on the wire. The caller gives
+/// and gets flat formals ([`crate::flat`]).
+///
 /// A receiver drops an all-default message (it has no bytes), so no part means an empty state.
 pub async fn modify_system_resources<T: Transport>(
     transport: &T,
@@ -448,8 +451,11 @@ pub async fn modify_system_resources<T: Transport>(
     client_id: &str,
     change: ResourceChange,
 ) -> Result<InstanceState, WireError> {
+    // The request has no bibliography: the formals go in catalog form (see `crate::flat`).
+    let mut resources = change.resources;
+    crate::flat::quantities_to_catalog(&mut resources);
     let input = ModifyServiceSystemResourcesInput {
-        resources: change.resources,
+        resources,
         service_token: token.to_string(),
         devices: change.devices,
         hibernated: change.hibernated,
@@ -464,10 +470,12 @@ pub async fn modify_system_resources<T: Transport>(
             &[1],
         )
         .await?;
-    match answer.iter().find(|p| p.index == 1) {
-        Some(part) => decode(part, "the InstanceState"),
-        None => Ok(InstanceState::default()),
-    }
+    let mut state: InstanceState = match answer.iter().find(|p| p.index == 1) {
+        Some(part) => decode(part, "the InstanceState")?,
+        None => InstanceState::default(),
+    };
+    crate::flat::catalog_quantities(&mut state.resources);
+    Ok(state)
 }
 
 fn client_part(index: i32, client_id: &str) -> Part {

@@ -74,7 +74,8 @@ nodo takes BTC on-chain (issue nodo#340):
   receiving address. `mu_per_unit` is MU per satoshi (`MU_PER_SATOSHI`). Since nodo
   c2a61f6f the ledger is the formal of `contract/descriptors/ledgers/bitcoin-<network>.descriptor`
   and the protocol the formal of `contract/descriptors/contracts/payment/bitcoin-p2wpkh.descriptor`: the app takes
-  the network from the tag when both are those bytes (`celaut-client/src/payment_descriptors.rs`),
+  the network from the tag when the authoring text of both is the text of those files (since nodo `ad575e89` the
+  formal is a list of parts, see `wire.md`) (`celaut-client/src/payment_descriptors.rs`),
   and reads `chain=bitcoin` and `network=mainnet|testnet|signet|regtest` only for older nodes.
 - To pay: one transaction with an output of the amount or more to `script`, and an
   `OP_RETURN` output whose data is the UTF-8 deposit token (80 bytes or less).
@@ -106,8 +107,8 @@ whose transaction the server does not know (the broadcast failed).
 
 **How many confirmations.** nodo (#626, c2a61f6f) advertises `MIN_CONFIRMATIONS` as the
 `min_confirmations` xattr of the contract (`contract_xattrs.py`). The app reads it as nodo's
-`ledger_descriptors.declared_min_confirmations` does (last entry, base 10, from 1 to 36, ASCII
-only); a contract with another value is skipped, as nodo does. A `payment.min_confirmations=`
+`ledger_descriptors.declared_min_confirmations` does (last entry, ASCII digits with no sign and no
+leading zero, from 1 to 36); a contract with another value is skipped, as nodo does. A `payment.min_confirmations=`
 line of a formal is not read. The app waits for 6 when the node gives no value. 6 is more than nodo's default 1 and is about one hour, well
 inside the 6-hour life of the token. The app never waits for more than 36 (about 6 hours).
 

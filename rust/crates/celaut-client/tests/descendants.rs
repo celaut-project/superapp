@@ -26,7 +26,7 @@ use celaut_wire::descriptors::{MOVEMENT_KINDS, RATE_TUNNEL_OPEN};
 use celaut_wire::hash::{self, parse_id};
 use celaut_wire::receipt::{self, DIRECTION_IN};
 use celaut_wire::statement::{
-    self, account_ref, genesis_hash, instance_ref, movement_hash, Rates, StatementError,
+    self, account_ref, genesis_hash, instance_ref, Rates, StatementError,
     RATE_STATEMENT_QUERY, RATE_STATEMENT_ROW,
 };
 use celaut_wire::{ReceiptEvent, StreamReceipt, Transport, TunnelOpener, WireError};
@@ -110,10 +110,7 @@ fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
         _ => detail.to_string(),
     };
     Some(Policy {
-        descriptor: Some(Descriptor {
-            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
-            ..Default::default()
-        }),
+        descriptor: Some(common::descriptor_of(formal)),
         value: value.into_bytes(),
     })
 }
@@ -154,7 +151,7 @@ fn statement_of(
             instance_ref: parse_id(mref),
             prev_hash: prev.clone(),
         };
-        prev = movement_hash(&m);
+        prev = common::movement_hash(&m);
         movements.push(m);
     }
     let head_seq = from + rows.len() as u64 - 1;
@@ -178,7 +175,7 @@ fn statement_of(
 
 /// The `Signed` statement, as the node of `SEED` sends it.
 fn signed(s: BalanceStatement) -> Signed {
-    let (signed, id) = statement::sign_with_seed(&s, &SEED).unwrap();
+    let (signed, id) = common::sign_statement(&s, &SEED);
     assert_eq!(id, peer_id());
     signed
 }
@@ -762,7 +759,7 @@ fn signed_peer(rates: &[(&str, &str)]) -> Signed {
         .iter()
         .map(|(formal, v)| Rate {
             descriptor: Some(Descriptor {
-                formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
+                formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
                 ..Default::default()
             }),
             value: amount(v),
@@ -770,7 +767,7 @@ fn signed_peer(rates: &[(&str, &str)]) -> Signed {
         })
         .collect();
     peer.rates.sort_by(|a, b| {
-        let f = |r: &Rate| r.descriptor.as_ref().map(|d| celaut_wire::formal_stub::text_bytes(&d.formal));
+        let f = |r: &Rate| r.descriptor.as_ref().map(|d| celaut_balancer::flat::text_bytes(&d.formal));
         f(a).cmp(&f(b))
     });
     let (signed, id) = celaut_wire::signed::sign_with_seed(
@@ -1067,7 +1064,7 @@ async fn a_paged_read_is_not_a_proof_that_the_account_is_alive() {
     );
     let mut paged = full.clone();
     paged.movements.truncate(1);
-    let first_hash = movement_hash(&full.movements[0]).unwrap();
+    let first_hash = common::movement_hash(&full.movements[0]).unwrap();
     let t = Fixed::with_statements(vec![paged]);
     let v = read(&data, &root, &t, 2, u128::MAX).await.unwrap();
     assert_eq!(v.next_from_seq, Some(2));

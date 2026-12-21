@@ -57,9 +57,7 @@ pub const ACCOUNT_PREFIX: &str = "celaut-ledger-account:";
 /// The prefix of the `instance_ref` of an instance token.
 pub const INSTANCE_PREFIX: &str = "celaut-ledger-instance:";
 
-pub use crate::descriptors::{
-    RATE_STATEMENT_QUERY, RATE_STATEMENT_QUERY_HASH, RATE_STATEMENT_ROW, RATE_STATEMENT_ROW_HASH,
-};
+pub use crate::descriptors::{RATE_STATEMENT_QUERY, RATE_STATEMENT_ROW};
 
 /// The most movements that a node gives in one answer (`ledger.MAX_STATEMENT_ROWS`, the
 /// default of nodo). An operator can set a lower limit, so this is the most that a read
@@ -221,18 +219,20 @@ pub struct Rates {
     pub row_mu: u128,
 }
 
-/// The general rate (the one with no scope) of the `Peer` whose rate has the local hash `rate_hash`
-/// (for example [`RATE_STATEMENT_QUERY_HASH`]), in MU. A rate is a `Descriptor`: nodes compare it by the
-/// structure of its formal, never by its tags. `bibliography` is the one of the `Signed` that held the
-/// `Peer`. `None` if the `Peer` does not announce it, or not as an integer (rule 5.2: no leading zero),
-/// or the bibliography is not valid: then the app does not know the cost.
-pub fn peer_rate(peer: &Peer, bibliography: &[Descriptor], rate_hash: &str) -> Option<u128> {
+/// The general rate (the one with no scope) of the `Peer` whose rate is the descriptor with the authoring
+/// text `rate` (for example [`RATE_STATEMENT_QUERY`]), in MU. A rate is a `Descriptor`: nodes compare it by
+/// the structure of its formal, never by its tags. The ids of all the files of the contract are Blake2b-256,
+/// so the authoring text of a formal is the same for the same structure ([`Bibliography::authoring`]).
+/// `bibliography` is the one of the `Signed` that held the `Peer`. A formal that is flat (one text part, see
+/// [`crate::flat`]) needs none. `None` if the `Peer` does not announce the rate, or not as an integer (rule
+/// 5.2: no leading zero), or the bibliography is not valid: then the app does not know the cost.
+pub fn peer_rate(peer: &Peer, bibliography: &[Descriptor], rate: &str) -> Option<u128> {
     let bibliography = Bibliography::new(bibliography).ok()?;
     let entry = peer.rates.iter().find(|e| {
         e.scope.is_empty()
             && e.descriptor
                 .as_ref()
-                .is_some_and(|d| bibliography.local_hash(&d.formal).is_ok_and(|hash| hash == rate_hash))
+                .is_some_and(|d| bibliography.is_authoring(&d.formal, rate.as_bytes()))
     })?;
     integer_of(&entry.value.as_ref()?.n)
 }
@@ -243,8 +243,8 @@ impl Rates {
     /// decimal integer: then the app does not know the cost and must not read.
     pub fn from_peer(peer: &Peer, bibliography: &[Descriptor]) -> Option<Rates> {
         Some(Rates {
-            query_mu: peer_rate(peer, bibliography, RATE_STATEMENT_QUERY_HASH)?,
-            row_mu: peer_rate(peer, bibliography, RATE_STATEMENT_ROW_HASH)?,
+            query_mu: peer_rate(peer, bibliography, RATE_STATEMENT_QUERY)?,
+            row_mu: peer_rate(peer, bibliography, RATE_STATEMENT_ROW)?,
         })
     }
 

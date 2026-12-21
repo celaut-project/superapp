@@ -54,7 +54,7 @@ of the tag with `celaut_balancer::ledger_chain`: the part before the first `-`. 
 - Breaking: `Configuration.spec_slot` (field 2) is removed. `Configuration.initial_mu` moved from field 3 to
   field 2. Celaut never set `spec_slot`. It sets `initial_mu` through the generated type, so the code did not change.
 
-`contract.lock` now pins nodo dev `5c66f185`, and the files of the contract that Celaut copies are
+`contract.lock` pinned nodo dev `5c66f185` at that time, and the files of the contract that Celaut copies are
 written from it by `scripts/sync_contract.py`. Since `c2a61f6f` the contract has this change that
 matters to Celaut:
 
@@ -83,6 +83,34 @@ that matter to Celaut:
 - Only comments in `celaut.proto`: the comment of `Descriptor` defines the line `class` and the class
   descriptor, and some comments moved or became shorter. The text of the types is a part of each schema,
   so the ids of the schemas changed too.
+
+`contract.lock` then moved to nodo dev `ad575e89` (292 commits after `68823822`, with issue #169). Since
+`dd19a1e4` the contract has these changes that matter to Celaut:
+
+- Breaking for each descriptor: `Descriptor.formal` is no longer bytes. It is a list of `FormalPart`: text, or
+  a reference (an index) into the `bibliography` of the artifact that holds the descriptor (`Service`,
+  `Signed.Body`, `Payment`, `PoWRequired`). A reference holds no digest. A message with no bibliography (a
+  request of `ModifyServiceSystemResources`, `TunnelRequest.policies`) holds the formals in catalog form: a
+  reference is the index of a file in the sorted list of the files of the node.
+- The ids in the formals are Blake2b-256 and each one is the id of a file of `contract/descriptors/`, so the
+  *authoring text* of a formal (its text, with each reference written as the id of the entry that it names)
+  is the same for the same structure. The constants that Celaut compares (`celaut-balancer/src/descriptors.rs`,
+  `celaut-client/src/payment_descriptors.rs`, `celaut-wire/src/descriptors.rs`) are the authoring texts of the
+  files of nodo `ad575e89`. All the ids in them are new. `celaut-wire/src/formal.rs` reads the parts, checks
+  the bibliography (normal form, references in range, no cycle) and gives the authoring text.
+- The client reads each formal one time, when it takes a `Peer`, an offer or a service in
+  (`celaut-wire/src/flat.rs`), and keeps the *flat form*: one text part with the authoring text. The balancer
+  and the rest of the client read the flat form with no bibliography. The messages that the client signs or
+  sends back (the `Payment`, the `PoWRequired` bibliography) keep the wire form.
+- The schemas of the signed types are files of `contract/descriptors/schemas/` and `documents/`. The code of
+  `celaut-wire/src/schema.rs` no longer builds them from the text of the proto.
+- A statement of the node that holds a movement kind, a rate or a setting compares it by the local hash
+  (`formal_parts.local_hash`) or by the authoring text. The tags and the prose never count.
+- The value of the xattr `min_confirmations` is read as integer under rule 5.2: ASCII digits, no sign, no
+  space, no `_` and no leading zero.
+- Not used by Celaut: `celaut.succession`, ML-DSA-87, and the transport with blocks of the nodo client
+  (`block_skip`). A call that returns a signed `Peer` can be some megabytes when the client does not skip
+  the blocks. The app takes them in full.
 
 ## 1. Transport
 

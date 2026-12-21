@@ -610,7 +610,9 @@ impl<T: Transport> NodeSession<T> {
 
     /// The ERG payment contract of the node, from the checked advertisement.
     pub fn erg_payment(&self) -> Result<ErgPayment, ClientError> {
-        Ok(ErgPayment::of(&self.info.peer)?)
+        let mut payment = ErgPayment::of(&self.info.peer)?;
+        payment.wire = self.info.payment_wire.get(payment.rate_index).cloned().flatten();
+        Ok(payment)
     }
 
     /// The Bitcoin networks on which the node takes BTC, from the checked advertisement.
@@ -621,7 +623,9 @@ impl<T: Transport> NodeSession<T> {
     /// The BTC payment contract of the node on the Bitcoin network `network`, from the
     /// checked advertisement.
     pub fn btc_payment(&self, network: &str) -> Result<BtcPayment, ClientError> {
-        Ok(BtcPayment::of(&self.info.peer, network)?)
+        let mut payment = BtcPayment::of(&self.info.peer, network)?;
+        payment.wire = self.info.payment_wire.get(payment.rate_index).cloned().flatten();
+        Ok(payment)
     }
 
     /// `GenerateDepositToken` for this client. The node only writes the token in its
@@ -750,7 +754,7 @@ impl<T: Transport> NodeSession<T> {
     /// (`ModifyDeposit`), in MU: `modify_deposit_mu` in `Peer.rates` (Josemi, PR
     /// #148). `None` if the node advertises none: nodo charges nothing for it today.
     pub fn modify_deposit_fee(&self) -> Option<u128> {
-        celaut_wire::statement::peer_rate(&self.info.peer, MODIFY_DEPOSIT_FEE_KEY)
+        celaut_wire::statement::peer_rate(&self.info.peer, &[], MODIFY_DEPOSIT_FEE_KEY)
     }
 }
 
@@ -1103,7 +1107,6 @@ mod missing_rpc_tests {
 #[cfg(test)]
 mod support_chat_tests {
     use super::*;
-    use prost::Message;
     use celaut_proto::celaut::Signed;
 
     struct ChatTransport { entry: Signed, fails: bool }
@@ -1126,15 +1129,28 @@ mod support_chat_tests {
     fn vectors() -> serde_json::Value {
         serde_json::from_str(include_str!("../../celaut-wire/tests/data/node_chat.json")).unwrap()
     }
+    /// The `Signed` of a case, as nodo wrote it (`celaut-wire/tests/nodo_chat.rs`).
+    fn signed_of(case: &serde_json::Value) -> Signed {
+        let hex_of = |name: &str| hex::decode(case[name].as_str().unwrap()).unwrap();
+        let seed: [u8; 32] = hex_of("seed").try_into().unwrap();
+        let (mut signed, _) =
+            celaut_wire::signed::sign_bytes_with_seed(hex_of("content"), case["type"].as_str().unwrap(), vec![], &seed)
+                .unwrap();
+        if case["flip_signature"].as_bool().unwrap() {
+            signed.signature[0] ^= 1;
+        }
+        signed
+    }
     fn session(case: &serde_json::Value, fails: bool) -> NodeSession<ChatTransport> {
         let v = vectors();
         NodeSession {
-            transport: ChatTransport {
-                entry: Signed::decode(hex::decode(case["bytes"].as_str().unwrap()).unwrap().as_slice()).unwrap(),
-                fails,
-            },
+            transport: ChatTransport { entry: signed_of(case), fails },
             client_id: v["client_id"].as_str().unwrap().into(),
-            info: NodeInfo { peer_id: v["peer_id"].as_str().unwrap().into(), peer: Default::default() },
+            info: NodeInfo {
+                peer_id: v["peer_id"].as_str().unwrap().into(),
+                peer: Default::default(),
+                payment_wire: Default::default(),
+            },
         }
     }
     #[tokio::test]

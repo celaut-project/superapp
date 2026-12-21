@@ -408,7 +408,7 @@ impl ReadQuote {
 
 /// The rates of a node for a statement, from its checked advertisement.
 pub fn rates_of(peer: &Peer) -> Option<Rates> {
-    Rates::from_peer(peer)
+    Rates::from_peer(peer, &[])
 }
 
 /// The quote for the next read of `record`: the rows after the last one that the app
@@ -588,7 +588,7 @@ pub fn quote_tunnel(
         });
     }
     // nodo rates.rates_by_name: the rate is read by the formal of `tunnel-open`.
-    let open_mu = peer_rate(peer, celaut_wire::descriptors::RATE_TUNNEL_OPEN)
+    let open_mu = peer_rate(peer, &[], celaut_wire::descriptors::RATE_TUNNEL_OPEN)
         .ok_or(DescendantError::NoRates)?;
     Ok(TunnelQuote {
         key: key(&record.instance_id, &record.instance_ref),

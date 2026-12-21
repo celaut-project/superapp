@@ -7,6 +7,8 @@
 //!   channel on it. It gives the `peer_id` of the node.
 //! - [`transport`]: the [`Transport`] trait. One method sends bee-rpc parts to one
 //!   Gateway method and returns the parts of the answer. A test can replace it.
+//! - [`flat`]: the flat form of a formal, one text part with the authoring text. The client takes a message
+//!   in through it, and the balancer reads it.
 //! - [`gateway`]: the typed calls of the `Gateway`. What a node signs comes back as a `Signed`
 //!   and is checked against the `peer_id` of the connection.
 //! - [`relay`]: the call that gives a service to a node, and stops when the node
@@ -45,6 +47,7 @@ pub mod channel;
 pub mod chat;
 pub mod descriptors;
 pub mod error;
+pub mod flat;
 pub mod formal;
 pub mod gateway;
 pub mod hash;

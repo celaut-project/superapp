@@ -560,7 +560,7 @@ impl SpendingError {
 }
 
 fn rates(peer: &Peer) -> Result<Rates, SpendingError> {
-    Rates::from_peer(peer).ok_or(SpendingError::NoRates)
+    Rates::from_peer(peer, &[]).ok_or(SpendingError::NoRates)
 }
 
 /// The next read of the account of the client: the movements after the ones in `tally`

@@ -23,6 +23,7 @@ use celaut_balancer::amount;
 use celaut_proto::celaut::{Amount, Contract, Payment, Peer};
 
 use crate::payment_descriptors::{BITCOIN_P2WPKH, ERGO_P2PK, LEDGERS};
+use crate::peer::WireContract;
 
 /// The explorer that a node uses: the default of Ergo AppKit for mainnet. The node looks
 /// for the deposit box there. A node does not advertise its explorer, so the app uses
@@ -80,6 +81,11 @@ pub struct ErgPayment {
     pub script: Vec<u8>,
     /// The MU of the node for one nanoERG (`ContractRate.mu_per_unit`). More than 0.
     pub mu_per_nano_erg: u128,
+    /// The index of the contract in `Peer.payment_contracts`.
+    pub rate_index: usize,
+    /// The contract in the wire form, with its bibliography. `Payable` sends this one. The session sets it. With
+    /// `None` the `Payment` holds `contract` and no bibliography (a contract in the flat form, for a test).
+    pub wire: Option<WireContract>,
 }
 
 fn xattr<'a>(contract: &'a Contract, key: &str) -> Option<&'a [u8]> {
@@ -115,7 +121,7 @@ fn nodo_ledger(contract: &Contract) -> Option<&'static str> {
     let tag = ledger.tags.first()?;
     LEDGERS
         .iter()
-        .find(|(t, formal)| t == tag && celaut_wire::formal_stub::text_bytes(&ledger.formal) == formal.as_bytes())
+        .find(|(t, formal)| t == tag && celaut_balancer::flat::text_bytes(&ledger.formal) == formal.as_bytes())
         .map(|(t, _)| *t)
 }
 
@@ -135,7 +141,7 @@ fn chain_and_network(contract: &Contract) -> (Option<String>, Option<String>) {
 /// says how the deposit token is bound, and the app makes only that binding.
 // nodo:src/utils/payment_protocol.py:same_payment_protocol
 fn check_nodo_protocol(contract: &Contract, formal: &str) -> Result<(), DepositError> {
-    let protocol = contract.protocol.as_ref().map(|p| celaut_wire::formal_stub::text_bytes(&p.formal));
+    let protocol = contract.protocol.as_ref().map(|p| celaut_balancer::flat::text_bytes(&p.formal));
     if protocol.as_deref() == Some(formal.as_bytes()) {
         return Ok(());
     }
@@ -154,7 +160,7 @@ fn check_ledger(contract: &Contract) -> Result<(), DepositError> {
     let formal = contract
         .ledger
         .as_ref()
-        .map(|l| celaut_wire::formal_stub::text_bytes(&l.formal))
+        .map(|l| celaut_balancer::flat::text_bytes(&l.formal))
         .unwrap_or_default();
     let pairs = formal_pairs(&formal);
     let payment = payment_pairs(contract);
@@ -189,7 +195,7 @@ impl ErgPayment {
     /// a rate more than 0: the same contract that the balancer uses for the price
     /// ([`celaut_balancer::erg_rate`]).
     pub fn of(peer: &Peer) -> Result<Self, DepositError> {
-        for rate in &peer.payment_contracts {
+        for (rate_index, rate) in peer.payment_contracts.iter().enumerate() {
             let Some(contract) = &rate.contract else {
                 continue;
             };
@@ -214,6 +220,8 @@ impl ErgPayment {
                 contract: contract.clone(),
                 script,
                 mu_per_nano_erg,
+                rate_index,
+                wire: None,
             });
         }
         Err(DepositError::NoErgContract)
@@ -231,19 +239,30 @@ impl ErgPayment {
             .ok_or_else(|| DepositError::BadAmount("too large".into()))
     }
 
-    /// The `Payment` of `Payable`: the token, the contract without a change, and the MU
+    /// The contract of the `Payment`: the one that the node advertised, in the wire form.
+    fn contract_to_send(&self) -> Contract {
+        self.wire.as_ref().map_or_else(|| self.contract.clone(), |w| w.contract.clone())
+    }
+
+    /// The bibliography of the `Payment`: what the formals of the contract name. The node reads no
+    /// reference in its own files.
+    fn bibliography_to_send(&self) -> Vec<celaut_proto::celaut::Descriptor> {
+        self.wire.as_ref().map(|w| w.bibliography.clone()).unwrap_or_default()
+    }
+
+    /// The `Payment` of `Payable`: the token, the contract without a change (with its bibliography), and the MU
     /// that `nano_erg` buys.
     pub fn payment(&self, deposit_token: &str, nano_erg: u64) -> Result<Payment, DepositError> {
         check_deposit_token(deposit_token)?;
         Ok(Payment {
             deposit_token: deposit_token.to_string(),
-            contract: Some(self.contract.clone()),
+            contract: Some(self.contract_to_send()),
             amount: Some(Amount {
                 n: self.mu_for(nano_erg)?.to_string(),
             }),
             // No values of the payer: the formals of these protocols define none.
             xattrs: Vec::new(),
-            bibliography: Vec::new(),
+            bibliography: self.bibliography_to_send(),
         })
     }
 }
@@ -252,38 +271,11 @@ impl ErgPayment {
 /// payee needs (`nodo:src/utils/contract_xattrs.py`, `MIN_CONFIRMATIONS_KEY`, #626).
 pub const MIN_CONFIRMATIONS_KEY: &str = "min_confirmations";
 
-/// The whitespace that Python `str.strip` and `int` remove, in ASCII.
-fn is_python_ascii_space(b: u8) -> bool {
-    matches!(b, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r' | 0x1c..=0x1f)
-}
-
-/// The text of Python `int` in base 10, in ASCII: a sign, then digits with one `_` at most
-/// between two digits. Leading zeros are allowed. None if it is not one.
-fn python_int(text: &[u8]) -> Option<i128> {
-    let (negative, digits) = match text.split_first() {
-        Some((b'-', rest)) => (true, rest),
-        Some((b'+', rest)) => (false, rest),
-        _ => (false, text),
-    };
-    if digits.first().is_none_or(|b| !b.is_ascii_digit())
-        || digits.last().is_none_or(|b| !b.is_ascii_digit())
-        || digits.windows(2).any(|w| w == b"__")
-        || !digits.iter().all(|b| b.is_ascii_digit() || *b == b'_')
-    {
-        return None;
-    }
-    // A number this long is out of every range that is checked; saturate it.
-    let mut n: i128 = 0;
-    for d in digits.iter().filter(|b| b.is_ascii_digit()) {
-        n = n.saturating_mul(10).saturating_add(i128::from(d - b'0'));
-    }
-    Some(if negative { -n } else { n })
-}
-
 /// The `min_confirmations` attribute of a payee's contract: `Ok(None)` when it is absent
 /// or empty, else a number from 1 to [`MAX_BTC_CONFIRMATIONS`]. The last entry of the key
-/// wins (`keyvalue.get`). Only ASCII is read: nodo also takes the digits of other scripts,
-/// which it never writes (`str(int(n))`).
+/// wins (`keyvalue.get`). The value follows rule 5.2 of `contract/descriptors/REASON.md`, as
+/// nodo reads it (`integer_text.integer_of`): ASCII digits only, no sign, no space, no `_` and
+/// no leading zero.
 // nodo:src/utils/ledger_descriptors.py:declared_min_confirmations
 pub fn declared_min_confirmations(contract: &Contract) -> Result<Option<u32>, DepositError> {
     let value = contract
@@ -297,22 +289,12 @@ pub fn declared_min_confirmations(contract: &Contract) -> Result<Option<u32>, De
         return Ok(None);
     }
     let shown = String::from_utf8_lossy(value);
-    if !value.is_ascii() {
-        return Err(DepositError::BadMinConfirmations(format!(
-            "{MIN_CONFIRMATIONS_KEY}={shown:?} is not ASCII"
-        )));
-    }
-    let start = value.iter().position(|b| !is_python_ascii_space(*b));
-    let end = value.iter().rposition(|b| !is_python_ascii_space(*b));
-    let trimmed = match (start, end) {
-        (Some(s), Some(e)) => &value[s..=e],
-        _ => &value[..0],
-    };
-    let number = python_int(trimmed).ok_or_else(|| {
-        DepositError::BadMinConfirmations(format!(
-            "{MIN_CONFIRMATIONS_KEY}={shown:?} is not an integer"
-        ))
-    })?;
+    let number = std::str::from_utf8(value)
+        .ok()
+        .and_then(celaut_wire::integer_text::integer_of)
+        .ok_or_else(|| {
+            DepositError::BadMinConfirmations(format!("{MIN_CONFIRMATIONS_KEY}={shown:?} is not an integer"))
+        })?;
     match u32::try_from(number) {
         Ok(n) if (1..=MAX_BTC_CONFIRMATIONS).contains(&n) => Ok(Some(n)),
         _ => Err(DepositError::BadMinConfirmations(format!(
@@ -345,6 +327,10 @@ pub struct BtcPayment {
     /// The confirmations that the node says it wants (the `min_confirmations` attribute of
     /// the contract), if it says it.
     pub min_confirmations: Option<u32>,
+    /// The index of the contract in `Peer.payment_contracts`.
+    pub rate_index: usize,
+    /// The contract in the wire form, with its bibliography ([`ErgPayment::wire`]).
+    pub wire: Option<WireContract>,
 }
 
 /// True for a P2WPKH scriptPubKey: `OP_0 PUSH20 <20 bytes>`.
@@ -367,7 +353,7 @@ fn on_bitcoin(contract: &Contract) -> bool {
 fn payment_pairs(contract: &Contract) -> Vec<(String, String)> {
     let mut pairs = formal_of(contract);
     if let Some(protocol) = &contract.protocol {
-        let mut own = formal_pairs(&celaut_wire::formal_stub::text_bytes(&protocol.formal));
+        let mut own = formal_pairs(&celaut_balancer::flat::text_bytes(&protocol.formal));
         own.extend(pairs);
         pairs = own;
     }
@@ -378,7 +364,7 @@ fn formal_of(contract: &Contract) -> Vec<(String, String)> {
     formal_pairs(&contract
         .ledger
         .as_ref()
-        .map(|l| celaut_wire::formal_stub::text_bytes(&l.formal))
+        .map(|l| celaut_balancer::flat::text_bytes(&l.formal))
         .unwrap_or_default())
 }
 
@@ -407,7 +393,7 @@ impl BtcPayment {
     pub fn of(peer: &Peer, network: &str) -> Result<Self, DepositError> {
         let mut other = None;
         let mut unusable = None;
-        for rate in &peer.payment_contracts {
+        for (rate_index, rate) in peer.payment_contracts.iter().enumerate() {
             let Some(contract) = &rate.contract else {
                 continue;
             };
@@ -465,6 +451,8 @@ impl BtcPayment {
                 mu_per_sat,
                 network: network.to_string(),
                 min_confirmations,
+                rate_index,
+                wire: None,
             });
         }
         if let Some(e) = unusable {
@@ -498,19 +486,29 @@ impl BtcPayment {
             .ok_or_else(|| DepositError::BadAmount("too large".into()))
     }
 
-    /// The `Payment` of `Payable`: the token, the contract without a change, and the MU
+    /// The contract of the `Payment`: the one that the node advertised, in the wire form.
+    fn contract_to_send(&self) -> Contract {
+        self.wire.as_ref().map_or_else(|| self.contract.clone(), |w| w.contract.clone())
+    }
+
+    /// The bibliography of the `Payment`: what the formals of the contract name.
+    fn bibliography_to_send(&self) -> Vec<celaut_proto::celaut::Descriptor> {
+        self.wire.as_ref().map(|w| w.bibliography.clone()).unwrap_or_default()
+    }
+
+    /// The `Payment` of `Payable`: the token, the contract without a change (with its bibliography), and the MU
     /// that `sat` buys.
     pub fn payment(&self, deposit_token: &str, sat: u64) -> Result<Payment, DepositError> {
         check_deposit_token(deposit_token)?;
         Ok(Payment {
             deposit_token: deposit_token.to_string(),
-            contract: Some(self.contract.clone()),
+            contract: Some(self.contract_to_send()),
             amount: Some(Amount {
                 n: self.mu_for(sat)?.to_string(),
             }),
             // No values of the payer: the formals of these protocols define none.
             xattrs: Vec::new(),
-            bibliography: Vec::new(),
+            bibliography: self.bibliography_to_send(),
         })
     }
 }

@@ -4,6 +4,8 @@
 //! The statements are made and signed with the statement code of `celaut-wire`, as a node
 //! does (`nodo:src/manager/balance_statement.py`); no real node answered these tests.
 
+mod common;
+
 use std::sync::Mutex;
 
 use bee_rpc::frame::Part;
@@ -18,7 +20,7 @@ use celaut_proto::celaut::{
 use celaut_wire::descriptors::MOVEMENT_KINDS;
 use celaut_wire::hash::parse_id;
 use celaut_wire::statement::{
-    self, account_ref, genesis_hash, instance_ref, movement_hash, KeptHead, Kind, Movement,
+    self, account_ref, genesis_hash, instance_ref, KeptHead, Kind, Movement,
     StatementError, VerifiedStatement, RATE_STATEMENT_QUERY, RATE_STATEMENT_ROW,
 };
 use celaut_wire::{Transport, WireError};
@@ -46,7 +48,7 @@ fn peer(query: Option<&str>, row: Option<&str>) -> Peer {
         if let Some(v) = value {
             p.rates.push(Rate {
                 descriptor: Some(Descriptor {
-                    formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
+                    formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
                     ..Default::default()
                 }),
                 value: Some(Amount { n: v.into() }),
@@ -80,10 +82,7 @@ fn kind_policy(kind: &str, detail: &str) -> Option<Policy> {
         _ => detail.to_string(),
     };
     Some(Policy {
-        descriptor: Some(Descriptor {
-            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
-            ..Default::default()
-        }),
+        descriptor: Some(common::descriptor_of(formal)),
         value: value.into_bytes(),
     })
 }
@@ -138,7 +137,7 @@ fn statement(account: &str, head: Option<&Head>, rows: &[Row], oldest: u64) -> (
             instance_ref: parse_id(iref),
             prev_hash: h.hash.clone(),
         };
-        h.hash = movement_hash(&m);
+        h.hash = common::movement_hash(&m);
         movements.push(m);
     }
     let s = BalanceStatement {
@@ -204,7 +203,7 @@ impl Transport for Fixed {
                 .retain(|m| m.seq >= from_seq && (to_seq == 0 || m.seq <= to_seq));
         }
         // The node signs the statement (`Signed` `BalanceStatement`).
-        let (signed, _) = statement::sign_with_seed(&answer, &SEED).unwrap();
+        let (signed, _) = common::sign_statement(&answer, &SEED);
         Ok(vec![Part::new(1, signed.encode_to_vec())])
     }
 }

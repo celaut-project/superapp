@@ -468,17 +468,26 @@ async fn scan_container(
     Ok(())
 }
 
-async fn scan(src: &mut ServiceBytes, info: &mut ServiceInfo) -> Result<(), PackageError> {
+async fn scan(
+    src: &mut ServiceBytes,
+    info: &mut ServiceInfo,
+    bibliography: &mut Vec<Descriptor>,
+) -> Result<(), PackageError> {
     while let Some(tag) = src.varint().await? {
         let (field, wire_type) = (tag >> 3, tag & 7);
         // nodo c2a61f6f `celaut.proto` `Service`: 1 schema (not read), 2 prose, 3 container,
-        // 4 api, 5 network, 6 possible_environment_workload, 7 initial_environment_workload.
-        if wire_type != 2 || !(2..=7).contains(&field) {
+        // 4 api, 5 network, 6 possible_environment_workload, 7 initial_environment_workload, 8 bibliography.
+        if wire_type != 2 || !(2..=8).contains(&field) {
             src.skip_value(wire_type).await?;
             continue;
         }
         let len = src.need_varint().await?;
         match field {
+            // An entry that is too large is a placeholder: the formals that name it cannot be read.
+            8 => {
+                let entry = part::<Descriptor>(src, len, "a bibliography entry").await?;
+                keep(bibliography, entry.unwrap_or_default())?;
+            }
             2 => {
                 if len > MAX_ENTRY {
                     return Err(invalid("the prose of the Service is too long"));
@@ -518,6 +527,21 @@ async fn scan(src: &mut ServiceBytes, info: &mut ServiceInfo) -> Result<(), Pack
     Ok(())
 }
 
+/// Read the quantities of the container through the bibliography of the Service, so that the balancer
+/// reads them flat (`celaut_wire::flat`). A bibliography that is not valid, or a formal that it does not
+/// answer, leaves the quantities as they are: the balancer does not know a formal with a reference.
+fn flatten_resources(info: &mut ServiceInfo, bibliography: &[Descriptor]) {
+    let Some(resources) = info.resources.as_mut() else {
+        return;
+    };
+    if let Ok(bibliography) = celaut_wire::formal::Bibliography::new(bibliography) {
+        let mut flat = resources.clone();
+        if celaut_wire::flat::resources(&mut flat, &bibliography).is_ok() {
+            *resources = flat;
+        }
+    }
+}
+
 /// Read what the service says about itself from the Buffers of a service (`GetService`,
 /// or a package through [`read`]). With a `skipper`, the node is asked not to send the block of
 /// the filesystem, so it is not even received. With `limit`, a stream of more bytes than that ends
@@ -533,12 +557,14 @@ pub async fn read_service_info(
 
 async fn read_info(mut src: ServiceBytes) -> Result<ServiceInfo, PackageError> {
     let mut info = ServiceInfo::default();
-    match scan(&mut src, &mut info).await {
+    let mut bibliography = Vec::new();
+    match scan(&mut src, &mut info, &mut bibliography).await {
         Ok(()) => {}
         // The reader ended at the limit, in the middle of the service: not a cut service.
         Err(_) if src.limit_hit => {}
         Err(e) => return Err(e),
     }
+    flatten_resources(&mut info, &bibliography);
     info.truncated = src.limit_hit;
     info.parts_skipped = src.skipped;
     info.blocks_skipped = src.blocks_skipped;
@@ -646,7 +672,7 @@ mod tests {
             .unwrap();
         vec![Quantity {
             descriptor: Some(Descriptor {
-                formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
+                formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
                 ..Default::default()
             }),
             value: Some(1_000_000),
@@ -693,7 +719,7 @@ mod tests {
                         descriptor: Some(Descriptor {
                             tags: vec!["api.example.org".into()],
                             prose: "The API".into(),
-                            formal: celaut_wire::formal_stub::from_text(b"pow.chain=ergo"),
+                            formal: celaut_balancer::flat::from_authoring(b"pow.chain=ergo"),
                         }),
                         value: Vec::new(),
                     }),
@@ -798,6 +824,29 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_resources_are_flat_after_the_read_of_the_bibliography_of_the_service() {
+        use celaut_proto::celaut::{formal_part::Part, FormalPart};
+        let part = |part| FormalPart { part: Some(part) };
+        let mut service = service(10, &[]);
+        let resources = service.container.as_mut().unwrap().resources.as_mut().unwrap();
+        // The formal of the memory names the entry 0 of the bibliography, written after the container.
+        let named = Descriptor { formal: vec![part(Part::Text(b"leaf".to_vec()))], ..Default::default() };
+        resources.at_init[0].descriptor = Some(Descriptor {
+            formal: vec![part(Part::Text(b"name=".to_vec())), part(Part::Ref(0))],
+            ..Default::default()
+        });
+        service.bibliography = vec![named.clone()];
+        let id = celaut_wire::formal::Bibliography::new(&service.bibliography)
+            .unwrap()
+            .authoring(&[part(Part::Ref(0))])
+            .unwrap();
+        let info = read_service_info(package(&service.encode_to_vec(), 4096), None, None).await.unwrap();
+        let first = &info.resources.unwrap().at_init[0];
+        let text = celaut_balancer::flat::authoring(&first.descriptor.as_ref().unwrap().formal).unwrap();
+        assert_eq!(String::from_utf8(text).unwrap(), format!("name={}", String::from_utf8(id).unwrap()));
+    }
+
+    #[tokio::test]
     async fn every_part_is_read_after_a_large_filesystem() {
         let bytes = service(300_000, &["API_KEY", "DB_PASSWORD"]).encode_to_vec();
         for size in [1, 7, 4096, 1 << 20] {
@@ -826,7 +875,7 @@ mod tests {
             let domain = info.networks[0].domain.as_ref().unwrap();
             let domain = domain.descriptor.as_ref().unwrap();
             assert_eq!(domain.tags, vec!["api.example.org".to_string()]);
-            assert_eq!(celaut_wire::formal_stub::text_bytes(&domain.formal), b"pow.chain=ergo");
+            assert_eq!(celaut_balancer::flat::text_bytes(&domain.formal), b"pow.chain=ergo");
             assert_eq!(info.workloads.len(), 1);
             assert_eq!(info.workloads[0].any_of[0].workloads[0].count, 3);
             assert_eq!(info.initial_workloads.len(), 1);

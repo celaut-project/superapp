@@ -124,7 +124,7 @@ async fn session_priced(
             "modify_resources_mu" => peer.rates.push(rate_of(MODIFY_RESOURCES, v)),
             "scarcity_max_multiplier" => peer.promises.push(Policy {
                 descriptor: Some(Descriptor {
-                    formal: celaut_wire::formal_stub::from_text(SCARCITY_MAX.as_bytes()),
+                    formal: celaut_balancer::flat::from_authoring(SCARCITY_MAX.as_bytes()),
                     ..Default::default()
                 }),
                 value: v.as_bytes().to_vec(),
@@ -139,7 +139,7 @@ async fn session_priced(
 fn rate_of(formal: &str, n: &str) -> Rate {
     Rate {
         descriptor: Some(Descriptor {
-            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
+            formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
             ..Default::default()
         }),
         value: mu(n),
@@ -420,7 +420,7 @@ fn resources(quota: Option<u64>, period: Option<u64>, mem: Option<u64>) -> Sysre
 fn quantity(formal: &str, value: u64) -> Quantity {
     Quantity {
         descriptor: Some(Descriptor {
-            formal: celaut_wire::formal_stub::from_text(formal.as_bytes()),
+            formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
             ..Default::default()
         }),
         value: Some(value),
@@ -447,6 +447,12 @@ fn change_answer(sysreq: Sysresources, balance: &str) -> Vec<Buffer> {
 }
 
 /// The request of the call `n`: the input (index 1) and the father Client (index 2).
+/// The quantities as the node gets them: the request has no bibliography, so the formals are in catalog form.
+fn catalog(mut quantities: Vec<Quantity>) -> Vec<Quantity> {
+    celaut_wire::flat::quantities_to_catalog(&mut quantities);
+    quantities
+}
+
 fn resource_request(s: &NodeSession<FixedStreams>, n: usize) -> ModifyServiceSystemResourcesInput {
     let (method, parts) = s.transport().request(n);
     assert_eq!(method, "ModifyServiceSystemResources");
@@ -532,7 +538,7 @@ async fn wake_sends_the_three_fields_and_gives_the_resources_now() {
     let input = resource_request(&s, 2);
     assert_eq!(input.service_token, "instance-token");
     assert_eq!(input.hibernated, Some(false));
-    let sent = resource_quantities(&resources(Some(50_000), Some(100_000), Some(1 << 30)));
+    let sent = catalog(resource_quantities(&resources(Some(50_000), Some(100_000), Some(1 << 30))));
     assert_eq!(input.resources, sent);
     // No part: balance 0 and no resources, not an error.
     let empty = s.wake("instance-token", &stored).await.unwrap();
@@ -735,7 +741,7 @@ async fn quotes_skip_a_node_whose_announced_schedule_says_that_it_is_closed() {
         let end = (minute + to).rem_euclid(1440);
         Policy {
             descriptor: Some(Descriptor {
-                formal: celaut_wire::formal_stub::from_text(SCHEDULE.as_bytes()),
+                formal: celaut_balancer::flat::from_authoring(SCHEDULE.as_bytes()),
                 ..Default::default()
             }),
             value: format!("{start}-{end}").into_bytes(),
@@ -996,7 +1002,7 @@ mod hibernation_record {
         assert_eq!(input.hibernated, Some(false));
         assert_eq!(
             input.resources,
-            resource_quantities(&NOW.to_sysresources())
+            catalog(resource_quantities(&NOW.to_sysresources()))
         );
         let r = record(&db);
         assert_eq!(r.hibernated_at, None);

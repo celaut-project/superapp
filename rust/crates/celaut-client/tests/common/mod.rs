@@ -2,12 +2,16 @@
 #![allow(dead_code)]
 
 use std::collections::VecDeque;
-use std::sync::Mutex;
+use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
 
 use bee_rpc::buffer::buffer::Head;
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
-use celaut_proto::celaut::{Peer, Signed};
+use celaut_proto::celaut::{BalanceMovement, BalanceStatement, Descriptor, FormalPart, Hash, Peer, Signed};
+use celaut_wire::catalog::Catalog;
+use celaut_wire::formal::Bibliography;
+use celaut_wire::signed::sign_with_places;
 use celaut_wire::{Transport, WireError};
 use prost::Message;
 use serde::Deserialize;
@@ -151,4 +155,52 @@ impl Transport for FixedStreams {
         );
         Ok(out)
     }
+}
+
+// ─── The descriptors of a movement kind, in the form that nodo writes ───────────────────────
+
+/// The files of the contract that the kinds of a movement name. They are the ones of the tests of `celaut-wire`
+/// (`tests/contract/descriptors/`, copied by `contract.lock`).
+pub fn catalog() -> &'static Catalog {
+    static CATALOG: OnceLock<Catalog> = OnceLock::new();
+    CATALOG.get_or_init(|| {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../celaut-wire/tests/contract/descriptors");
+        Catalog::with_directories(&[dir.as_path()]).unwrap()
+    })
+}
+
+/// Each file of the catalog as a descriptor in catalog form: the index of an entry is the index of its file.
+fn universe() -> &'static [Descriptor] {
+    static UNIVERSE: OnceLock<Vec<Descriptor>> = OnceLock::new();
+    UNIVERSE.get_or_init(|| {
+        let catalog = catalog();
+        catalog.files().iter().map(|f| catalog.descriptor(&f.rel).unwrap()).collect()
+    })
+}
+
+thread_local! {
+    static BIBLIOGRAPHY: Bibliography<'static> = Bibliography::new(universe()).unwrap();
+}
+
+/// The descriptor with this authoring text (the text of a file after `=== formal`), in catalog form.
+pub fn descriptor_of(authoring: &str) -> Descriptor {
+    Descriptor { tags: vec![], prose: String::new(), formal: catalog().convert(authoring.as_bytes(), false) }
+}
+
+/// The hash of a movement whose kind is in catalog form.
+pub fn movement_hash(m: &BalanceMovement) -> Option<Hash> {
+    BIBLIOGRAPHY.with(|bibliography| celaut_wire::statement::movement_hash(m, bibliography))
+}
+
+fn statement_places(s: &mut BalanceStatement) -> Vec<&mut Vec<FormalPart>> {
+    s.movements
+        .iter_mut()
+        .filter_map(|m| m.kind.as_mut().and_then(|k| k.descriptor.as_mut()).map(|d| &mut d.formal))
+        .collect()
+}
+
+/// Sign a statement whose movements have kinds in catalog form, with the bibliography that nodo would write.
+pub fn sign_statement(s: &BalanceStatement, seed: &[u8; 32]) -> (Signed, String) {
+    let mut copy = s.clone();
+    sign_with_places(catalog(), &mut copy, statement_places, "celaut.BalanceStatement", seed).unwrap()
 }

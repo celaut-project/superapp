@@ -89,7 +89,7 @@ impl StoredReceipt {
         let signed = self.receipt()?;
         let body = Body::decode(signed.body.as_slice()).ok()?;
         let context = body.context.unwrap_or_default();
-        if !celaut_wire::signed::context_is(&context, receipt::CHECKPOINT_TYPE) {
+        if !celaut_wire::signed::context_is(&context, &body.bibliography, receipt::CHECKPOINT_TYPE) {
             return None;
         }
         TunnelCheckpoint::decode(body.content.as_slice()).ok()
