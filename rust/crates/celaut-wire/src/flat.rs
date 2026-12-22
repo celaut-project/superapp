@@ -22,10 +22,10 @@ use celaut_proto::celaut::{
 };
 
 use crate::descriptors::{catalog_form, NODO_CATALOG};
-use crate::formal::{self, Bibliography, FormalError};
+use crate::formal::{self, Authoring, Bibliography, FormalError};
 
 /// The flat formal of `parts`: the authoring text as one text part. An empty formal stays empty.
-pub fn flatten(bibliography: &Bibliography<'_>, parts: &[FormalPart]) -> Result<Vec<FormalPart>, FormalError> {
+pub fn flatten(bibliography: &impl Authoring, parts: &[FormalPart]) -> Result<Vec<FormalPart>, FormalError> {
     let text = bibliography.authoring(parts)?;
     Ok(if text.is_empty() { Vec::new() } else { vec![formal::text(&text)] })
 }
@@ -42,7 +42,7 @@ pub fn authoring(parts: &[FormalPart]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-fn descriptor(bibliography: &Bibliography<'_>, d: &mut Option<Descriptor>) -> Result<(), FormalError> {
+fn descriptor(bibliography: &impl Authoring, d: &mut Option<Descriptor>) -> Result<(), FormalError> {
     if let Some(d) = d {
         d.formal = flatten(bibliography, &d.formal)?;
     }
@@ -53,7 +53,7 @@ fn policies(bibliography: &Bibliography<'_>, list: &mut [Policy]) -> Result<(), 
     list.iter_mut().try_for_each(|p| descriptor(bibliography, &mut p.descriptor))
 }
 
-fn quantities(bibliography: &Bibliography<'_>, list: &mut [Quantity]) -> Result<(), FormalError> {
+fn quantities(bibliography: &impl Authoring, list: &mut [Quantity]) -> Result<(), FormalError> {
     list.iter_mut().try_for_each(|q| descriptor(bibliography, &mut q.descriptor))
 }
 
@@ -103,7 +103,7 @@ pub fn quote(quote: &mut EstimatedCost, bibliography: &Bibliography<'_>) -> Resu
 
 /// Make flat the quantities of the resources of a container. `bibliography` is the one of
 /// the `Service`.
-pub fn resources(resources: &mut Resources, bibliography: &Bibliography<'_>) -> Result<(), FormalError> {
+pub fn resources(resources: &mut Resources, bibliography: &impl Authoring) -> Result<(), FormalError> {
     quantities(bibliography, &mut resources.at_init)?;
     quantities(bibliography, &mut resources.at_most)?;
     quantities(bibliography, &mut resources.benchmarks)

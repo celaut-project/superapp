@@ -22,10 +22,10 @@ use super::celaut_package::package_error;
 use super::celaut_service::{forget_if_broken, service_id, session, NodeAddress};
 
 /// The most that the app reads from a node to describe a service, in bytes. The app asks
-/// the node to skip the block of the filesystem, so a service is a few kilobytes plus what
-/// was on the way when the request arrived. This is for a node that does not skip, which
-/// sends the filesystem before the interface and the networks: a larger service is then
-/// described only by what comes before it.
+/// the node to skip the block of the filesystem. What stays is mostly the bibliography, the
+/// last field, which can be more than 100 MiB. A node that does not skip also sends the
+/// filesystem, before the interface and the networks: a larger service is then described
+/// only by what comes before it.
 pub(crate) const NODE_READ_LIMIT: u64 = 128 * 1024 * 1024;
 
 /// A protocol of an interface or of a network.
@@ -314,10 +314,12 @@ pub(crate) fn view_of(info: ServiceInfo) -> ServiceInfoView {
 
 /// What the service `service_id_hex` says about itself. The app reads it from the file of
 /// the service in the library if it has one. If not, from `node` (a node that has the
-/// service), which is asked to skip the block of the filesystem, so the read takes a few
-/// kilobytes. A node that does not skip sends the whole service: the app stops after
-/// 128 MiB and gives what came before, with `truncated` set. The app never keeps the
-/// filesystem, so the memory that this takes does not depend on the size of the service.
+/// service), which is asked to skip the block of the filesystem. The read can still take
+/// more than 100 MiB, because of the bibliography. The app stops after 128 MiB and gives
+/// what came before. If it stops before the bibliography, `truncated` is set. If it stops in
+/// the bibliography, the resources that have a reference are counted in `parts_skipped`.
+/// The app never keeps the filesystem or the documents of the bibliography, so the memory
+/// that this takes does not depend on their size.
 #[flutter_rust_bridge::frb]
 pub async fn celaut_service_info(
     service_id_hex: String,

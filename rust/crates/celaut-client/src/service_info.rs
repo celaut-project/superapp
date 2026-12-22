@@ -14,6 +14,10 @@
 //! 4) are after the container (2), and so after the filesystem: the whole Service part is
 //! read to the end, but never kept.
 //!
+//! The bibliography (8) is the last field. It holds the documents that the descriptors name, so
+//! it can be more than 100 MiB. The reader keeps only what the ids need: the bytes of the first
+//! text of each entry go into a hash as they arrive.
+//!
 //! The Buffers are the ones of `GetService` or of a `.bee` file through
 //! [`crate::package::read`]: the Service part is the object with the index 5, and its
 //! bytes are its chunks in order, with the chunks of its blocks included.
@@ -23,7 +27,8 @@ use std::path::Path;
 use bee_rpc::buffer::Buffer;
 use celaut_proto::celaut::service::container::{Init, Resources};
 use celaut_proto::celaut::service::{Api, Clause, Network};
-use celaut_proto::celaut::{Descriptor, DescriptorKeyValue, Layer};
+use celaut_proto::celaut::{formal_part::Part, Descriptor, DescriptorKeyValue, Layer};
+use celaut_wire::formal::{EntryDigest, Ids};
 use celaut_wire::gateway::SHA3_256_TYPE;
 use celaut_wire::{Buffers, Skipper};
 use prost::Message;
@@ -50,6 +55,15 @@ const MAX_ENTRY: u64 = 256 * 1024;
 
 /// How many items of one list a service can have here. A longer list is refused.
 pub const MAX_ITEMS: usize = 256;
+
+/// How many entries of the bibliography the reader takes. The bibliography is the closure of all
+/// the descriptors of the service, so it is much longer than the other lists. With more entries, the
+/// read does not fail: the formals that have a reference stay unreadable.
+const MAX_BIBLIOGRAPHY: usize = 64 * 1024;
+
+/// How many bytes of the bibliography the reader keeps in memory, with the same result when there
+/// are more. The first text of each entry is not kept, so it does not count.
+const MAX_BIBLIOGRAPHY_KEPT: usize = 8 * 1024 * 1024;
 
 /// A variable that a service declares.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,6 +92,13 @@ struct ServiceBytes {
     limit_hit: bool,
     /// The parts that were larger than the reader decodes, and were skipped.
     skipped: u32,
+    /// True if a chunk came in the top-level block that is open.
+    filled: bool,
+    /// True if a block ended with no content, and the node was not asked to skip it (a package
+    /// kept without the content of its blocks). The bytes after it are not in their place.
+    hole: bool,
+    /// True when the reader is at the bibliography, the last field of the Service.
+    in_bibliography: bool,
     /// Asks the node to skip a block, if the transport can.
     skipper: Option<Skipper>,
     /// The ids of the blocks of the Service part that are open, outermost first.
@@ -121,6 +142,9 @@ impl ServiceBytes {
             limit,
             limit_hit: false,
             skipped: 0,
+            filled: false,
+            hole: false,
+            in_bibliography: false,
             skipper,
             stack: Vec::new(),
             skipping: None,
@@ -169,6 +193,7 @@ impl ServiceBytes {
                     self.pos = 0;
                 }
                 self.buf.extend_from_slice(chunk);
+                self.filled = true;
             }
         }
         if buffer.separator == Some(true) || (self.open.is_some() && !starts) {
@@ -188,11 +213,13 @@ impl ServiceBytes {
             Some(at) => {
                 self.stack.truncate(at);
                 if at == 0 {
+                    self.hole |= self.skipping.is_none() && !self.filled;
                     self.skipping = None;
                 }
             }
             None => {
                 if self.stack.is_empty() {
+                    self.filled = false;
                     self.opened = Some(id.clone());
                 }
                 self.stack.push(id);
@@ -292,12 +319,18 @@ impl ServiceBytes {
         Ok(out)
     }
 
-    async fn skip(&mut self, mut n: u64) -> Result<(), PackageError> {
+    async fn skip(&mut self, n: u64) -> Result<(), PackageError> {
+        self.feed(n, |_| {}).await
+    }
+
+    /// Give the next `n` bytes to `sink`, in the pieces that are ready.
+    async fn feed(&mut self, mut n: u64, mut sink: impl FnMut(&[u8])) -> Result<(), PackageError> {
         while n > 0 {
             if !self.ready().await? {
                 return Err(invalid("the Service is cut"));
             }
             let take = n.min((self.buf.len() - self.pos) as u64);
+            sink(&self.buf[self.pos..self.pos + take as usize]);
             self.pos += take as usize;
             self.consumed += take;
             n -= take;
@@ -358,14 +391,15 @@ pub struct ServiceInfo {
     /// service).
     pub workloads_skipped: u32,
     /// How many other parts (the architecture, the resources, a network, …) were larger than
-    /// the reader decodes and were skipped. Each is unknown, not absent.
+    /// the reader decodes and were skipped, or are resources whose references the reader could not
+    /// read through the bibliography. Each is unknown, not absent.
     pub parts_skipped: u32,
     /// True if the interface was larger than the reader decodes and was skipped, so the
     /// chat check cannot tell.
     pub api_skipped: bool,
     /// How many blocks the node was asked not to send (the block of the filesystem).
     pub blocks_skipped: u32,
-    /// True if the stream passed the limit before the end of the Service part. The fields
+    /// True if the stream passed the limit before the bibliography of the Service part. The fields
     /// after the filesystem (everything but the prose and the architecture) are then
     /// unknown, which is not the same as empty.
     pub truncated: bool,
@@ -468,10 +502,94 @@ async fn scan_container(
     Ok(())
 }
 
+/// What the reader keeps of the bibliography: what the ids of its entries need.
+#[derive(Default)]
+struct Bibliography {
+    entries: Vec<EntryDigest>,
+    /// The bytes that the entries keep in memory.
+    kept: usize,
+    /// True if the reader cannot use the bibliography: it has more than the reader takes, or
+    /// an entry breaks a rule.
+    unusable: bool,
+}
+
+impl Bibliography {
+    fn give_up(&mut self) {
+        self.entries = Vec::new();
+        self.unusable = true;
+    }
+
+    /// The ids of the entries, or none if the reader cannot use the bibliography.
+    fn ids(self) -> Option<Ids> {
+        if self.unusable {
+            return None;
+        }
+        Ids::new(self.entries).ok()
+    }
+}
+
+/// One entry of the bibliography (a `Descriptor` of `len` bytes), as a stream. Only its formal
+/// (field 3) counts for its id. A part that breaks a rule makes the bibliography unusable, not the read.
+async fn scan_entry(src: &mut ServiceBytes, len: u64, bibliography: &mut Bibliography) -> Result<(), PackageError> {
+    let end = src.consumed.saturating_add(len);
+    if bibliography.unusable || bibliography.entries.len() >= MAX_BIBLIOGRAPHY {
+        bibliography.give_up();
+        return src.skip(len).await;
+    }
+    let mut entry = EntryDigest::default();
+    let mut valid = true;
+    while valid && src.consumed < end {
+        let tag = src.need_varint().await?;
+        if (tag >> 3, tag & 7) != (3, 2) {
+            src.skip_value(tag & 7).await?;
+            continue;
+        }
+        let part_len = src.need_varint().await?;
+        let part_end = src.consumed.saturating_add(part_len);
+        // A `FormalPart` has one field: `text` (1) or `ref` (2). A part with no bytes has none.
+        let tag = if part_len == 0 || part_end > end { 0 } else { src.need_varint().await? };
+        match (tag >> 3, tag & 7) {
+            (1, 2) if src.consumed < part_end => {
+                let text_len = src.need_varint().await?;
+                valid = src.consumed.saturating_add(text_len) == part_end && entry.start_text(text_len).is_ok();
+                if valid {
+                    let mut kept = 0;
+                    // The text that stays in memory is bounded before it is read.
+                    let mut left = text_len;
+                    while left > 0 && bibliography.kept + kept <= MAX_BIBLIOGRAPHY_KEPT {
+                        let step = left.min(64 * 1024);
+                        src.feed(step, |bytes| kept += entry.text_chunk(bytes)).await?;
+                        left -= step;
+                    }
+                    bibliography.kept += kept;
+                }
+            }
+            (2, 0) if src.consumed < part_end => match u32::try_from(src.need_varint().await?) {
+                Ok(index) => {
+                    entry.reference(index);
+                    bibliography.kept += std::mem::size_of::<Part>();
+                }
+                Err(_) => valid = false,
+            },
+            _ => valid = false,
+        }
+        valid = valid && bibliography.kept <= MAX_BIBLIOGRAPHY_KEPT && src.consumed == part_end;
+    }
+    if !valid {
+        bibliography.give_up();
+        return src.skip(end.saturating_sub(src.consumed)).await;
+    }
+    if src.consumed != end {
+        return Err(invalid("a bibliography entry is cut"));
+    }
+    bibliography.entries.push(entry);
+    Ok(())
+}
+
 async fn scan(
     src: &mut ServiceBytes,
     info: &mut ServiceInfo,
-    bibliography: &mut Vec<Descriptor>,
+    bibliography: &mut Bibliography,
 ) -> Result<(), PackageError> {
     while let Some(tag) = src.varint().await? {
         let (field, wire_type) = (tag >> 3, tag & 7);
@@ -483,10 +601,16 @@ async fn scan(
         }
         let len = src.need_varint().await?;
         match field {
-            // An entry that is too large is a placeholder: the formals that name it cannot be read.
             8 => {
-                let entry = part::<Descriptor>(src, len, "a bibliography entry").await?;
-                keep(bibliography, entry.unwrap_or_default())?;
+                src.in_bibliography = true;
+                let read = scan_entry(src, len, bibliography).await;
+                // A block with no content moves the bytes after it: nothing more can be read, and
+                // what was read of the bibliography can be wrong. The other fields are before it.
+                if src.hole {
+                    bibliography.give_up();
+                    return Ok(());
+                }
+                read?;
             }
             2 => {
                 if len > MAX_ENTRY {
@@ -527,19 +651,46 @@ async fn scan(
     Ok(())
 }
 
-/// Read the quantities of the container through the bibliography of the Service, so that the balancer
-/// reads them flat (`celaut_wire::flat`). A bibliography that is not valid, or a formal that it does not
-/// answer, leaves the quantities as they are: the balancer does not know a formal with a reference.
-fn flatten_resources(info: &mut ServiceInfo, bibliography: &[Descriptor]) {
-    let Some(resources) = info.resources.as_mut() else {
-        return;
-    };
-    if let Ok(bibliography) = celaut_wire::formal::Bibliography::new(bibliography) {
-        let mut flat = resources.clone();
-        if celaut_wire::flat::resources(&mut flat, &bibliography).is_ok() {
-            *resources = flat;
-        }
+/// Read the quantities of one container through the ids of the bibliography, so that the balancer reads
+/// them flat (`celaut_wire::flat`). False if they have a reference that cannot be read: they stay as they
+/// are, and the balancer does not know a formal with a reference.
+fn flatten(resources: &mut Resources, ids: Option<&Ids>) -> bool {
+    let has_reference = [&resources.at_init, &resources.at_most, &resources.benchmarks]
+        .into_iter()
+        .flatten()
+        .filter_map(|q| q.descriptor.as_ref())
+        .any(|d| d.formal.iter().any(|p| matches!(p.part, Some(Part::Ref(_)))));
+    if !has_reference {
+        return true;
     }
+    let Some(ids) = ids else {
+        return false;
+    };
+    let mut flat = resources.clone();
+    let read = celaut_wire::flat::resources(&mut flat, ids).is_ok();
+    if read {
+        *resources = flat;
+    }
+    read
+}
+
+/// Make flat the resources of the container and of each workload. The references of a nested service
+/// (`dependency.service`) index the bibliography of the outer Service (nodo `workload_admission.group_request`).
+/// It gives the number of resources that could not be read.
+fn flatten_resources(info: &mut ServiceInfo, ids: Option<&Ids>) -> u32 {
+    let nested = info
+        .initial_workloads
+        .iter_mut()
+        .chain(info.workloads.iter_mut())
+        .flat_map(|c| c.any_of.iter_mut())
+        .flat_map(|g| g.workloads.iter_mut())
+        .filter_map(|w| w.dependency.as_mut()?.service.as_mut()?.container.as_mut()?.resources.as_mut());
+    info.resources
+        .as_mut()
+        .into_iter()
+        .chain(nested)
+        .map(|r| u32::from(!flatten(r, ids)))
+        .sum()
 }
 
 /// Read what the service says about itself from the Buffers of a service (`GetService`,
@@ -557,16 +708,17 @@ pub async fn read_service_info(
 
 async fn read_info(mut src: ServiceBytes) -> Result<ServiceInfo, PackageError> {
     let mut info = ServiceInfo::default();
-    let mut bibliography = Vec::new();
+    let mut bibliography = Bibliography::default();
     match scan(&mut src, &mut info, &mut bibliography).await {
         Ok(()) => {}
         // The reader ended at the limit, in the middle of the service: not a cut service.
         Err(_) if src.limit_hit => {}
         Err(e) => return Err(e),
     }
-    flatten_resources(&mut info, &bibliography);
-    info.truncated = src.limit_hit;
-    info.parts_skipped = src.skipped;
+    let unread = flatten_resources(&mut info, bibliography.ids().as_ref());
+    // The bibliography is the last field: a limit that ends it leaves no other field unknown.
+    info.truncated = src.limit_hit && !src.in_bibliography;
+    info.parts_skipped = src.skipped + unread;
     info.blocks_skipped = src.blocks_skipped;
     Ok(info)
 }
@@ -825,8 +977,6 @@ mod tests {
 
     #[tokio::test]
     async fn the_resources_are_flat_after_the_read_of_the_bibliography_of_the_service() {
-        use celaut_proto::celaut::{formal_part::Part, FormalPart};
-        let part = |part| FormalPart { part: Some(part) };
         let mut service = service(10, &[]);
         let resources = service.container.as_mut().unwrap().resources.as_mut().unwrap();
         // The formal of the memory names the entry 0 of the bibliography, written after the container.
@@ -844,6 +994,145 @@ mod tests {
         let first = &info.resources.unwrap().at_init[0];
         let text = celaut_balancer::flat::authoring(&first.descriptor.as_ref().unwrap().formal).unwrap();
         assert_eq!(String::from_utf8(text).unwrap(), format!("name={}", String::from_utf8(id).unwrap()));
+    }
+
+    fn part(part: celaut_proto::celaut::formal_part::Part) -> celaut_proto::celaut::FormalPart {
+        celaut_proto::celaut::FormalPart { part: Some(part) }
+    }
+
+    fn entry(formal: Vec<celaut_proto::celaut::FormalPart>) -> Descriptor {
+        Descriptor { formal, ..Default::default() }
+    }
+
+    /// A service whose resources, and the ones of its workloads, name the last entry of `bibliography`.
+    fn referenced(mut service: Service, bibliography: Vec<Descriptor>) -> Service {
+        let last = u32::try_from(bibliography.len() - 1).unwrap();
+        let named = |q: &mut Quantity| {
+            q.descriptor = Some(entry(vec![part(Part::Text(b"name=".to_vec())), part(Part::Ref(last))]));
+        };
+        named(&mut service.container.as_mut().unwrap().resources.as_mut().unwrap().at_init[0]);
+        let initial = Clause {
+            any_of: vec![Group {
+                workloads: vec![service.possible_environment_workload[0].any_of[0].workloads[0].clone()],
+            }],
+        };
+        service.initial_environment_workload.push(initial);
+        let possible = service.possible_environment_workload.iter_mut();
+        for clause in possible.chain(&mut service.initial_environment_workload) {
+            for workload in clause.any_of.iter_mut().flat_map(|g| g.workloads.iter_mut()) {
+                if let Some(nested) = workload.dependency.as_mut().and_then(|d| d.service.as_mut()) {
+                    let resources = nested.container.as_mut().unwrap().resources.as_mut().unwrap();
+                    resources.at_init.iter_mut().for_each(named);
+                }
+            }
+        }
+        service.bibliography = bibliography;
+        service
+    }
+
+    /// The authoring text that each referenced formal of [`referenced`] must have.
+    fn expected(bibliography: &[Descriptor]) -> Vec<u8> {
+        let last = u32::try_from(bibliography.len() - 1).unwrap();
+        let bibliography = celaut_wire::formal::Bibliography::new(bibliography).unwrap();
+        let id = bibliography.authoring(&[part(Part::Ref(last))]).unwrap();
+        [b"name=".as_slice(), &id].concat()
+    }
+
+    fn workload_resources(clause: &Clause) -> &ContainerResources {
+        let dependency = clause.any_of[0].workloads[0].dependency.as_ref().unwrap();
+        dependency.service.as_ref().unwrap().container.as_ref().unwrap().resources.as_ref().unwrap()
+    }
+
+    fn assert_flat(info: &ServiceInfo, bibliography: &[Descriptor]) {
+        let want = expected(bibliography);
+        for resources in [
+            info.resources.as_ref().unwrap(),
+            workload_resources(&info.workloads[0]),
+            workload_resources(&info.initial_workloads[1]),
+        ] {
+            let formal = &resources.at_init[0].descriptor.as_ref().unwrap().formal;
+            assert_eq!(celaut_balancer::flat::authoring(formal).as_ref(), Some(&want));
+        }
+        assert_eq!(info.parts_skipped, 0);
+    }
+
+    /// A document of `size` bytes and its stone: a document is `[text, ref(stone)]`.
+    fn document(size: usize) -> Vec<Descriptor> {
+        vec![
+            entry(vec![part(Part::Text(b"stone".to_vec()))]),
+            entry(vec![part(Part::Text(vec![b'd'; size])), part(Part::Ref(0))]),
+            entry(vec![part(Part::Ref(1)), part(Part::Text(b";".to_vec())), part(Part::Ref(0))]),
+        ]
+    }
+
+    #[tokio::test]
+    async fn the_resources_of_the_workloads_are_flat_through_the_bibliography_of_the_outer_service() {
+        let service = referenced(service(10, &[]), document(100));
+        let info = read_service_info(package(&service.encode_to_vec(), 4096), None, None).await.unwrap();
+        assert_flat(&info, &service.bibliography);
+    }
+
+    #[tokio::test]
+    async fn a_document_that_is_larger_than_a_part_gives_the_right_id() {
+        let service = referenced(service(10, &[]), document(3 * MAX_ENTRY as usize));
+        for size in [1000, 1 << 20] {
+            let info = read_service_info(package(&service.encode_to_vec(), size), None, None).await.unwrap();
+            assert_flat(&info, &service.bibliography);
+        }
+    }
+
+    #[tokio::test]
+    async fn the_bibliography_can_be_longer_than_the_other_lists() {
+        let mut entries = vec![entry(vec![part(Part::Text(b"end".to_vec()))])];
+        for i in 0..4 * MAX_ITEMS as u32 {
+            entries.push(entry(vec![part(Part::Text(b"n".to_vec())), part(Part::Ref(i))]));
+        }
+        let service = referenced(service(10, &[]), entries);
+        let info = read_service_info(package(&service.encode_to_vec(), 4096), None, None).await.unwrap();
+        assert_flat(&info, &service.bibliography);
+    }
+
+    #[tokio::test]
+    async fn a_bibliography_that_is_too_long_does_not_fail_the_read() {
+        let leaf = entry(vec![part(Part::Text(b"leaf".to_vec()))]);
+        let too_many = vec![leaf.clone(); MAX_BIBLIOGRAPHY + 1];
+        // Texts that are not the first of their entry stay in memory.
+        let long = part(Part::Text(vec![b'x'; MAX_BIBLIOGRAPHY_KEPT + 1]));
+        let too_large = vec![leaf, entry(vec![part(Part::Ref(0)), long])];
+        for bibliography in [too_many, too_large] {
+            let service = referenced(service(10, &["A"]), bibliography);
+            let info = read_service_info(package(&service.encode_to_vec(), 1 << 20), None, None).await.unwrap();
+            assert_eq!(info.environment.len(), 1);
+            assert_eq!(info.parts_skipped, 3);
+            assert!(of_container(info.resources.as_ref().unwrap()).is_err());
+        }
+    }
+
+    #[tokio::test]
+    async fn a_bibliography_entry_that_breaks_a_rule_does_not_fail_the_read() {
+        let leaf = entry(vec![part(Part::Text(b"leaf".to_vec()))]);
+        let two_texts = entry(vec![part(Part::Text(b"a".to_vec())), part(Part::Text(b"b".to_vec()))]);
+        let empty_text = entry(vec![part(Part::Text(Vec::new())), part(Part::Ref(0))]);
+        let no_part = entry(vec![celaut_proto::celaut::FormalPart { part: None }, part(Part::Ref(0))]);
+        let long_text = entry(vec![part(Part::Text(vec![b'a'; 3])), part(Part::Text(vec![b'b'; 100_000]))]);
+        for broken in [two_texts, empty_text, no_part, long_text] {
+            let service = referenced(service(10, &["A"]), vec![broken, leaf.clone()]);
+            let info = read_service_info(package(&service.encode_to_vec(), 7), None, None).await.unwrap();
+            assert_eq!(info.prose, "A service for the tests ñ");
+            assert_eq!(info.environment.len(), 1);
+            assert_eq!(info.chat_ports(), vec![3030]);
+            assert_eq!(info.networks.len(), 2);
+            assert_eq!(info.parts_skipped, 3);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_limit_that_ends_the_bibliography_leaves_the_other_fields_known() {
+        let service = referenced(service(10, &["A"]), document(200_000));
+        let info = read_service_info(package(&service.encode_to_vec(), 4096), Some(100_000), None).await.unwrap();
+        assert!(!info.truncated);
+        assert_eq!(info.environment.len(), 1);
+        assert_eq!(info.parts_skipped, 3);
     }
 
     #[tokio::test]
@@ -1447,6 +1736,33 @@ mod tests {
         assert_eq!(info.environment.len(), 2);
         assert_eq!(info.filesystem_bytes, fs as u64);
         assert_eq!(info.chat_ports(), vec![3030]);
+    }
+
+    #[tokio::test]
+    async fn a_document_block_with_no_content_does_not_fail_the_read() {
+        let service = referenced(service(10, &["A"]), document(100_000));
+        let bytes = service.encode_to_vec();
+        let start = bytes.windows(8).position(|w| w == b"dddddddd").unwrap();
+        let top = ALG.digest(&bytes[start..start + 100_000]);
+        // The file kept without the content of its blocks: the two markers, and nothing between.
+        let parts = vec![
+            Buffer {
+                head: head(SERVICE_INDEX),
+                chunk: Some(bytes[..start].to_vec()),
+                ..Default::default()
+            },
+            marker(&top),
+            marker(&top),
+            chunk(&bytes[start + 100_000..]),
+            Buffer {
+                separator: Some(true),
+                ..Default::default()
+            },
+        ];
+        let info = read_service_info(stream(parts), None, None).await.unwrap();
+        assert_eq!(info.environment.len(), 1);
+        assert_eq!(info.networks.len(), 2);
+        assert_eq!(info.parts_skipped, 3);
     }
 
     #[tokio::test]

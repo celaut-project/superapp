@@ -382,6 +382,150 @@ impl<'a> Bibliography<'a> {
     }
 }
 
+/// What can write the authoring text of the formal of a place: a [`Bibliography`], or the [`Ids`] of one.
+pub trait Authoring {
+    /// The authoring text of `parts`, as [`Bibliography::authoring`].
+    fn authoring(&self, parts: &[FormalPart]) -> Result<Vec<u8>, FormalError>;
+}
+
+impl Authoring for Bibliography<'_> {
+    fn authoring(&self, parts: &[FormalPart]) -> Result<Vec<u8>, FormalError> {
+        Bibliography::authoring(self, parts)
+    }
+}
+
+/// An entry of a bibliography that is kept for its id only, and is built as it arrives. The bytes of
+/// its first text part go into the hash and are not kept, so a document of many megabytes costs no
+/// memory. Only what comes after that text is kept.
+#[derive(Default)]
+pub struct EntryDigest {
+    head: Blake2b<U32>,
+    tail: Vec<FormalPart>,
+    in_head: bool,
+}
+
+impl EntryDigest {
+    /// Start a text part of `len` bytes. It gives an error if the part breaks the normal form. Then give
+    /// the bytes to [`EntryDigest::text_chunk`].
+    pub fn start_text(&mut self, len: u64) -> Result<(), FormalError> {
+        if len == 0 {
+            return Err(FormalError::EmptyText);
+        }
+        match self.tail.last() {
+            Some(FormalPart { part: Some(Part::Text(_)) }) => return Err(FormalError::TwoTexts),
+            Some(_) => self.tail.push(text(&[])),
+            None if self.in_head => return Err(FormalError::TwoTexts),
+            None => self.in_head = true,
+        }
+        Ok(())
+    }
+
+    /// Bytes of the text part that [`EntryDigest::start_text`] started. It gives the number of bytes that
+    /// the entry kept in memory.
+    pub fn text_chunk(&mut self, bytes: &[u8]) -> usize {
+        match self.tail.last_mut() {
+            Some(FormalPart { part: Some(Part::Text(last)) }) => {
+                last.extend_from_slice(bytes);
+                bytes.len()
+            }
+            _ => {
+                self.head.update(bytes);
+                0
+            }
+        }
+    }
+
+    /// A reference part.
+    pub fn reference(&mut self, index: u32) {
+        self.tail.push(reference(index));
+    }
+}
+
+/// The ids of the entries of a bibliography, with the same rules as [`Bibliography::new`]. It does not
+/// hold the entries, so it cannot compare them or give a local hash.
+#[derive(Debug)]
+pub struct Ids(Vec<[u8; 32]>);
+
+impl Ids {
+    /// Calculate the id of each entry, children first, with no recursion. It gives an error for a
+    /// reference out of range and for a cycle.
+    pub fn new(entries: Vec<EntryDigest>) -> Result<Self, FormalError> {
+        let size = entries.len();
+        let mut ids: Vec<Option<[u8; 32]>> = vec![None; size];
+        let mut on_path = vec![false; size];
+        for start in 0..size {
+            // Each item is an entry and the next of its parts to look at.
+            let mut stack: Vec<(usize, usize)> = vec![(start, 0)];
+            while let Some((node, next)) = stack.last_mut() {
+                let node = *node;
+                if ids[node].is_some() {
+                    stack.pop();
+                    continue;
+                }
+                on_path[node] = true;
+                if let Some(part) = entries[node].tail.get(*next) {
+                    *next += 1;
+                    if let Some(Part::Ref(index)) = part.part {
+                        let child = usize::try_from(index)
+                            .ok()
+                            .filter(|c| *c < size)
+                            .ok_or(FormalError::OutOfRange { index, size })?;
+                        if ids[child].is_none() {
+                            if on_path[child] {
+                                return Err(FormalError::Cycle(child));
+                            }
+                            stack.push((child, 0));
+                        }
+                    }
+                    continue;
+                }
+                let mut hasher = entries[node].head.clone();
+                for part in &entries[node].tail {
+                    match unpack(part)? {
+                        Kind::Text(bytes) => hasher.update(bytes),
+                        Kind::Ref(index) => {
+                            let child = ids[index as usize].ok_or(FormalError::Cycle(index as usize))?;
+                            hasher.update(id_type().as_bytes());
+                            hasher.update(b":");
+                            hasher.update(hex::encode(child).as_bytes());
+                        }
+                    }
+                }
+                ids[node] = Some(hasher.finalize().into());
+                on_path[node] = false;
+                stack.pop();
+            }
+        }
+        ids.into_iter()
+            .enumerate()
+            .map(|(i, id)| id.ok_or(FormalError::Cycle(i)))
+            .collect::<Result<_, _>>()
+            .map(Ids)
+    }
+}
+
+impl Authoring for Ids {
+    fn authoring(&self, parts: &[FormalPart]) -> Result<Vec<u8>, FormalError> {
+        check_normal_form(parts)?;
+        let mut out = Vec::new();
+        for part in parts {
+            match unpack(part)? {
+                Kind::Text(bytes) => out.extend_from_slice(bytes),
+                Kind::Ref(index) => {
+                    let id = usize::try_from(index)
+                        .ok()
+                        .and_then(|i| self.0.get(i))
+                        .ok_or(FormalError::OutOfRange { index, size: self.0.len() })?;
+                    out.extend_from_slice(id_type().as_bytes());
+                    out.push(b':');
+                    out.extend_from_slice(hex::encode(id).as_bytes());
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
 /// True if `a` (in the bibliography `ba`) and `b` (in `bb`) are equal by structure
 /// (`formal_parts.equal`): the same number of parts, and part by part: text with text has equal
 /// bytes, and a reference with a reference names two equal descriptors. Any other pair is not
@@ -567,6 +711,38 @@ mod tests {
         assert_eq!(bib.local_hash(&entries[0].formal).unwrap(), hex::encode(leaf));
         let mid = digest(&[b"T".as_slice(), &4u64.to_be_bytes(), b"mid=", b"R", &leaf].concat());
         assert_eq!(bib.local_hash(&entries[1].formal).unwrap(), hex::encode(mid));
+    }
+
+    #[test]
+    fn the_ids_of_entries_that_arrive_in_pieces_are_the_ids_of_the_bibliography() {
+        let digest_of = |parts: &[FormalPart]| {
+            let mut entry = EntryDigest::default();
+            for part in parts {
+                match unpack(part).unwrap() {
+                    Kind::Text(bytes) => {
+                        entry.start_text(bytes.len() as u64).unwrap();
+                        bytes.chunks(2).for_each(|c| {
+                            entry.text_chunk(c);
+                        });
+                    }
+                    Kind::Ref(index) => entry.reference(index),
+                }
+            }
+            entry
+        };
+        let entries = chain();
+        let ids = Ids::new(entries.iter().map(|e| digest_of(&e.formal)).collect()).unwrap();
+        let bib = Bibliography::new(&entries).unwrap();
+        for i in 0..3 {
+            assert_eq!(ids.authoring(&[reference(i)]), bib.authoring(&[reference(i)]));
+        }
+        assert!(ids.authoring(&[reference(3)]).is_err());
+        let cycle = vec![digest_of(&[reference(1)]), digest_of(&[t("x"), reference(0)])];
+        assert!(matches!(Ids::new(cycle), Err(FormalError::Cycle(_))));
+        assert!(matches!(Ids::new(vec![digest_of(&[reference(1)])]), Err(FormalError::OutOfRange { .. })));
+        let mut entry = digest_of(&[t("a")]);
+        assert_eq!(entry.start_text(1), Err(FormalError::TwoTexts));
+        assert_eq!(entry.start_text(0), Err(FormalError::EmptyText));
     }
 
     #[test]

@@ -20,6 +20,13 @@ through `package::read`), and:
   workload that large (it carries a whole service) is counted in `workloads_skipped`, and any
   other part in `parts_skipped`. If the skipped part is the interface, the chat check is
   "unknown", not "unsupported" (`api_skipped`). A list of more than 256 items is refused.
+- reads the `bibliography` of the Service (the last field), which the formals of the resources
+  name. The references of a nested service (`dependency.service`) index the bibliography of the
+  outer Service. The bibliography holds documents of many megabytes, so the reader hashes the
+  first text of each entry as it arrives and does not keep it. It takes 65536 entries and keeps
+  8 MiB at most. With more, with a block that has no content, or with an entry that breaks a
+  rule of its parts, the read does not fail: the resources that have a reference are not read
+  and are counted in `parts_skipped`.
 - bounds a node that misbehaves: each Buffer counts at least 16 bytes against the limit, so a
   stream of empty Buffers reaches it, and the reader gives up if no Buffer comes in 30 seconds.
 
@@ -55,7 +62,8 @@ marker of the block once. What was on the way arrives too: a few Buffers, not hu
 megabytes. A field that is not a block, a small one, a node that refuses or ignores the
 request, and the library file (it is local) are read as before. The limit of 128 MiB is now
 for a node that does not skip: after it the reader gives what came before the filesystem, with
-`truncated` set.
+`truncated` set. A limit that ends the bibliography does not set it, because all the other
+fields come before the bibliography.
 
 A package that the user transfers to another node (`celaut_fetch_service`) needs every byte, and
 uses `get_service_raw`, which never asks to skip.
