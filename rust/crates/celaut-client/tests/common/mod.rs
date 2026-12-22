@@ -119,6 +119,14 @@ impl FixedStreams {
         }
     }
 
+    /// [`FixedStreams::new`] where a call can also fail.
+    pub fn with_results(answers: Vec<Result<Vec<Buffer>, WireError>>) -> Self {
+        FixedStreams {
+            answers: Mutex::new(answers.into()),
+            requests: Mutex::new(Vec::new()),
+        }
+    }
+
     pub fn request(&self, n: usize) -> (String, Vec<Part>) {
         self.requests.lock().expect("lock")[n].clone()
     }

@@ -103,8 +103,8 @@ pub enum ClientError {
     /// The node did not accept the proof of work, or asked for it again.
     #[error("the node did not accept the proof of work")]
     PowRejected,
-    /// The challenge of the node expired before the work ended, again and again.
-    #[error("the proof of work challenge expired before the work ended")]
+    /// The challenge of the node expired before the node accepted a solution, again and again.
+    #[error("the proof of work challenge expired before the node accepted a solution")]
     PowExpired,
     /// The answer of the node is not usable.
     #[error("unexpected answer: {0}")]
@@ -243,8 +243,12 @@ pub fn new_client_seed() -> Result<String, ClientError> {
 }
 
 /// How many challenges this client asks for before it stops. A challenge that expires before the
-/// work ends makes a new request with the same seed.
+/// node accepts its solution makes a new request with the same seed.
 const MAX_CHALLENGES: usize = 3;
+
+/// The text of the refusal of an expired challenge (`PoWError` of
+/// `nodo:src/gateway/client_pow.py`, `parse_and_verify_challenge`), in lower case.
+const EXPIRED_CHALLENGE_TEXT: &str = "the challenge expired";
 
 /// `GenerateClient`, with the proof of work when the node asks for it. Gives the `client_id`
 /// that the node made: the caller does not choose it.
@@ -257,8 +261,10 @@ pub async fn obtain_client_id<T: Transport>(transport: &T) -> Result<String, Cli
 /// the identity key of the peer. The node binds it only if it knows that peer.
 ///
 /// The work stops when the challenge expires (`expires_at` and `issued_at` of the
-/// `PoWRequired`, see [`pow::local_deadline`]). Then this asks a new challenge with the same seed,
-/// up to three times.
+/// `PoWRequired`, see [`pow::local_deadline`]). The challenge can also expire while the solution
+/// goes to the node. Then the node refuses the call, or answers with a new challenge. In all these
+/// cases this asks a new challenge with the same seed, for three challenges at most. A solution
+/// that the node refuses for a challenge that is still valid is not sent again.
 pub async fn obtain_client_id_with<T: Transport>(
     transport: &T,
     client_seed: &str,
@@ -304,10 +310,22 @@ pub async fn obtain_client_id_with<T: Transport>(
             pow_solution: Some(solution),
             ..Default::default()
         };
-        return match generate_client(transport, &retry, binding).await? {
-            GenerateClientReply::Client(client) => accepted_client(client),
-            GenerateClientReply::PowRequired(_) => Err(ClientError::PowRejected),
-        };
+        match generate_client(transport, &retry, binding).await {
+            Ok(GenerateClientReply::Client(client)) => return accepted_client(client),
+            Ok(GenerateClientReply::PowRequired(next)) => {
+                // `next.issued_at` and `required.expires_at` are both by the clock of the node.
+                let old_by_node = required.expires_at != 0 && next.issued_at >= required.expires_at;
+                let old_by_clock = deadline.is_some_and(|d| pow::now_unix() > d);
+                if !old_by_node && !old_by_clock {
+                    return Err(ClientError::PowRejected);
+                }
+            }
+            // The local deadline is later than the one of the node by the time that the challenge
+            // took to come, so only the text of the node tells this case.
+            Err(WireError::Call(text))
+                if text.to_ascii_lowercase().contains(EXPIRED_CHALLENGE_TEXT) => {}
+            Err(e) => return Err(e.into()),
+        }
     }
     Err(ClientError::PowExpired)
 }

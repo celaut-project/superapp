@@ -108,9 +108,10 @@ that matter to Celaut:
   (`formal_parts.local_hash`) or by the authoring text. The tags and the prose never count.
 - The value of the xattr `min_confirmations` is read as integer under rule 5.2: ASCII digits, no sign, no
   space, no `_` and no leading zero.
-- Not used by Celaut: `celaut.succession`, ML-DSA-87, and the transport with blocks of the nodo client
-  (`block_skip`). A call that returns a signed `Peer` can be some megabytes when the client does not skip
-  the blocks. The app takes them in full.
+- Not used by Celaut: `celaut.succession` and ML-DSA-87.
+- The app uses the transport with blocks of nodo (`nodo:src/utils/descriptor_blocks.py`). The documents of
+  a bibliography and the large texts go as bee-rpc blocks. With `block_skip`, the receiver does not get
+  the body of a block that it already has (section 2).
 
 ## 1. Transport
 
@@ -171,6 +172,18 @@ numbers below are from v0.0.2.
   A deeper block is an error.
 - `skip` (receiver to sender) is optional. A client can ignore it. The app reads it in the
   calls that carry a service, and stops the blocks that it names (`docs/celaut/package.md`).
+- The app also uses `block_skip` for `GetPeerInfo`, `ListPeers`, `IntroducePeer`, `Payable` and
+  `GenerateClient` (`BLOCK_METHODS` and `wants_block_skip`, `celaut-wire/src/blocks.rs`). The app holds
+  the blocks of the files of `contract/descriptors/` (texts of 512 bytes or more), takes their text from
+  there, and asks the node not to send them. The message that the app reads has the same bytes as the
+  inline form. The contract, the signatures and the ids do not change.
+  The app does not call `ListPeers` or `IntroducePeer` now: the rule is in the transport for them.
+  - `block_skip` keeps the request open until the answer ends. So the app uses it only if the request
+    has what makes the handler of nodo stop: the `Client` (index 2) for `IntroducePeer` and `Payable`,
+    the `Client` (index 1) for `GenerateClient`. `GetPeerInfo` and `ListPeers` always use it.
+  - `Payable` also sends its `Payment` in block form: the bibliography is one block, with the large
+    texts as blocks inside it. The node asks to skip the blocks that it holds. A `Payment` with no
+    large text goes inline.
 - A request ends when the client half-closes its side.
 
 **Hash types** (`nodo:src/utils/hashing.py`): the type id is the digest of the empty
@@ -222,15 +235,20 @@ Notes:
   - The challenge expires (default 600 seconds). When `issued_at` is not zero, the time that is
     left is `expires_at - issued_at`, counted from the local time when the message came. When it
     is zero, `expires_at` is compared with the local clock. After that time the app stops the work
-    and asks a new challenge with the same seed (three times at most, then `PowExpired`).
+    and asks a new challenge with the same seed (three challenges at most, then `PowExpired`).
+  - The challenge can also expire while the solution goes to the node. nodo then fails the call
+    with `The challenge expired. Ask for a new one.`, and the app asks a new challenge in the same
+    way. It does the same if the node answers the solution with a new `PoWRequired` whose
+    `issued_at` is not before the old `expires_at`, or after the local end of the old challenge.
+    For a challenge that is still valid, a new `PoWRequired` is `PowRejected`.
   - The app checks `PoWRequired.bibliography` (normal form, each reference in range, no cycle).
   - A `Signed` `Client` with only the same `client_seed`, signed by the identity key of a peer, goes
     first (index 2) and the `Client` last (index 1). The node binds the client to the peer if it
     knows it. Else use `AssociateClient` later. The app sends it only when the caller gives an
     identity seed (`celaut_wire::gateway::sign_client_binding`).
   - A new client gets free credit (`free_tier.CREDIT_MU_PER_NEW_CLIENT`, default 4 500 000 MU).
-  - `block_skip` is not used. The `PoWRequired` can hold blocks, and the app reads them in full
-    (`ParseOptions::accepting`). It only costs bandwidth.
+  - The `PoWRequired` can hold blocks. The app calls with `block_skip` (section 2), so the node
+    does not send the blocks that the app holds.
 - **GetPeerInfo** needs a client, so call GenerateClient first. Verify the `Peer`
   before you use it (`nodo:protos/celaut.proto:1117-1126` and `:1179-1181`):
   - `public_key` is 64 lowercase hex characters and is equal to the peer_id of the TLS

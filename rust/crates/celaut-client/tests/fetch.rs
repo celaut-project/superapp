@@ -348,6 +348,82 @@ async fn a_second_proof_of_work_request_is_refused() {
     assert_eq!(transport.calls(), 2);
 }
 
+/// The answer of nodo to a solution that comes after `expires_at`.
+fn expired_refusal() -> Result<Vec<bee_rpc::buffer::Buffer>, WireError> {
+    Err(WireError::Call(
+        "status: Unknown, message: \"Exception calling application: The challenge expired. Ask \
+         for a new one.\""
+            .into(),
+    ))
+}
+
+#[tokio::test]
+async fn a_challenge_that_expires_in_transit_asks_a_new_one() {
+    let work = &common::pow_vectors()[1];
+    // The node refuses the call.
+    let transport = FixedStreams::with_results(vec![
+        Ok(pow_reply_at(&work.challenge, 2, 1_000_600, 1_000_000)),
+        expired_refusal(),
+        Ok(pow_reply_at(&work.challenge, 2, 1_001_200, 1_000_601)),
+        Ok(client_reply(NODE_CLIENT_ID)),
+    ]);
+    let id = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap();
+    assert_eq!(id, NODE_CLIENT_ID);
+    assert_eq!(transport.calls(), 4);
+    let again = decode_client(&transport.request(2).1);
+    assert_eq!(again.client_seed.as_deref(), Some(work.client_seed.as_str()));
+    assert!(again.challenge.is_none() && again.pow_solution.is_none());
+
+    // The node answers with a challenge that it issued after the old one expired.
+    let transport = FixedStreams::new(vec![
+        pow_reply_at(&work.challenge, 2, 1_000_600, 1_000_000),
+        pow_reply_at(&work.challenge, 2, 1_001_200, 1_000_600),
+        pow_reply_at(&work.challenge, 2, 1_001_200, 1_000_601),
+        client_reply(NODE_CLIENT_ID),
+    ]);
+    let id = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap();
+    assert_eq!(id, NODE_CLIENT_ID);
+    assert_eq!(transport.calls(), 4);
+}
+
+#[tokio::test]
+async fn challenges_that_always_expire_in_transit_end_in_an_error() {
+    let work = &common::pow_vectors()[1];
+    let challenge = || Ok(pow_reply_at(&work.challenge, 2, 1_000_600, 1_000_000));
+    let transport = FixedStreams::with_results(vec![
+        challenge(),
+        expired_refusal(),
+        challenge(),
+        expired_refusal(),
+        challenge(),
+        expired_refusal(),
+    ]);
+    let err = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap_err();
+    assert!(matches!(err, ClientError::PowExpired), "{err:?}");
+    assert_eq!(transport.calls(), 6);
+}
+
+#[tokio::test]
+async fn a_wrong_solution_for_a_valid_challenge_is_not_sent_again() {
+    let work = &common::pow_vectors()[1];
+    // The new challenge is from before the old one expired.
+    let transport = FixedStreams::new(vec![
+        pow_reply_at(&work.challenge, 2, 1_000_600, 1_000_000),
+        pow_reply_at(&work.challenge, 2, 1_001_199, 1_000_599),
+    ]);
+    let err = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap_err();
+    assert!(matches!(err, ClientError::PowRejected), "{err:?}");
+    assert_eq!(transport.calls(), 2);
+    // The refusal of nodo for a wrong solution is an error of the call.
+    let transport = FixedStreams::with_results(vec![
+        Ok(pow_reply_at(&work.challenge, 2, 1_000_600, 1_000_000)),
+        Err(WireError::Call("Invalid proof of work solution.".into())),
+    ]);
+    let err = obtain_client_id_with(&transport, &work.client_seed, None).await.unwrap_err();
+    assert!(matches!(err, ClientError::Wire(WireError::Call(_))), "{err:?}");
+    assert_eq!(transport.calls(), 2);
+}
+
 #[tokio::test]
 async fn bad_answers_are_errors() {
     let vectors = common::vectors();
