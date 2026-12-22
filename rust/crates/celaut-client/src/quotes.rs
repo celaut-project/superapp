@@ -15,7 +15,7 @@ use celaut_wire::{Transport, WireError};
 use crate::{ClientError, NodeSession};
 
 /// The time limit of one quote, as in nodo.
-pub const QUOTE_TIMEOUT: Duration = Duration::from_secs(10);
+pub const QUOTE_TIMEOUT: Duration = Duration::from_secs(45);
 
 /// A node that gave no quote.
 #[derive(Debug)]

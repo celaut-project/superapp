@@ -85,6 +85,7 @@ async fn bytes_of_the_service_that_the_node_gets() {
                 use tokio_stream::StreamExt;
                 let head: Vec<Result<bee_rpc::buffer::Buffer, WireError>> = request
                     .parts()
+                    .unwrap()
                     .iter()
                     .flat_map(|p| bee_rpc::frame::serialize_part(p).collect::<Vec<_>>())
                     .map(Ok)
@@ -110,7 +111,7 @@ async fn bytes_of_the_service_that_the_node_gets() {
                 celaut_wire::relay::call_with_service(
                     session.transport().channel(),
                     "/celaut.Gateway/GetServiceEstimatedCost",
-                    request.parts(),
+                    request.parts().unwrap(),
                     service,
                     &[1],
                     SERVICE_TRANSFER_TIMEOUT,

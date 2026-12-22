@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:argus_wallet/bridge/api/celaut.dart';
@@ -125,6 +126,35 @@ void main() {
       await pumpEventQueue();
       expect(holds.reasons, isEmpty);
       e.dispose();
+    });
+
+    test('a slow instance does not delay the others, and it is not asked twice at once', () async {
+      final slow = Completer<InstanceStatusView>();
+      final e = AutoTopUp(
+        topUp: (id, mu) async {
+          topUps.add(id);
+          return const TopUpView(instanceBalanceMu: '1200000', clientBalanceMu: '3000000');
+        },
+        instances: () => db,
+        status: (id) {
+          asked.add(id);
+          return id == 'a' ? slow.future : Future.value(_balance('0'));
+        },
+        plan: (id) => plans[id]!,
+        setKeepAlive: (id, enabled, budget) {},
+        now: () => clock,
+        periodic: false,
+      );
+      db = [_instance('a'), _instance('b')];
+      plans = {'a': _plan(), 'b': _plan()};
+      final first = e.check();
+      await pumpEventQueue();
+      expect(topUps, ['b']);
+      await e.check();
+      expect(asked.where((id) => id == 'a'), hasLength(1));
+      slow.complete(_balance('0'));
+      await first;
+      expect(topUps, ['b', 'a']);
     });
 
     test('only an instance that the user keeps is asked and topped up', () async {

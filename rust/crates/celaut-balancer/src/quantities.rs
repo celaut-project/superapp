@@ -158,7 +158,7 @@ pub fn cpu_millis(sys: &Sysresources) -> Option<u64> {
 }
 
 /// `quantities.resource`: a quantity of the resource of `formal`.
-/// The formal is flat. The wire crate writes the catalog form of nodo when it sends it. A reader
+/// The formal is flat. The wire crate writes it with the bibliography of the message when it sends it. A reader
 /// compares the structure of the formal only (`quantities._check_formal`), so tags and prose are not set.
 fn resource(formal: &str, value: u64) -> Quantity {
     Quantity {

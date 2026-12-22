@@ -756,7 +756,7 @@ fn the_maximum_cost_follows_the_doc() {
 
 #[test]
 fn the_request_is_built_with_all_the_fields() {
-    let mut m = request().to_proto();
+    let mut m = request().to_proto().unwrap();
     // The setting reads back through the bibliography of the request.
     let entries = std::mem::take(&mut m.bibliography);
     let bibliography = Bibliography::new(&entries).unwrap();
@@ -777,7 +777,7 @@ fn the_request_is_built_with_all_the_fields() {
     );
     let mut none = request();
     none.instance_ref.clear();
-    assert_eq!(none.to_proto().instance_ref, None);
+    assert_eq!(none.to_proto().unwrap().instance_ref, None);
     let mut bad = request();
     bad.instance_ref = "not a ref".into();
     assert!(matches!(bad.check(), Err(StatementError::BadRequest(_))));
@@ -861,7 +861,7 @@ async fn the_call_sends_one_request_and_gives_the_checked_statement() {
     assert_eq!(sent[0].1[0].index, 1);
     assert_eq!(
         BalanceStatementRequest::decode(sent[0].1[0].data.as_slice()).unwrap(),
-        request().to_proto()
+        request().to_proto().unwrap()
     );
     assert_eq!(sent[0].1[1].index, 2, "the Client is at index 2");
 }

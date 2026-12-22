@@ -37,6 +37,17 @@ pub const SHA3_256_TYPE: [u8; 32] = [
 /// it answers, and it stops an instance whose call ended before the answer (nodo #487).
 pub const START_TIMEOUT: Duration = Duration::from_secs(600);
 
+/// The time limit of a call whose answer, and maybe its request, holds the bibliography of the resources
+/// (`GetMetrics`, `ModifyServiceSystemResources`): about 13 MB, which the default of
+/// [`crate::ConnectOptions`] is too short for. The node charges a change before it answers, so a limit that is
+/// too short loses the answer of a change that was made. 300 seconds are enough at 45 KB/s. A dead node still
+/// fails soon: the connection has a keep-alive.
+pub const RESOURCES_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// The time limit of a call whose request holds the bibliography of `remaining-hops`, about 2.5 MB
+/// (`GetServiceEstimatedCost`, `GetBalanceStatement`; the node charges a statement).
+pub const SETTINGS_TIMEOUT: Duration = Duration::from_secs(90);
+
 /// What `GenerateClient` answers.
 #[derive(Debug, Clone, PartialEq)]
 pub enum GenerateClientReply {
@@ -168,11 +179,11 @@ pub struct ServiceRequest {
 /// The guard that a light client sends: a new tree (no token), and one hop. The node
 /// runs the service itself and does not delegate it, because a delegated instance has
 /// no path for a phone (ServiceTunnel accepts only local instances).
-pub fn no_delegation_guard() -> RecursionGuard {
+pub fn no_delegation_guard() -> Result<RecursionGuard, WireError> {
     // nodo `src/utils/tools/recursion_guard.py`: `recursion_guard_message` (`hops_policy`).
     let mut policies = vec![crate::statement::remaining_hops(1)];
-    let bibliography = crate::statement::policy_bibliography(&mut policies);
-    RecursionGuard { token: String::new(), policies, bibliography }
+    let bibliography = crate::statement::policy_bibliography(&mut policies)?;
+    Ok(RecursionGuard { token: String::new(), policies, bibliography })
 }
 
 impl ServiceRequest {
@@ -183,7 +194,7 @@ impl ServiceRequest {
     ///
     /// An all-default Configuration has no bytes. A receiver drops a part with no bytes,
     /// so it is not sent.
-    pub fn parts(&self) -> Vec<Part> {
+    pub fn parts(&self) -> Result<Vec<Part>, WireError> {
         let client = Client {
             client_id: self.client_id.clone(),
             ..Default::default()
@@ -194,14 +205,14 @@ impl ServiceRequest {
         };
         let mut parts = vec![
             Part::new(1, client.encode_to_vec()),
-            Part::new(2, no_delegation_guard().encode_to_vec()),
+            Part::new(2, no_delegation_guard()?.encode_to_vec()),
         ];
         let configuration = self.configuration.encode_to_vec();
         if !configuration.is_empty() {
             parts.push(Part::new(3, configuration));
         }
         parts.push(Part::new(4, hash.encode_to_vec()));
-        parts
+        Ok(parts)
     }
 }
 
@@ -287,7 +298,7 @@ pub async fn get_service_estimated_cost_with_service<T: Transport>(
     let answer = transport
         .call_with_service(
             "GetServiceEstimatedCost",
-            request.parts(),
+            request.parts()?,
             service,
             &[1],
             SERVICE_TRANSFER_TIMEOUT,
@@ -305,7 +316,7 @@ pub async fn get_service_estimated_cost<T: Transport>(
     request: &ServiceRequest,
 ) -> Result<SignedOffer, WireError> {
     let answer = transport
-        .call("GetServiceEstimatedCost", request.parts(), &[1])
+        .call_with_timeout("GetServiceEstimatedCost", request.parts()?, &[1], SETTINGS_TIMEOUT)
         .await?;
     read_offer(find(&answer, 1, "the Signed EstimatedCost")?, peer_id)
 }
@@ -334,7 +345,7 @@ pub async fn start_service<T: Transport>(
     request: &ServiceRequest,
 ) -> Result<ServiceInstance, WireError> {
     let answer = transport
-        .call_with_timeout("StartService", request.parts(), &[1], START_TIMEOUT)
+        .call_with_timeout("StartService", request.parts()?, &[1], START_TIMEOUT)
         .await?;
     let mut instance: ServiceInstance = find(&answer, 1, "ServiceInstance")?;
     if instance.token.is_empty() {
@@ -386,7 +397,7 @@ pub async fn get_metrics<T: Transport>(
     token: &str,
 ) -> Result<InstanceState, WireError> {
     let answer = transport
-        .call("GetMetrics", token_part(token), &[1])
+        .call_with_timeout("GetMetrics", token_part(token), &[1], RESOURCES_TIMEOUT)
         .await?;
     let mut state: InstanceState = match answer.iter().find(|p| p.index == 1) {
         Some(part) => decode(part, "the InstanceState")?,
@@ -482,13 +493,14 @@ pub async fn modify_system_resources<T: Transport>(
 ) -> Result<InstanceState, WireError> {
     let input = resources_input(token, change)?;
     let answer = transport
-        .call(
+        .call_with_timeout(
             "ModifyServiceSystemResources",
             vec![
                 Part::new(1, input.encode_to_vec()),
                 client_part(2, client_id),
             ],
             &[1],
+            RESOURCES_TIMEOUT,
         )
         .await?;
     let mut state: InstanceState = match answer.iter().find(|p| p.index == 1) {
@@ -615,10 +627,10 @@ pub async fn get_balance_statement<T: Transport>(
         });
     }
     let parts = vec![
-        Part::new(1, request.to_proto().encode_to_vec()),
+        Part::new(1, request.to_proto()?.encode_to_vec()),
         client_part(2, client_id),
     ];
-    let answer = transport.call("GetBalanceStatement", parts, &[1]).await?;
+    let answer = transport.call_with_timeout("GetBalanceStatement", parts, &[1], SETTINGS_TIMEOUT).await?;
     let signed: Signed = find(&answer, 1, "the Signed BalanceStatement")?;
     if request.token.is_empty() && request.instance_ref.is_empty() {
         // The account of the client: the app knows the client_id, and so the account_ref, with the

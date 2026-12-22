@@ -120,6 +120,10 @@ class AutoTopUp extends ChangeNotifier {
   TopUpNeed? _need;
   final Map<String, DateTime> _wait = {};
   final Set<String> _busy = {};
+
+  /// The instances whose status is being read. A read of many megabytes on a slow link can
+  /// take longer than the time between two checks.
+  final Set<String> _checking = {};
   Timer? _timer;
 
   /// Top up when the balance of an instance would last less than this.
@@ -277,17 +281,29 @@ class AutoTopUp extends ChangeNotifier {
     } catch (_) {
       return;
     }
-    for (final i in all) {
-      if (i.stoppedAt != null || _waiting(i.instanceId) || planOf(i.instanceId)?.keepAlive != true) continue;
-      try {
-        await observe(i, await _status(i.instanceId));
-      } on Object {
-        // The node does not answer: the list says so. Ask again after the wait of a
-        // failure (ui.md section 4), not every minute.
-        _wait[i.instanceId] = _now().add(_afterFailure);
-      }
-    }
+    // At the same time: a slow instance must not delay the top-up of the others. One that
+    // the check before still reads is not asked again.
+    await Future.wait([
+      for (final i in all)
+        if (i.stoppedAt == null &&
+            !_waiting(i.instanceId) &&
+            planOf(i.instanceId)?.keepAlive == true &&
+            _checking.add(i.instanceId))
+          _checkOne(i),
+    ]);
     _schedule();
+  }
+
+  Future<void> _checkOne(InstanceListView i) async {
+    try {
+      await observe(i, await _status(i.instanceId));
+    } on Object {
+      // The node does not answer: the list says so. Ask again after the wait of a
+      // failure (ui.md section 4), not every minute.
+      _wait[i.instanceId] = _now().add(_afterFailure);
+    } finally {
+      _checking.remove(i.instanceId);
+    }
   }
 
   bool _waiting(String id) {

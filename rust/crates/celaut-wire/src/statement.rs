@@ -308,17 +308,17 @@ impl StatementRequest {
     }
 
     /// The message to send.
-    pub fn to_proto(&self) -> BalanceStatementRequest {
+    pub fn to_proto(&self) -> Result<BalanceStatementRequest, WireError> {
         let mut policies = vec![remaining_hops(self.remaining_hops)];
-        let bibliography = policy_bibliography(&mut policies);
-        BalanceStatementRequest {
+        let bibliography = policy_bibliography(&mut policies)?;
+        Ok(BalanceStatementRequest {
             token: self.token.clone(),
             from_seq: self.from_seq,
             to_seq: self.to_seq,
             instance_ref: parse_id(&self.instance_ref),
             policies,
             bibliography,
-        }
+        })
     }
 
     /// The most movements that the answer can hold.
@@ -401,11 +401,11 @@ pub fn remaining_hops(hops: u32) -> Policy {
 }
 
 /// Write the flat formals of the settings of a message in the wire form, and give the `bibliography` of that
-/// message ([`crate::flat::write_bibliography`]). The settings of this crate are always flat; a formal that is
-/// not flat is not changed, and the bibliography is then empty, so the node refuses the message.
-pub(crate) fn policy_bibliography(policies: &mut [Policy]) -> Vec<Descriptor> {
+/// message ([`crate::flat::write_bibliography`]). A formal that is not flat is an error.
+pub(crate) fn policy_bibliography(policies: &mut [Policy]) -> Result<Vec<Descriptor>, WireError> {
     let mut places: Vec<_> = policies.iter_mut().filter_map(|p| p.descriptor.as_mut()).map(|d| &mut d.formal).collect();
-    crate::flat::write_bibliography(&mut places).unwrap_or_default()
+    crate::flat::write_bibliography(&mut places)
+        .map_err(|e| WireError::Protocol(format!("the settings of the request: {e}")))
 }
 
 // ─── The movements, typed ─────────────────────────────────────────────────

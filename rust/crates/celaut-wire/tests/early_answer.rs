@@ -317,6 +317,7 @@ fn head() -> Vec<Part> {
         configuration: Configuration::default(),
     }
     .parts()
+    .unwrap()
 }
 
 /// A service of `mib` MiB with the indices of a node: the Metadata (5), then the Service

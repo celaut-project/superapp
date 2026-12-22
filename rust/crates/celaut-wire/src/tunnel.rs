@@ -198,7 +198,7 @@ pub fn open(
     slot: u16,
     receipts: Option<ReceiptSink>,
 ) -> Tunnel {
-    open_with(channel, peer_id, Ok(handshake(token, slot)), receipts)
+    open_with(channel, peer_id, handshake(token, slot), receipts)
 }
 
 /// [`open`] for a descendant: the first message is a [`TunnelRequest`] with `instance_ref`
@@ -216,7 +216,8 @@ pub fn open_descendant(
 ) -> Tunnel {
     let handshake = hash::parse_id(instance_ref)
         .map(|instance_ref| descendant_handshake(token, &instance_ref, slot, remaining_hops))
-        .ok_or_else(|| WireError::Call("instance_ref is not a hash id".to_string()));
+        .ok_or_else(|| WireError::Call("instance_ref is not a hash id".to_string()))
+        .and_then(|handshake| handshake);
     open_with(channel, peer_id, handshake, receipts)
 }
 
@@ -309,16 +310,16 @@ pub fn receipts_policy() -> Policy {
 /// The handshake of a tunnel: the token, the port of the slot, and the receipts, which the
 /// client always asks for (nodo `src/tunneling/rpc_tunnel.py`: `tunnel_request(token, slot,
 /// receipts=True)`).
-pub fn handshake(token: &str, slot: u16) -> TunnelRequest {
+pub fn handshake(token: &str, slot: u16) -> Result<TunnelRequest, WireError> {
     let mut policies = vec![receipts_policy()];
-    let bibliography = crate::statement::policy_bibliography(&mut policies);
-    TunnelRequest {
+    let bibliography = crate::statement::policy_bibliography(&mut policies)?;
+    Ok(TunnelRequest {
         token: token.to_string(),
         instance_ref: None,
         port: u32::from(slot),
         policies,
         bibliography,
-    }
+    })
 }
 
 /// The handshake of a tunnel to a descendant: the token of the ancestor, the descendant,
@@ -329,20 +330,20 @@ pub fn descendant_handshake(
     instance_ref: &Hash,
     slot: u16,
     remaining_hops: Option<u32>,
-) -> TunnelRequest {
+) -> Result<TunnelRequest, WireError> {
     // nodo `src/tunneling/rpc_tunnel.py`: `tunnel_request`: the settings sorted by their descriptor. A
     // reader does not require the order (`policies.check_list`), so this one is by the bytes of the parts.
     let mut policies = vec![receipts_policy()];
     policies.extend(remaining_hops.map(crate::statement::remaining_hops));
-    let bibliography = crate::statement::policy_bibliography(&mut policies);
+    let bibliography = crate::statement::policy_bibliography(&mut policies)?;
     policies.sort_by(|a, b| formal_of(a).cmp(&formal_of(b)));
-    TunnelRequest {
+    Ok(TunnelRequest {
         token: token.to_string(),
         instance_ref: Some(instance_ref.clone()),
         port: u32::from(slot),
         policies,
         bibliography,
-    }
+    })
 }
 
 fn formal_of(policy: &Policy) -> Vec<u8> {
@@ -873,7 +874,7 @@ mod tests {
 
     #[test]
     fn the_handshake_comes_first_then_the_payloads_at_index_0() {
-        let handshake = handshake("tok", 8080);
+        let handshake = handshake("tok", 8080).unwrap();
         assert_eq!(settings(&handshake), vec![receipts_setting()]);
         assert_eq!(handshake.port, 8080);
         assert_eq!(handshake.instance_ref, None);
@@ -897,7 +898,7 @@ mod tests {
     #[test]
     fn the_handshake_of_a_descendant_names_it_by_its_instance_ref() {
         let instance_ref = hash::blake2b_256(b"child");
-        let handshake = descendant_handshake("tok", &instance_ref, 80, Some(2));
+        let handshake = descendant_handshake("tok", &instance_ref, 80, Some(2)).unwrap();
         assert_eq!(handshake.instance_ref, Some(instance_ref.clone()));
         let hops = (crate::descriptors::REMAINING_HOPS.as_bytes().to_vec(), b"2".to_vec());
         assert_eq!(settings(&handshake).len(), 2);
@@ -907,7 +908,7 @@ mod tests {
             ExecutionKey::InstanceRef(h) => assert_eq!(h, instance_ref),
             other => panic!("{other:?}"),
         }
-        assert!(matches!(execution_of(&super::handshake("t", 1)), ExecutionKey::Token(t) if t == "t"));
+        assert!(matches!(execution_of(&super::handshake("t", 1).unwrap()), ExecutionKey::Token(t) if t == "t"));
     }
 
     fn waiting_for(out: &Chain, in_chain: &Chain) -> Waiting {

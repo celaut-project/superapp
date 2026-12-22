@@ -86,7 +86,7 @@ def main(rust_out, json_out):
 //! decide. This module gives two things for each descriptor:
 //!
 //! - the authoring text (`NAME`): the formal as text, where each reference is the id of a file. A writer
-//!   writes it in a message with its bibliography ([`crate::bibliography::write`]).
+//!   writes it in a message with its bibliography ([`crate::flat::write_bibliography`]).
 //! - the local hash of nodo (`NAME_HASH`, [`crate::formal::Bibliography::local_hash`]): a reader
 //!   finds the descriptor by it, in the bibliography of the message that holds it. The hash is the one that
 //!   nodo gives to the file in its catalog.

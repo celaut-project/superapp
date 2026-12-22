@@ -483,19 +483,13 @@ pub async fn celaut_live_instance_balances(peer_id: String) -> Vec<LiveBalanceVi
             .map(|(id, r)| (id.clone(), r.token.clone()))
             .collect()
     });
-    let mut out = Vec::new();
-    for (id, token) in running {
-        let Ok((session, _)) = instance(&id).await else {
-            continue;
-        };
-        if let Ok(balance) = session.instance_balance(&token).await {
-            out.push(LiveBalanceView {
-                instance_ref: instance_ref(&token),
-                balance_mu: balance.to_string(),
-            });
-        }
-    }
-    out
+    // At the same time: an answer has many megabytes, and a slow instance must not delay the others.
+    let balances = running.into_iter().map(|(id, token)| async move {
+        let (session, _) = instance(&id).await.ok()?;
+        let balance = session.instance_balance(&token).await.ok()?;
+        Some(LiveBalanceView { instance_ref: instance_ref(&token), balance_mu: balance.to_string() })
+    });
+    futures::future::join_all(balances).await.into_iter().flatten().collect()
 }
 
 // ─── The quote and the read ───────────────────────────────────────────────
