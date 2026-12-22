@@ -101,8 +101,18 @@ that matter to Celaut:
   and the rest of the client read the flat form with no bibliography. The messages that the client signs or
   sends back (the `Payment`, the `PoWRequired` bibliography) keep the wire form.
 - A message that travels on its own and holds descriptors has its own `bibliography` (celaut-project/nodo#784).
-  Nodo does not have these fields yet: `nodo-784.patch` adds them to the copied `celaut.proto`, so **a current
-  node does not work** for a resource change, for tunnel receipts and for the limit `remaining-hops`. The client
+  Nodo does not have these fields yet: `nodo-784.patch` adds them to the copied `celaut.proto`. **A current node
+  (`ad575e89`) does not work with this client.** It reads the references of a setting or of a quantity as catalog
+  indices, so it does not know the descriptor:
+  - No service can be quoted or started: each `RecursionGuard` holds `remaining-hops`, and the node refuses it.
+  - Every tunnel is refused (each `TunnelRequest` holds `receipts`), and every balance statement
+    (`remaining-hops`).
+  - A hibernation is charged and done by the node, but the client cannot read the resources of the answer (catalog
+    form, no bibliography). So the record stays "awake" and the app shows an error. With no resources from an
+    earlier read the hibernation stops before that, after the node charged the read (`current_resources`).
+  - A wake or a resize is refused. `GetMetrics` still gives the balance.
+
+  The client
   writes the bibliography of `ModifyServiceSystemResourcesInput`, `TunnelRequest`, `BalanceStatementRequest` and
   `RecursionGuard` (`celaut-wire/src/flat.rs`, `write_bibliography`), with the files that `celaut-wire` holds,
   and reads the ones of `InstanceState` and `ServiceInstance`. The client sends no setting in a `Configuration`
