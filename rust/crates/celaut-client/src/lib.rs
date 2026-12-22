@@ -217,9 +217,9 @@ pub struct NodeInfo {
     pub peer_id: String,
     /// The `Peer`, signed by that identity.
     pub peer: Peer,
-    /// The contract of each entry of `peer.payment_contracts` in the wire form, for a `Payment`
-    /// ([`peer::WireContract`]). The `Peer` itself has flat formals.
-    pub payment_wire: std::sync::Arc<Vec<Option<peer::WireContract>>>,
+    /// The contracts of `peer.payment_contracts` in the wire form, for a `Payment`
+    /// ([`peer::PaymentWire`]). The `Peer` itself has flat formals.
+    pub payment_wire: std::sync::Arc<peer::PaymentWire>,
 }
 
 /// A new random UUID4: its 32 lowercase hex characters. [`new_client_seed`] is for

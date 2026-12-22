@@ -16,13 +16,43 @@
 //!   holds the formals in catalog form: a reference is the index of a file in the sorted list of files of
 //!   the node ([`crate::descriptors::NODO_CATALOG`]).
 
+use std::cell::Cell;
+
 use celaut_proto::celaut::{
     formal_part::Part, service::container::Resources, Contract, Descriptor, EstimatedCost, FormalPart, Peer, Policy,
     Quantity,
 };
 
 use crate::descriptors::{catalog_form, NODO_CATALOG};
-use crate::formal::{self, Authoring, Bibliography, FormalError};
+use crate::formal::{self, Authoring, Bibliography, FormalError, ID_LENGTH, MAX_AUTHORING, MAX_REFS};
+
+/// The most bytes of flat text for one message. A message can name one reference many times, so the limit for one
+/// formal is not sufficient. [`peer`], [`quote`] and [`resources`] use it for one call, and [`catalog_quantities`]
+/// for one list. All the formals of nodo ad575e89 that are not documents are 685 KB together, and a formal of a
+/// message is mostly some ids.
+pub const MAX_FLAT_TEXT: usize = 16 * 1024 * 1024;
+
+/// An [`Authoring`] that writes [`MAX_FLAT_TEXT`] bytes at most. Use one for each message. A reader of a message
+/// that calls [`resources`] many times gives the same one to each call.
+pub struct Limited<'a, A: Authoring> {
+    bibliography: &'a A,
+    left: Cell<usize>,
+}
+
+impl<'a, A: Authoring> Limited<'a, A> {
+    /// The full limit, for the ids of `bibliography`.
+    pub fn new(bibliography: &'a A) -> Self {
+        Limited { bibliography, left: Cell::new(MAX_FLAT_TEXT) }
+    }
+}
+
+impl<A: Authoring> Authoring for Limited<'_, A> {
+    fn authoring(&self, parts: &[FormalPart]) -> Result<Vec<u8>, FormalError> {
+        let text = self.bibliography.authoring(parts)?;
+        self.left.set(self.left.get().checked_sub(text.len()).ok_or(FormalError::FlatTooLong)?);
+        Ok(text)
+    }
+}
 
 /// The flat formal of `parts`: the authoring text as one text part. An empty formal stays empty.
 pub fn flatten(bibliography: &impl Authoring, parts: &[FormalPart]) -> Result<Vec<FormalPart>, FormalError> {
@@ -49,7 +79,7 @@ fn descriptor(bibliography: &impl Authoring, d: &mut Option<Descriptor>) -> Resu
     Ok(())
 }
 
-fn policies(bibliography: &Bibliography<'_>, list: &mut [Policy]) -> Result<(), FormalError> {
+fn policies(bibliography: &impl Authoring, list: &mut [Policy]) -> Result<(), FormalError> {
     list.iter_mut().try_for_each(|p| descriptor(bibliography, &mut p.descriptor))
 }
 
@@ -57,7 +87,7 @@ fn quantities(bibliography: &impl Authoring, list: &mut [Quantity]) -> Result<()
     list.iter_mut().try_for_each(|q| descriptor(bibliography, &mut q.descriptor))
 }
 
-fn contract(bibliography: &Bibliography<'_>, c: &mut Option<Contract>) -> Result<(), FormalError> {
+fn contract(bibliography: &impl Authoring, c: &mut Option<Contract>) -> Result<(), FormalError> {
     if let Some(c) = c {
         descriptor(bibliography, &mut c.ledger)?;
         descriptor(bibliography, &mut c.protocol)?;
@@ -69,6 +99,7 @@ fn contract(bibliography: &Bibliography<'_>, c: &mut Option<Contract>) -> Result
 /// rates, the limits, the resources, the devices, the conditions and the promises. `bibliography` is the
 /// one of the `Signed.Body` that held the `Peer`.
 pub fn peer(peer: &mut Peer, bibliography: &Bibliography<'_>) -> Result<(), FormalError> {
+    let bibliography = &Limited::new(bibliography);
     for uri in &mut peer.uri {
         policies(bibliography, &mut uri.facts)?;
     }
@@ -97,6 +128,7 @@ pub fn peer(peer: &mut Peer, bibliography: &Bibliography<'_>) -> Result<(), Form
 /// Make flat the conditions and the promises of an `EstimatedCost`. `bibliography` is the one of the
 /// `Signed.Body` that held it.
 pub fn quote(quote: &mut EstimatedCost, bibliography: &Bibliography<'_>) -> Result<(), FormalError> {
+    let bibliography = &Limited::new(bibliography);
     policies(bibliography, &mut quote.conditions)?;
     policies(bibliography, &mut quote.promises)
 }
@@ -104,6 +136,7 @@ pub fn quote(quote: &mut EstimatedCost, bibliography: &Bibliography<'_>) -> Resu
 /// Make flat the quantities of the resources of a container. `bibliography` is the one of
 /// the `Service`.
 pub fn resources(resources: &mut Resources, bibliography: &impl Authoring) -> Result<(), FormalError> {
+    let bibliography = &Limited::new(bibliography);
     quantities(bibliography, &mut resources.at_init)?;
     quantities(bibliography, &mut resources.at_most)?;
     quantities(bibliography, &mut resources.benchmarks)
@@ -114,6 +147,10 @@ pub fn resources(resources: &mut Resources, bibliography: &impl Authoring) -> Re
 /// each reference of the contract and of the entries is the new index. Nothing else changes (tags, prose and
 /// text), so the node compares the same structure. `bibliography` is the one of the artifact that held the
 /// contract (the `Signed.Body` of the `Peer`).
+///
+/// The descriptors hold documents, so they have many megabytes (30 MB for a Bitcoin ledger of nodo). Each entry
+/// is one time in the result, so it is not larger than `bibliography`. Do not keep one result for each contract
+/// of a message: many contracts can name the same entries. Build it when a `Payment` needs it.
 pub fn contract_closure(
     bibliography: &Bibliography<'_>,
     contract: &Contract,
@@ -182,17 +219,25 @@ fn entry(entries: &[Descriptor], index: u32) -> Result<&Descriptor, FormalError>
         .ok_or(FormalError::OutOfRange { index, size: entries.len() })
 }
 
-/// The flat formal of a formal in catalog form. A reference that is not in [`NODO_CATALOG`] cannot be read.
+/// The flat formal of a formal in catalog form. A reference that is not in [`NODO_CATALOG`] cannot be read, and
+/// neither can a formal that is larger than [`MAX_REFS`] or [`MAX_AUTHORING`].
 pub fn catalog_to_flat(parts: &[FormalPart]) -> Option<Vec<FormalPart>> {
     let mut text = Vec::new();
+    let mut refs = 0;
     for part in parts {
-        match formal::unpack(part).ok()? {
-            formal::Kind::Text(bytes) => text.extend_from_slice(bytes),
+        let bytes = match formal::unpack(part).ok()? {
+            formal::Kind::Text(bytes) => bytes,
             formal::Kind::Ref(index) => {
+                refs += 1;
                 let (id, _) = NODO_CATALOG.iter().find(|(_, i)| *i == index)?;
-                text.extend_from_slice(id.as_bytes());
+                debug_assert_eq!(id.len(), ID_LENGTH);
+                id.as_bytes()
             }
+        };
+        if refs > MAX_REFS || bytes.len() > MAX_AUTHORING - text.len() {
+            return None;
         }
+        text.extend_from_slice(bytes);
     }
     Some(if text.is_empty() { Vec::new() } else { vec![formal::text(&text)] })
 }
@@ -206,14 +251,18 @@ pub fn flat_to_catalog(parts: &[FormalPart]) -> Vec<FormalPart> {
     }
 }
 
-/// The quantities of a message in catalog form, as flat quantities. A quantity that cannot be read keeps its
-/// parts, and the balancer refuses it.
+/// The quantities of a message in catalog form, as flat quantities, with [`MAX_FLAT_TEXT`] bytes of flat text
+/// for the list at most. A quantity that cannot be read keeps its parts, and the balancer refuses it.
 pub fn catalog_quantities(list: &mut [Quantity]) {
-    for q in list {
-        if let Some(d) = &mut q.descriptor {
-            if let Some(flat) = catalog_to_flat(&d.formal) {
-                d.formal = flat;
-            }
+    let mut left = MAX_FLAT_TEXT;
+    for d in list.iter_mut().filter_map(|q| q.descriptor.as_mut()) {
+        let Some(flat) = catalog_to_flat(&d.formal) else {
+            continue;
+        };
+        let size = authoring(&flat).map_or(0, |text| text.len());
+        if let Some(rest) = left.checked_sub(size) {
+            left = rest;
+            d.formal = flat;
         }
     }
 }
@@ -262,6 +311,56 @@ mod tests {
         let missing = Descriptor { formal: vec![formal::reference(9)], ..Default::default() };
         let bad = Contract { ledger: Some(missing), ..contract };
         assert!(contract_closure(&bibliography, &bad).is_err());
+    }
+
+    /// A bibliography with one entry, and a descriptor that names it [`MAX_REFS`] times.
+    fn many_references() -> (Vec<Descriptor>, Descriptor) {
+        let leaf = Descriptor { formal: vec![formal::text(b"leaf")], ..Default::default() };
+        let many = Descriptor { formal: vec![formal::reference(0); MAX_REFS], ..Default::default() };
+        (vec![leaf], many)
+    }
+
+    #[test]
+    fn a_message_with_too_much_flat_text_is_refused() {
+        let (entries, many) = many_references();
+        let bibliography = Bibliography::new(&entries).unwrap();
+        let most = MAX_FLAT_TEXT / (MAX_REFS * ID_LENGTH);
+        let policy = Policy { descriptor: Some(many), ..Default::default() };
+        let mut small = EstimatedCost { conditions: vec![policy.clone(); most], ..Default::default() };
+        assert_eq!(quote(&mut small, &bibliography), Ok(()));
+        // The limit is for the message, not for each list.
+        let mut large = EstimatedCost {
+            conditions: vec![policy.clone(); most],
+            promises: vec![policy.clone()],
+            ..Default::default()
+        };
+        assert_eq!(quote(&mut large, &bibliography), Err(FormalError::FlatTooLong));
+        let mut node = Peer { conditions: vec![policy.clone(); most + 1], ..Default::default() };
+        assert_eq!(peer(&mut node, &bibliography), Err(FormalError::FlatTooLong));
+        let quantity = Quantity { descriptor: policy.descriptor, ..Default::default() };
+        let mut wanted = Resources { at_init: vec![quantity; most + 1], ..Default::default() };
+        assert_eq!(resources(&mut wanted, &bibliography), Err(FormalError::FlatTooLong));
+    }
+
+    #[test]
+    fn a_too_large_catalog_formal_cannot_be_read() {
+        let index = NODO_CATALOG[0].1;
+        assert!(catalog_to_flat(&vec![formal::reference(index); MAX_REFS]).is_some());
+        assert_eq!(catalog_to_flat(&vec![formal::reference(index); MAX_REFS + 1]), None);
+        assert_eq!(catalog_to_flat(&[formal::text(&vec![b'a'; MAX_AUTHORING + 1])]), None);
+    }
+
+    #[test]
+    fn the_quantities_of_one_list_have_a_limit_of_flat_text() {
+        let index = NODO_CATALOG[0].1;
+        let formal = vec![formal::reference(index); MAX_REFS];
+        let most = MAX_FLAT_TEXT / (MAX_REFS * ID_LENGTH);
+        let quantity = Quantity { descriptor: Some(Descriptor { formal, ..Default::default() }), ..Default::default() };
+        let mut list = vec![quantity.clone(); most + 1];
+        catalog_quantities(&mut list);
+        assert!(authoring(&list[most - 1].descriptor.as_ref().unwrap().formal).is_some());
+        // The quantity after the limit keeps its references, so the balancer refuses it.
+        assert_eq!(list[most], quantity);
     }
 
     #[test]

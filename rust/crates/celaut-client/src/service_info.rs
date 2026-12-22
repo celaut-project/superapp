@@ -28,6 +28,7 @@ use bee_rpc::buffer::Buffer;
 use celaut_proto::celaut::service::container::{Init, Resources};
 use celaut_proto::celaut::service::{Api, Clause, Network};
 use celaut_proto::celaut::{formal_part::Part, Descriptor, DescriptorKeyValue, Layer};
+use celaut_wire::flat::Limited;
 use celaut_wire::formal::{EntryDigest, Ids};
 use celaut_wire::gateway::SHA3_256_TYPE;
 use celaut_wire::{Buffers, Skipper};
@@ -654,7 +655,7 @@ async fn scan(
 /// Read the quantities of one container through the ids of the bibliography, so that the balancer reads
 /// them flat (`celaut_wire::flat`). False if they have a reference that cannot be read: they stay as they
 /// are, and the balancer does not know a formal with a reference.
-fn flatten(resources: &mut Resources, ids: Option<&Ids>) -> bool {
+fn flatten(resources: &mut Resources, ids: Option<&Limited<'_, Ids>>) -> bool {
     let has_reference = [&resources.at_init, &resources.at_most, &resources.benchmarks]
         .into_iter()
         .flatten()
@@ -676,8 +677,11 @@ fn flatten(resources: &mut Resources, ids: Option<&Ids>) -> bool {
 
 /// Make flat the resources of the container and of each workload. The references of a nested service
 /// (`dependency.service`) index the bibliography of the outer Service (nodo `workload_admission.group_request`).
+/// All of them together get [`celaut_wire::flat::MAX_FLAT_TEXT`] bytes of flat text at most: a set of resources
+/// that does not fit stays as it is.
 /// It gives the number of resources that could not be read.
 fn flatten_resources(info: &mut ServiceInfo, ids: Option<&Ids>) -> u32 {
+    let ids = ids.map(Limited::new);
     let nested = info
         .initial_workloads
         .iter_mut()
@@ -689,7 +693,7 @@ fn flatten_resources(info: &mut ServiceInfo, ids: Option<&Ids>) -> u32 {
         .as_mut()
         .into_iter()
         .chain(nested)
-        .map(|r| u32::from(!flatten(r, ids)))
+        .map(|r| u32::from(!flatten(r, ids.as_ref())))
         .sum()
 }
 
@@ -1079,6 +1083,33 @@ mod tests {
             let info = read_service_info(package(&service.encode_to_vec(), size), None, None).await.unwrap();
             assert_flat(&info, &service.bibliography);
         }
+    }
+
+    #[tokio::test]
+    async fn the_flat_text_of_a_service_has_one_limit_for_all_its_workloads() {
+        // Each set of resources is 1 MiB of flat text and a few KiB from the node.
+        let refs = celaut_wire::formal::MAX_REFS;
+        let each = 8;
+        let fits = celaut_wire::flat::MAX_FLAT_TEXT / (each * refs * celaut_wire::formal::ID_LENGTH);
+        let mut service = service(10, &[]);
+        service.bibliography = vec![entry(vec![part(Part::Text(b"leaf".to_vec()))])];
+        let quantity = Quantity {
+            descriptor: Some(entry(vec![part(Part::Ref(0)); refs])),
+            ..Default::default()
+        };
+        service.container.as_mut().unwrap().resources = None;
+        let mut workload = service.possible_environment_workload[0].any_of[0].workloads[0].clone();
+        let nested = workload.dependency.as_mut().unwrap().service.as_mut().unwrap();
+        nested.container.as_mut().unwrap().resources.as_mut().unwrap().at_init = vec![quantity; each];
+        let clause = Clause { any_of: vec![Group { workloads: vec![workload] }] };
+        service.possible_environment_workload = vec![clause; fits + 3];
+        let info = read_service_info(package(&service.encode_to_vec(), 4096), None, None).await.unwrap();
+        assert_eq!(info.parts_skipped, 3);
+        let is_flat = |clause: &Clause| {
+            let formal = &workload_resources(clause).at_init[0].descriptor.as_ref().unwrap().formal;
+            celaut_balancer::flat::authoring(formal).is_some()
+        };
+        assert_eq!(info.workloads.iter().filter(|c| is_flat(c)).count(), fits);
     }
 
     #[tokio::test]

@@ -611,7 +611,7 @@ impl<T: Transport> NodeSession<T> {
     /// The ERG payment contract of the node, from the checked advertisement.
     pub fn erg_payment(&self) -> Result<ErgPayment, ClientError> {
         let mut payment = ErgPayment::of(&self.info.peer)?;
-        payment.wire = self.info.payment_wire.get(payment.rate_index).cloned().flatten();
+        payment.wire = self.info.payment_wire.contract(payment.rate_index);
         Ok(payment)
     }
 
@@ -624,7 +624,7 @@ impl<T: Transport> NodeSession<T> {
     /// checked advertisement.
     pub fn btc_payment(&self, network: &str) -> Result<BtcPayment, ClientError> {
         let mut payment = BtcPayment::of(&self.info.peer, network)?;
-        payment.wire = self.info.payment_wire.get(payment.rate_index).cloned().flatten();
+        payment.wire = self.info.payment_wire.contract(payment.rate_index);
         Ok(payment)
     }
 

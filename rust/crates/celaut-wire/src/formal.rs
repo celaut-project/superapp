@@ -17,6 +17,17 @@
 //! The searches use an explicit stack. A bibliography of many megabytes, with long chains of
 //! references, does not use the stack of the thread.
 //!
+//! # The limits
+//!
+//! The data comes from a node that can be hostile. A reference is a few bytes on the wire and its id is
+//! [`ID_LENGTH`] bytes of text. [`MAX_ENTRIES`], [`MAX_REFS`] and [`MAX_AUTHORING`] put a limit on the
+//! memory and on the time. They are not rules of nodo. Each one is much larger than what the
+//! descriptors of nodo need. The sizes in their comments are the ones of the 393 descriptor files of
+//! `contract/descriptors` in nodo ad575e89. The app embeds only a part of these files.
+//!
+//! No limit is on the bytes of a bibliography. It holds the documents that the descriptors name, so a
+//! real one has many megabytes (the longest document is 49 MB, the largest closure is 128 MB).
+//!
 //! # Three ways to use a descriptor
 //!
 //! - [`equal`]: two descriptors, each one in its own bibliography, are equal if they have the same
@@ -32,7 +43,7 @@
 //!   to check the chain of a statement.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use blake2::digest::consts::U32;
 use blake2::{Blake2b, Digest};
@@ -61,7 +72,35 @@ pub enum FormalError {
     /// The references of the bibliography go round.
     #[error("the references have a cycle at entry {0}")]
     Cycle(usize),
+    /// The bibliography has more than [`MAX_ENTRIES`] entries.
+    #[error("the bibliography has {size} entries, and the limit is {MAX_ENTRIES}")]
+    TooManyEntries {
+        /// The number of entries.
+        size: usize,
+    },
+    /// A formal has more than [`MAX_REFS`] references.
+    #[error("a formal has more than {MAX_REFS} references")]
+    TooManyRefs,
+    /// The authoring text of a formal is longer than [`MAX_AUTHORING`].
+    #[error("the authoring text of a formal is longer than {MAX_AUTHORING} bytes")]
+    AuthoringTooLong,
+    /// The flat formals of one message are longer than [`crate::flat::MAX_FLAT_TEXT`] in total.
+    #[error("the flat formals of the message are longer than {} bytes", crate::flat::MAX_FLAT_TEXT)]
+    FlatTooLong,
 }
+
+/// The most entries of a bibliography. All the descriptor files of nodo are 393, and the largest closure
+/// is 67 entries. The reader of a service (`celaut-client`) has the same limit.
+pub const MAX_ENTRIES: usize = 64 * 1024;
+
+/// The most reference parts in one formal, with the repeated ones. No descriptor of nodo has more than 30.
+/// With this limit the ids of one formal are 132 KB at most.
+pub const MAX_REFS: usize = 1024;
+
+/// The most bytes of the authoring text of the formal of a place. The longest formal of a file of nodo that is
+/// not a document is 109 KB. A document is longer (49 MB at most), but it is an entry: a place names it by its
+/// id. The text of an entry that is only hashed for its id has no limit of its own.
+pub const MAX_AUTHORING: usize = 4 * 1024 * 1024;
 
 /// The type of an id: the digest of an empty input with Blake2b-256, in lowercase hexadecimal.
 pub fn id_type() -> &'static str {
@@ -141,6 +180,7 @@ pub fn normalize(parts: impl IntoIterator<Item = FormalPart>) -> Vec<FormalPart>
 
 /// Check that `parts` are in normal form (`formal_parts.check_normal_form`).
 pub fn check_normal_form(parts: &[FormalPart]) -> Result<(), FormalError> {
+    check_ref_count(parts)?;
     let mut previous_text = false;
     for part in parts {
         match unpack(part)? {
@@ -159,12 +199,51 @@ pub fn check_normal_form(parts: &[FormalPart]) -> Result<(), FormalError> {
     Ok(())
 }
 
+/// Check that `parts` have no more than [`MAX_REFS`] references.
+fn check_ref_count(parts: &[FormalPart]) -> Result<(), FormalError> {
+    let refs = parts.iter().filter(|p| matches!(p.part, Some(Part::Ref(_))));
+    if refs.take(MAX_REFS + 1).count() > MAX_REFS {
+        return Err(FormalError::TooManyRefs);
+    }
+    Ok(())
+}
+
+/// The authoring text of `parts`. `id` gives the digest of the entry that a reference names. The length is
+/// checked before the bytes are written.
+fn write_authoring(
+    parts: &[FormalPart],
+    id: impl Fn(u32) -> Result<[u8; 32], FormalError>,
+) -> Result<Vec<u8>, FormalError> {
+    let mut out = Vec::new();
+    for part in parts {
+        let kind = unpack(part)?;
+        let add = match kind {
+            Kind::Text(bytes) => bytes.len(),
+            Kind::Ref(_) => ID_LENGTH,
+        };
+        if add > MAX_AUTHORING - out.len() {
+            return Err(FormalError::AuthoringTooLong);
+        }
+        match kind {
+            Kind::Text(bytes) => out.extend_from_slice(bytes),
+            Kind::Ref(index) => {
+                let digest = id(index)?;
+                out.extend_from_slice(id_type().as_bytes());
+                out.push(b':');
+                out.extend_from_slice(hex::encode(digest).as_bytes());
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// The references of `parts`, in order, each one time.
 fn refs_of(parts: &[FormalPart]) -> Vec<u32> {
+    let mut seen: HashSet<u32> = HashSet::new();
     let mut out: Vec<u32> = Vec::new();
     for part in parts {
         if let Some(Part::Ref(index)) = &part.part {
-            if !out.contains(index) {
+            if seen.insert(*index) {
                 out.push(*index);
             }
         }
@@ -193,6 +272,9 @@ impl<'a> Bibliography<'a> {
     /// (`formal_parts.validate` and `check_acyclic`).
     pub fn new(entries: &'a [Descriptor]) -> Result<Self, FormalError> {
         let size = entries.len();
+        if size > MAX_ENTRIES {
+            return Err(FormalError::TooManyEntries { size });
+        }
         let mut children: Vec<Vec<u32>> = Vec::with_capacity(size);
         for entry in entries {
             check_normal_form(&entry.formal)?;
@@ -343,20 +425,9 @@ impl<'a> Bibliography<'a> {
     pub fn authoring(&self, parts: &[FormalPart]) -> Result<Vec<u8>, FormalError> {
         self.check_place(parts)?;
         self.fill(&Self::roots(parts), Value::Id)?;
-        let type_hex = id_type();
-        let mut out = Vec::new();
-        for part in parts {
-            match unpack(part)? {
-                Kind::Text(bytes) => out.extend_from_slice(bytes),
-                Kind::Ref(index) => {
-                    let child = self.ids.borrow()[index as usize].ok_or(FormalError::Cycle(index as usize))?;
-                    out.extend_from_slice(type_hex.as_bytes());
-                    out.push(b':');
-                    out.extend_from_slice(hex::encode(child).as_bytes());
-                }
-            }
-        }
-        Ok(out)
+        write_authoring(parts, |index| {
+            self.ids.borrow()[index as usize].ok_or(FormalError::Cycle(index as usize))
+        })
     }
 
     /// The id of the authoring text of `parts`: `<type>:<digest>`.
@@ -451,6 +522,12 @@ impl Ids {
     /// reference out of range and for a cycle.
     pub fn new(entries: Vec<EntryDigest>) -> Result<Self, FormalError> {
         let size = entries.len();
+        if size > MAX_ENTRIES {
+            return Err(FormalError::TooManyEntries { size });
+        }
+        for entry in &entries {
+            check_ref_count(&entry.tail)?;
+        }
         let mut ids: Vec<Option<[u8; 32]>> = vec![None; size];
         let mut on_path = vec![false; size];
         for start in 0..size {
@@ -507,22 +584,13 @@ impl Ids {
 impl Authoring for Ids {
     fn authoring(&self, parts: &[FormalPart]) -> Result<Vec<u8>, FormalError> {
         check_normal_form(parts)?;
-        let mut out = Vec::new();
-        for part in parts {
-            match unpack(part)? {
-                Kind::Text(bytes) => out.extend_from_slice(bytes),
-                Kind::Ref(index) => {
-                    let id = usize::try_from(index)
-                        .ok()
-                        .and_then(|i| self.0.get(i))
-                        .ok_or(FormalError::OutOfRange { index, size: self.0.len() })?;
-                    out.extend_from_slice(id_type().as_bytes());
-                    out.push(b':');
-                    out.extend_from_slice(hex::encode(id).as_bytes());
-                }
-            }
-        }
-        Ok(out)
+        write_authoring(parts, |index| {
+            usize::try_from(index)
+                .ok()
+                .and_then(|i| self.0.get(i))
+                .copied()
+                .ok_or(FormalError::OutOfRange { index, size: self.0.len() })
+        })
     }
 }
 
@@ -567,19 +635,17 @@ pub fn equal(
 /// indexes of its own bibliography. The result is in normal form.
 pub fn to_parts(formal: &[u8]) -> (Vec<FormalPart>, Vec<String>) {
     let mut ids: Vec<String> = Vec::new();
+    let mut known: HashMap<String, usize> = HashMap::new();
     let mut parts: Vec<FormalPart> = Vec::new();
     let mut last = 0;
     let mut at = 0;
     while at + ID_LENGTH <= formal.len() {
         if is_id_at(formal, at) {
             let id = String::from_utf8_lossy(&formal[at..at + ID_LENGTH]).into_owned();
-            let index = match ids.iter().position(|i| *i == id) {
-                Some(index) => index,
-                None => {
-                    ids.push(id);
-                    ids.len() - 1
-                }
-            };
+            let index = *known.entry(id).or_insert_with_key(|id| {
+                ids.push(id.clone());
+                ids.len() - 1
+            });
             parts.push(text(&formal[last..at]));
             parts.push(reference(u32::try_from(index).unwrap_or(u32::MAX)));
             at += ID_LENGTH;
@@ -676,7 +742,7 @@ mod tests {
 
     #[test]
     fn a_long_chain_does_not_use_the_stack() {
-        let n = 200_000usize;
+        let n = MAX_ENTRIES;
         let mut entries = vec![d(vec![t("end")])];
         for i in 1..n {
             entries.push(d(vec![t("n"), reference(u32::try_from(i - 1).unwrap())]));
@@ -685,6 +751,49 @@ mod tests {
         let top = [reference(u32::try_from(n - 1).unwrap())];
         assert_eq!(bib.authoring(&top).unwrap().len(), ID_LENGTH);
         assert_eq!(bib.local_hash(&top).unwrap().len(), 64);
+    }
+
+    #[test]
+    fn a_bibliography_with_too_many_entries_is_refused() {
+        let size = MAX_ENTRIES + 1;
+        let entries = vec![d(vec![t("x")]); size];
+        assert_eq!(Bibliography::new(&entries).unwrap_err(), FormalError::TooManyEntries { size });
+        let digests = (0..size).map(|_| EntryDigest::default()).collect();
+        assert_eq!(Ids::new(digests).unwrap_err(), FormalError::TooManyEntries { size });
+        assert!(Bibliography::new(&entries[1..]).is_ok());
+    }
+
+    #[test]
+    fn a_formal_with_too_many_references_is_refused() {
+        let most = vec![reference(0); MAX_REFS];
+        let more = vec![reference(0); MAX_REFS + 1];
+        let entries = vec![d(vec![t("leaf")]), d(most.clone())];
+        let bib = Bibliography::new(&entries).unwrap();
+        assert_eq!(bib.authoring(&most).unwrap().len(), MAX_REFS * ID_LENGTH);
+        assert_eq!(bib.authoring(&more), Err(FormalError::TooManyRefs));
+        assert_eq!(bib.id(&more), Err(FormalError::TooManyRefs));
+        assert_eq!(bib.local_hash(&more), Err(FormalError::TooManyRefs));
+        let entries = vec![d(vec![t("leaf")]), d(more.clone())];
+        assert_eq!(Bibliography::new(&entries).unwrap_err(), FormalError::TooManyRefs);
+        let mut entry = EntryDigest::default();
+        (0..=MAX_REFS).for_each(|_| entry.reference(1));
+        assert_eq!(Ids::new(vec![entry, EntryDigest::default()]).unwrap_err(), FormalError::TooManyRefs);
+        assert_eq!(Ids::new(vec![]).unwrap().authoring(&more), Err(FormalError::TooManyRefs));
+    }
+
+    #[test]
+    fn a_too_long_authoring_text_is_refused() {
+        let entries = vec![d(vec![t("leaf")])];
+        let bib = Bibliography::new(&entries).unwrap();
+        let ids = Ids::new(vec![EntryDigest::default()]).unwrap();
+        let most = [text(&vec![b'a'; MAX_AUTHORING - ID_LENGTH]), reference(0)];
+        assert_eq!(bib.authoring(&most).unwrap().len(), MAX_AUTHORING);
+        assert_eq!(ids.authoring(&most).unwrap().len(), MAX_AUTHORING);
+        let more = [text(&vec![b'a'; MAX_AUTHORING - ID_LENGTH + 1]), reference(0)];
+        assert_eq!(bib.authoring(&more), Err(FormalError::AuthoringTooLong));
+        assert_eq!(ids.authoring(&more), Err(FormalError::AuthoringTooLong));
+        let long = [text(&vec![b'a'; MAX_AUTHORING + 1])];
+        assert_eq!(bib.authoring(&long), Err(FormalError::AuthoringTooLong));
     }
 
     #[test]

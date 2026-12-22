@@ -27,6 +27,9 @@ through `package::read`), and:
   8 MiB at most. With more, with a block that has no content, or with an entry that breaks a
   rule of its parts, the read does not fail: the resources that have a reference are not read
   and are counted in `parts_skipped`.
+- writes 16 MiB of flat text at most for the resources of the whole service (`MAX_FLAT_TEXT`): the
+  container and all the workloads share this limit. A set of resources that does not fit is not
+  read and is counted in `parts_skipped`.
 - bounds a node that misbehaves: each Buffer counts at least 16 bytes against the limit, so a
   stream of empty Buffers reaches it, and the reader gives up if no Buffer comes in 30 seconds.
 

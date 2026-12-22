@@ -191,13 +191,42 @@ fn a_payment_contract_keeps_its_wire_form_for_the_payment_and_reads_flat() {
     let text = String::from_utf8(flat::authoring(flat_ledger).unwrap()).unwrap();
     assert!(text.starts_with("chain=ergo\nnetwork=mainnet\nnote=") && text.len() > 40, "{text}");
     // The wire form has the reference and the one entry that it names.
-    let wire = opened.payment_wire[0].as_ref().unwrap();
+    let wire = opened.payment_wire.contract(0).unwrap();
     assert_eq!(wire.bibliography.len(), 1);
     assert!(matches!(wire.contract.ledger.as_ref().unwrap().formal[1].part, Some(Part::Ref(0))));
     // The payment sends the wire form back.
     let mut payment = ErgPayment::of(&opened.peer).unwrap();
-    payment.wire = opened.payment_wire[payment.rate_index].clone();
+    payment.wire = opened.payment_wire.contract(payment.rate_index);
     let sent = payment.payment("token-1", 5).unwrap();
     assert_eq!(sent.bibliography, wire.bibliography);
     assert_eq!(sent.contract.as_ref(), Some(&wire.contract));
+}
+
+/// A real ledger of nodo names documents of many megabytes: the closure of the Ergo contract of nodo ad575e89 is
+/// 23.6 MB, and the one of the Bitcoin contract is 30 MB. Each network of a node has its own entry.
+#[test]
+fn a_peer_with_contracts_of_the_size_of_the_ones_of_nodo_is_accepted() {
+    use celaut_proto::celaut::{formal_part::Part, Contract, ContractRate, Descriptor, FormalPart};
+    const ERGO: usize = 23_592_178;
+    const BITCOIN: usize = 30_044_724;
+    let part = |part| FormalPart { part: Some(part) };
+    let first = celaut_wire::signed::schema_bibliography_len(PEER_TYPE).unwrap() as u32;
+    let document = |size| Descriptor { formal: vec![part(Part::Text(vec![b'd'; size]))], ..Default::default() };
+    let rate = |entry: u32| ContractRate {
+        contract: Some(Contract {
+            ledger: Some(Descriptor { formal: vec![part(Part::Ref(first + entry))], ..Default::default() }),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    // Ergo, and three Bitcoin networks that name the same documents.
+    let payment_contracts = vec![rate(0), rate(1), rate(1), rate(1)];
+    let peer = Peer { ts: 1, payment_contracts, ..Default::default() };
+    let (s, id) = sign_with_seed(&peer, PEER_TYPE, vec![document(ERGO), document(BITCOIN)], &KEY).unwrap();
+    let opened = open_peer(s, &id).unwrap();
+    for (index, size) in [ERGO, BITCOIN, BITCOIN, BITCOIN].into_iter().enumerate() {
+        let wire = opened.payment_wire.contract(index).unwrap();
+        assert_eq!(wire.bibliography, vec![document(size)]);
+    }
+    assert_eq!(opened.payment_wire.contract(4), None);
 }

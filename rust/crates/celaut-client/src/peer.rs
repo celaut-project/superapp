@@ -93,6 +93,28 @@ pub struct WireContract {
     pub bibliography: Vec<Descriptor>,
 }
 
+/// The wire form of the payment contracts of a `Peer`, and the bibliography of the `Signed` that held it. A real
+/// ledger of nodo names documents of many megabytes, so the bibliography of each contract is built only when a
+/// `Payment` needs it ([`PaymentWire::contract`]). The app keeps one copy of each entry, for any number of
+/// contracts.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PaymentWire {
+    contracts: Vec<Option<Contract>>,
+    bibliography: Vec<Descriptor>,
+}
+
+impl PaymentWire {
+    /// The contract of the entry `index` of `peer.payment_contracts`, with its own bibliography. `None` if the
+    /// entry has no contract.
+    pub fn contract(&self, index: usize) -> Option<WireContract> {
+        let contract = self.contracts.get(index)?.as_ref()?;
+        // [`open_peer`] checked the bibliography and each formal, so these do not fail.
+        let bibliography = Bibliography::new(&self.bibliography).ok()?;
+        let (contract, bibliography) = celaut_wire::flat::contract_closure(&bibliography, contract).ok()?;
+        Some(WireContract { contract, bibliography })
+    }
+}
+
 /// A `Peer` that its node signed, after the checks of [`open_peer`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct OpenedPeer {
@@ -102,9 +124,8 @@ pub struct OpenedPeer {
     pub signed: Signed,
     /// The `peer_id` of the signer.
     pub signer: String,
-    /// The wire form of the contract of each entry of `peer.payment_contracts` (`None` for an entry with no
-    /// contract), to send it back in a `Payment`.
-    pub payment_wire: Vec<Option<WireContract>>,
+    /// The wire form of the contracts of `peer.payment_contracts`, to send one back in a `Payment`.
+    pub payment_wire: PaymentWire,
 }
 
 /// nodo `manager.open_peer`: the `Peer` of `signed`, checked with
@@ -131,18 +152,9 @@ pub fn open_peer(signed: Signed, certificate_peer_id: &str) -> Result<OpenedPeer
     // flat form (`celaut_wire::flat`). The bytes that the node signed stay in `signed`.
     let mut peer = read.message;
     let bibliography = Bibliography::new(&read.bibliography).map_err(|e| PeerError::NotAPeer(e.to_string()))?;
-    let bad = |e: celaut_wire::formal::FormalError| PeerError::NotAPeer(e.to_string());
-    let payment_wire = peer
-        .payment_contracts
-        .iter()
-        .map(|rate| match &rate.contract {
-            Some(contract) => celaut_wire::flat::contract_closure(&bibliography, contract)
-                .map(|(contract, bibliography)| Some(WireContract { contract, bibliography })),
-            None => Ok(None),
-        })
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(bad)?;
-    celaut_wire::flat::peer(&mut peer, &bibliography).map_err(bad)?;
+    let contracts = peer.payment_contracts.iter().map(|rate| rate.contract.clone()).collect();
+    celaut_wire::flat::peer(&mut peer, &bibliography).map_err(|e| PeerError::NotAPeer(e.to_string()))?;
+    let payment_wire = PaymentWire { contracts, bibliography: read.bibliography };
     Ok(OpenedPeer {
         payment_wire,
         peer,
