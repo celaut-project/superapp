@@ -91,10 +91,6 @@ def parse(lock_path):
         fail(f"{lock_path}: the line commit = <40 hex digits> is missing or wrong")
     if not rules:
         fail(f"{lock_path}: no rule")
-    for path, base in patches:
-        if base != commit:
-            fail(f"{lock_path}: {path} was made for nodo {base[:8]}, not {commit[:8]}: "
-                 "remove it if nodo has the change, or make it again")
     return repo, commit, rules, patches
 
 
@@ -155,6 +151,14 @@ def apply_patch(expected, path):
             lines[at:at + size] = new
             shift += len(new) - size
         expected[target] = b"\n".join(lines)
+
+
+def check_patches(lock_path, patches, commit):
+    """Refuse a patch that was made for the files of another commit than commit."""
+    for path, base in patches:
+        if base != commit:
+            fail(f"{lock_path}: {path} was made for nodo {base[:8]}, not {commit[:8]}: "
+                 "remove it if nodo has the change, or make it again")
 
 
 def set_commit(lock_path, commit):
@@ -250,8 +254,13 @@ def main(argv):
     if commit:
         if command == "check":
             fail("--commit is for sync")
+        if not COMMIT.match(commit):
+            fail("--commit needs the whole 40 hex digits of a commit")
+        # Before the lock is written.
+        check_patches(lock_path, parse(lock_path)[3], commit)
         set_commit(lock_path, commit)
     repo, commit, rules, patches = parse(lock_path)
+    check_patches(lock_path, patches, commit)
     expected, mirrors, errors = plan(root, rules, download(repo, commit, rules))
     if errors:
         for error in errors:

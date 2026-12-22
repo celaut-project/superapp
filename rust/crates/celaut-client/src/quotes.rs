@@ -14,7 +14,8 @@ use celaut_wire::{Transport, WireError};
 
 use crate::{ClientError, NodeSession};
 
-/// The time limit of one quote, as in nodo.
+/// The time limit of one quote. It is longer than the one of nodo (10 seconds): each request of a quote has the
+/// bibliography of `remaining-hops`, about 2.5 MB.
 pub const QUOTE_TIMEOUT: Duration = Duration::from_secs(45);
 
 /// A node that gave no quote.
