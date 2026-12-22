@@ -31,11 +31,12 @@ use celaut_wire::WireError;
 use celaut_client::ClientError;
 use once_cell::sync::Lazy;
 
+use futures::StreamExt;
 use super::celaut::{error_of, invalid, CelautError, CelautErrorKind};
 use super::celaut_db::{db, now_seconds, storage_error};
 use super::celaut_descendants::ReadingGuard;
 use super::celaut_service::{
-    address_of_key, instance, session, unknown_instance, NodeAddress, Session, TopUpView,
+    address_of_key, instance, session, unknown_instance, view_after_move, NodeAddress, Session, TopUpView,
 };
 
 // ─── Add and take back MU ─────────────────────────────────────────────────
@@ -101,20 +102,7 @@ pub async fn celaut_move_instance_mu(
         }
     })
     .map_err(storage_error)?;
-    let instance_balance = session
-        .instance_balance(&record.token)
-        .await
-        .map(|b| b.to_string())
-        .unwrap_or_default();
-    let client_balance = session
-        .balance()
-        .await
-        .map(|b| b.to_string())
-        .unwrap_or_default();
-    Ok(TopUpView {
-        instance_balance_mu: instance_balance,
-        client_balance_mu: client_balance,
-    })
+    Ok(view_after_move(&session, &record.token).await)
 }
 
 /// The balance of the client of the app on the node, in MU (`GetClientMetrics`). It is
@@ -483,13 +471,13 @@ pub async fn celaut_live_instance_balances(peer_id: String) -> Vec<LiveBalanceVi
             .map(|(id, r)| (id.clone(), r.token.clone()))
             .collect()
     });
-    // At the same time: an answer has many megabytes, and a slow instance must not delay the others.
-    let balances = running.into_iter().map(|(id, token)| async move {
+    // Some at the same time: an answer has many megabytes, and a slow instance must not delay the others.
+    let balances = futures::stream::iter(running).map(|(id, token)| async move {
         let (session, _) = instance(&id).await.ok()?;
         let balance = session.instance_balance(&token).await.ok()?;
         Some(LiveBalanceView { instance_ref: instance_ref(&token), balance_mu: balance.to_string() })
     });
-    futures::future::join_all(balances).await.into_iter().flatten().collect()
+    balances.buffered(3).filter_map(std::future::ready).collect().await
 }
 
 // ─── The quote and the read ───────────────────────────────────────────────

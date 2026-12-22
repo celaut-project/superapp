@@ -157,6 +157,79 @@ void main() {
       expect(topUps, ['b', 'a']);
     });
 
+    test('a status read before or during a top-up does not top up again', () async {
+      final top = Completer<void>();
+      final e = AutoTopUp(
+        topUp: (id, mu) async {
+          topUps.add(id);
+          await top.future;
+          return const TopUpView(instanceBalanceMu: '', clientBalanceMu: '');
+        },
+        instances: () => db,
+        status: (id) async => _balance('0'),
+        plan: (id) => plans[id]!,
+        setKeepAlive: (id, enabled, budget) {},
+        now: () => clock,
+        periodic: false,
+      );
+      db = [_instance('a')];
+      plans = {'a': _plan()};
+      final before = e.mark('a');
+      final first = e.check();
+      await pumpEventQueue();
+      expect(topUps, ['a']);
+      final during = e.mark('a');
+      await e.observe(db.first, _balance('0'), since: during);
+      top.complete();
+      await first;
+      // Past the wait after a top-up: both reads are late answers.
+      clock = clock.add(const Duration(minutes: 5));
+      await e.observe(db.first, _balance('0'), since: before);
+      await e.observe(db.first, _balance('0'), since: during);
+      expect(topUps, ['a']);
+      await e.observe(db.first, _balance('0'), since: e.mark('a'));
+      expect(topUps, ['a', 'a']);
+    });
+
+    test('at most three statuses are read at once, and the top-ups of one node go in turn', () async {
+      final reads = <Completer<InstanceStatusView>>[];
+      final moves = <Completer<void>>[];
+      final e = AutoTopUp(
+        topUp: (id, mu) async {
+          topUps.add(id);
+          moves.add(Completer<void>());
+          await moves.last.future;
+          return const TopUpView(instanceBalanceMu: '', clientBalanceMu: '');
+        },
+        instances: () => db,
+        status: (id) {
+          reads.add(Completer<InstanceStatusView>());
+          return reads.last.future;
+        },
+        plan: (id) => plans[id]!,
+        setKeepAlive: (id, enabled, budget) {},
+        now: () => clock,
+        periodic: false,
+      );
+      db = [for (final id in ['a', 'b', 'c', 'd']) _instance(id)];
+      plans = {for (final i in db) i.instanceId: _plan()};
+      final done = e.check();
+      await pumpEventQueue();
+      expect(reads, hasLength(3));
+      reads[0].complete(_balance('0'));
+      reads[1].complete(_balance('0'));
+      await pumpEventQueue();
+      expect(reads, hasLength(4));
+      expect(topUps, ['a']);
+      moves[0].complete();
+      await pumpEventQueue();
+      expect(topUps, ['a', 'b']);
+      moves[1].complete();
+      reads[2].complete(_balance('900000000'));
+      reads[3].complete(_balance('900000000'));
+      await done;
+    });
+
     test('only an instance that the user keeps is asked and topped up', () async {
       final e = engine();
       await e.load();

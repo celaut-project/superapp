@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -124,6 +125,20 @@ class AutoTopUp extends ChangeNotifier {
   /// The instances whose status is being read. A read of many megabytes on a slow link can
   /// take longer than the time between two checks.
   final Set<String> _checking = {};
+
+  /// The most status reads of [check] at once: each answer can have many megabytes.
+  static const _maxReads = 3;
+  int _reads = 0;
+  final Queue<Completer<void>> _readQueue = Queue();
+
+  /// The moves of credit of each instance: how many are in flight, and a count that changes
+  /// when one starts and when it ends. See [mark].
+  final Map<String, int> _moving = {};
+  final Map<String, int> _moves = {};
+
+  /// The last top-up of [check] or [observe] on each node: they go one after the other, so
+  /// that the second one sees the credit that the first one left.
+  final Map<String, Future<void>> _lastTopUp = {};
   Timer? _timer;
 
   /// Top up when the balance of an instance would last less than this.
@@ -191,6 +206,30 @@ class AutoTopUp extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Take it just before a read of the status of an instance, and give it to [observe]
+  /// with the answer. A read can take minutes.
+  int mark(String instanceId) => _moves[instanceId] ?? 0;
+
+  /// Run [move], which moves credit to or from an instance: each status that was read
+  /// before it ends does not show it, and [observe] drops such a status.
+  Future<T> moving<T>(String instanceId, Future<T> Function() move) async {
+    _moving[instanceId] = (_moving[instanceId] ?? 0) + 1;
+    _moves[instanceId] = mark(instanceId) + 1;
+    try {
+      return await move();
+    } finally {
+      _moving[instanceId] = _moving[instanceId]! - 1;
+      _moves[instanceId] = mark(instanceId) + 1;
+    }
+  }
+
+  Future<T> _inTurn<T>(String node, Future<T> Function() topUp) {
+    final done = Completer<void>();
+    final before = _lastTopUp[node] ?? Future<void>.value();
+    _lastTopUp[node] = done.future;
+    return before.then((_) => topUp()).whenComplete(done.complete);
+  }
+
   /// Add [time] to a running instance, once, from the credit of the app on its node
   /// (Josemi, 2026-10-29). The core takes at most 100,000,000 MU a call, so a long time
   /// goes in several. If the credit is not enough, it throws [CelautError] with
@@ -205,7 +244,7 @@ class AutoTopUp extends ChangeNotifier {
     TopUpView? last;
     while (left > BigInt.zero) {
       final step = left > maxCallMu ? maxCallMu : left;
-      last = await _topUp(instanceId, '$step');
+      last = await moving(instanceId, () => _topUp(instanceId, '$step'));
       left -= step;
     }
     return last;
@@ -295,8 +334,27 @@ class AutoTopUp extends ChangeNotifier {
   }
 
   Future<void> _checkOne(InstanceListView i) async {
+    if (_reads < _maxReads) {
+      _reads++;
+    } else {
+      final turn = Completer<void>();
+      _readQueue.add(turn);
+      await turn.future;
+    }
     try {
-      await observe(i, await _status(i.instanceId));
+      final since = mark(i.instanceId);
+      final InstanceStatusView status;
+      try {
+        status = await _status(i.instanceId);
+      } finally {
+        // The turn is for the read only, not for the top-up.
+        if (_readQueue.isEmpty) {
+          _reads--;
+        } else {
+          _readQueue.removeFirst().complete();
+        }
+      }
+      await observe(i, status, since: since);
     } on Object {
       // The node does not answer: the list says so. Ask again after the wait of a
       // failure (ui.md section 4), not every minute.
@@ -312,10 +370,12 @@ class AutoTopUp extends ChangeNotifier {
   }
 
   /// The balance of the running instance [i] is known ([status]): if the user asked to keep
-  /// it, top it up when it runs low.
-  Future<void> observe(InstanceListView i, InstanceStatusView status) async {
+  /// it, top it up when it runs low. [since] is the [mark] from before the read of
+  /// [status]: a status from before a move of credit, or during one, is dropped.
+  Future<void> observe(InstanceListView i, InstanceStatusView status, {required int since}) async {
     if (i.stoppedAt != null) return;
     final id = i.instanceId;
+    if (since != mark(id) || (_moving[id] ?? 0) > 0) return;
     final plan = planOf(id);
     if (plan == null || !plan.keepAlive) return;
     _schedule();
@@ -350,7 +410,7 @@ class AutoTopUp extends ChangeNotifier {
         }
         if (amount > left) amount = left;
       }
-      await _topUp(id, '$amount');
+      await moving(id, () => _inTurn(i.peerId, () => _topUp(id, '$amount')));
       _wait[id] = _now().add(_afterTopUp);
       if (_need?.instanceId == id) {
         _need = null;

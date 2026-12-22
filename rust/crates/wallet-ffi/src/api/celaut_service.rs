@@ -1427,20 +1427,20 @@ pub async fn celaut_top_up_instance(
         }
     })
     .map_err(storage_error)?;
-    let instance_balance = session
-        .instance_balance(&record.token)
-        .await
-        .map(|b| b.to_string())
-        .unwrap_or_default();
-    let client_balance = session
-        .balance()
-        .await
-        .map(|b| b.to_string())
-        .unwrap_or_default();
-    Ok(TopUpView {
-        instance_balance_mu: instance_balance,
-        client_balance_mu: client_balance,
-    })
+    Ok(view_after_move(&session, &record.token).await)
+}
+
+/// The balances after a move of credit, empty if they are not read in [`BALANCE_TIMEOUT`]. The credit has
+/// moved: the answer of the move must not wait for a read of many megabytes.
+pub(crate) async fn view_after_move(session: &Session, token: &str) -> TopUpView {
+    let (instance, client) = futures::join!(
+        tokio::time::timeout(BALANCE_TIMEOUT, session.instance_balance(token)),
+        tokio::time::timeout(BALANCE_TIMEOUT, session.balance()),
+    );
+    let text = |read: Result<Result<u128, _>, tokio::time::error::Elapsed>| {
+        read.ok().and_then(Result::<u128, celaut_client::ClientError>::ok).map(|b| b.to_string()).unwrap_or_default()
+    };
+    TopUpView { instance_balance_mu: text(instance), client_balance_mu: text(client) }
 }
 
 /// What a stop gives back.

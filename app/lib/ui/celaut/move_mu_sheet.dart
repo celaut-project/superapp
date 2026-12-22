@@ -17,7 +17,7 @@ import 'run_confirm_dialog.dart' show formatSurvival;
 /// Move MU between the credit of the user on a node and an instance (issue #136).
 typedef MoveMu = Future<TopUpView> Function(String instanceId, String amountMu, bool takeBack);
 
-Future<TopUpView> _moveMu(String instanceId, String amountMu, bool takeBack) =>
+Future<TopUpView> defaultMoveMu(String instanceId, String amountMu, bool takeBack) =>
     celautMoveInstanceMu(instanceId: instanceId, amountMu: amountMu, takeBack: takeBack);
 
 /// The fee that the node advertises for a move (`modify_deposit_mu`), in MU; empty if none.
@@ -56,7 +56,7 @@ Future<TopUpView?> showMoveMuSheet(
         credit: credit,
         autoTopUp: autoTopUp,
         price: price,
-        move: move ?? _moveMu,
+        move: move ?? defaultMoveMu,
         fee: fee ?? _moveFee,
         openDeposit: openDeposit,
       ),

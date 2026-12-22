@@ -177,7 +177,8 @@ class _InstanceTimeSectionState extends State<InstanceTimeSection> {
       credit: _credit,
       autoTopUp: plan?.keepAlive ?? false,
       price: _price,
-      move: widget.move,
+      // The automatic top-up must not use a balance that was read before this move.
+      move: (id, mu, back) => _engine.moving(id, () => (widget.move ?? defaultMoveMu)(id, mu, back)),
       fee: widget.moveFee,
       openDeposit: widget.openDeposit ??
           () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const DepositScreen())),

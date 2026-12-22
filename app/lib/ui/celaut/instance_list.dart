@@ -289,24 +289,29 @@ class InstanceListState extends State<InstanceList> {
       );
     });
     final load = widget.loadStatus ?? (id) => celautInstanceStatus(instanceId: id);
+    final engine = widget.topUp ?? autoTopUp;
+    Future<void> read(InstanceListView i) {
+      final since = engine.mark(i.instanceId);
+      return load(i.instanceId).then(
+        (s) {
+          _set(i.instanceId, _Check.ok(s));
+          unawaited(engine.observe(i, s, since: since));
+        },
+        onError: (Object e) {
+          _set(
+            i.instanceId,
+            _Check.failed(
+              e is CelautError ? e : CelautError(kind: CelautErrorKind.protocol, message: '$e'),
+            ),
+          );
+          if (i.hibernatedAt != null) _readIfStopped(i.instanceId);
+        },
+      );
+    }
+
     await Future.wait([
       for (final i in mine)
-        if (i.stoppedAt == null)
-          load(i.instanceId).then(
-            (s) {
-              _set(i.instanceId, _Check.ok(s));
-              unawaited((widget.topUp ?? autoTopUp).observe(i, s));
-            },
-            onError: (Object e) {
-              _set(
-                i.instanceId,
-                _Check.failed(
-                  e is CelautError ? e : CelautError(kind: CelautErrorKind.protocol, message: '$e'),
-                ),
-              );
-              if (i.hibernatedAt != null) _readIfStopped(i.instanceId);
-            },
-          ),
+        if (i.stoppedAt == null) read(i),
     ]);
   }
 
