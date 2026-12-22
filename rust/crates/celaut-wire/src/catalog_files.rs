@@ -13,12 +13,32 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../contract/descriptors/classes/lexicon.descriptor"),
     ),
     (
+        "classes/limit.descriptor",
+        include_bytes!("../contract/descriptors/classes/limit.descriptor"),
+    ),
+    (
+        "classes/resource.descriptor",
+        include_bytes!("../contract/descriptors/classes/resource.descriptor"),
+    ),
+    (
         "classes/schema.descriptor",
         include_bytes!("../contract/descriptors/classes/schema.descriptor"),
     ),
     (
+        "classes/setting.descriptor",
+        include_bytes!("../contract/descriptors/classes/setting.descriptor"),
+    ),
+    (
         "classes/signature-scheme.descriptor",
         include_bytes!("../contract/descriptors/classes/signature-scheme.descriptor"),
+    ),
+    (
+        "concepts/block-device.descriptor",
+        include_bytes!("../contract/descriptors/concepts/block-device.descriptor"),
+    ),
+    (
+        "concepts/core.descriptor",
+        include_bytes!("../contract/descriptors/concepts/core.descriptor"),
     ),
     (
         "concepts/edwards25519-point-bytes.descriptor",
@@ -53,12 +73,24 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../contract/descriptors/concepts/number-in-bytes.descriptor"),
     ),
     (
+        "concepts/ram.descriptor",
+        include_bytes!("../contract/descriptors/concepts/ram.descriptor"),
+    ),
+    (
         "concepts/service.descriptor",
         include_bytes!("../contract/descriptors/concepts/service.descriptor"),
     ),
     (
         "concepts/sha-512.descriptor",
         include_bytes!("../contract/descriptors/concepts/sha-512.descriptor"),
+    ),
+    (
+        "concepts/utf-8.descriptor",
+        include_bytes!("../contract/descriptors/concepts/utf-8.descriptor"),
+    ),
+    (
+        "concepts/virtual-machine.descriptor",
+        include_bytes!("../contract/descriptors/concepts/virtual-machine.descriptor"),
     ),
     (
         "documents/celaut-proto-amount.descriptor",
@@ -165,8 +197,16 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../contract/descriptors/documents/chat-proto-chat-chat-entry.descriptor"),
     ),
     (
+        "documents/html-5.2.descriptor",
+        include_bytes!("../contract/descriptors/documents/html-5.2.descriptor"),
+    ),
+    (
         "documents/observe-proto-observe-observe-checkpoint.descriptor",
         include_bytes!("../contract/descriptors/documents/observe-proto-observe-observe-checkpoint.descriptor"),
+    ),
+    (
+        "documents/posix-2024-base-definitions-chapter-3.descriptor",
+        include_bytes!("../contract/descriptors/documents/posix-2024-base-definitions-chapter-3.descriptor"),
     ),
     (
         "documents/protobuf-dev-encoding-7712b0c3.descriptor",
@@ -177,8 +217,20 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../contract/descriptors/documents/protobuf-dev-proto3-spec-7712b0c3.descriptor"),
     ),
     (
+        "documents/rfc-20.descriptor",
+        include_bytes!("../contract/descriptors/documents/rfc-20.descriptor"),
+    ),
+    (
+        "documents/rfc-3629.descriptor",
+        include_bytes!("../contract/descriptors/documents/rfc-3629.descriptor"),
+    ),
+    (
         "documents/stone.descriptor",
         include_bytes!("../contract/descriptors/documents/stone.descriptor"),
+    ),
+    (
+        "documents/unicode-18.0.0-unicodedata.descriptor",
+        include_bytes!("../contract/descriptors/documents/unicode-18.0.0-unicodedata.descriptor"),
     ),
     (
         "lexicons/arithmetic.descriptor",
@@ -211,6 +263,46 @@ pub const FILES: &[(&str, &[u8])] = &[
     (
         "lexicons/text-notation.descriptor",
         include_bytes!("../contract/descriptors/lexicons/text-notation.descriptor"),
+    ),
+    (
+        "lexicons/web-formats.descriptor",
+        include_bytes!("../contract/descriptors/lexicons/web-formats.descriptor"),
+    ),
+    (
+        "limits/recursion-hops.descriptor",
+        include_bytes!("../contract/descriptors/limits/recursion-hops.descriptor"),
+    ),
+    (
+        "policies/filesystem_root/entry_metadata.descriptor",
+        include_bytes!("../contract/descriptors/policies/filesystem_root/entry_metadata.descriptor"),
+    ),
+    (
+        "policies/filesystem_root/read_mode.descriptor",
+        include_bytes!("../contract/descriptors/policies/filesystem_root/read_mode.descriptor"),
+    ),
+    (
+        "policies/tunnel_request/receipts.descriptor",
+        include_bytes!("../contract/descriptors/policies/tunnel_request/receipts.descriptor"),
+    ),
+    (
+        "policies/tunnel_request/remaining-hops.descriptor",
+        include_bytes!("../contract/descriptors/policies/tunnel_request/remaining-hops.descriptor"),
+    ),
+    (
+        "quantities/resources/cpu.descriptor",
+        include_bytes!("../contract/descriptors/quantities/resources/cpu.descriptor"),
+    ),
+    (
+        "quantities/resources/device-memory.descriptor",
+        include_bytes!("../contract/descriptors/quantities/resources/device-memory.descriptor"),
+    ),
+    (
+        "quantities/resources/disk.descriptor",
+        include_bytes!("../contract/descriptors/quantities/resources/disk.descriptor"),
+    ),
+    (
+        "quantities/resources/memory.descriptor",
+        include_bytes!("../contract/descriptors/quantities/resources/memory.descriptor"),
     ),
     (
         "schemas/celaut.Amount.descriptor",

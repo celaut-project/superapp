@@ -76,8 +76,34 @@ contract/descriptors/lexicons/technical-english-core.descriptor -> rust/crates/c
 contract/descriptors/lexicons/text-notation.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/text-notation.descriptor
 contract/descriptors/signatures/schemes/ed25519.descriptor -> rust/crates/celaut-wire/contract/descriptors/signatures/schemes/ed25519.descriptor
 
-# Descriptors that only the tests of celaut-wire read: the closure of the movement kinds, of the rates and of the settings
-# that it compares. A test builds with them the bibliography of a message that nodo would write. They are not in the
+# Descriptors that the app writes in the bibliography of a message (nodo#784): the closure of the settings
+# receipts and remaining-hops, and of the resources cpu, memory, disk and device-memory.
+contract/descriptors/classes/limit.descriptor -> rust/crates/celaut-wire/contract/descriptors/classes/limit.descriptor
+contract/descriptors/classes/resource.descriptor -> rust/crates/celaut-wire/contract/descriptors/classes/resource.descriptor
+contract/descriptors/classes/setting.descriptor -> rust/crates/celaut-wire/contract/descriptors/classes/setting.descriptor
+contract/descriptors/concepts/block-device.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/block-device.descriptor
+contract/descriptors/concepts/core.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/core.descriptor
+contract/descriptors/concepts/ram.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/ram.descriptor
+contract/descriptors/concepts/utf-8.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/utf-8.descriptor
+contract/descriptors/concepts/virtual-machine.descriptor -> rust/crates/celaut-wire/contract/descriptors/concepts/virtual-machine.descriptor
+contract/descriptors/documents/html-5.2.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/html-5.2.descriptor
+contract/descriptors/documents/posix-2024-base-definitions-chapter-3.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/posix-2024-base-definitions-chapter-3.descriptor
+contract/descriptors/documents/rfc-20.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/rfc-20.descriptor
+contract/descriptors/documents/rfc-3629.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/rfc-3629.descriptor
+contract/descriptors/documents/unicode-18.0.0-unicodedata.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/unicode-18.0.0-unicodedata.descriptor
+contract/descriptors/lexicons/web-formats.descriptor -> rust/crates/celaut-wire/contract/descriptors/lexicons/web-formats.descriptor
+contract/descriptors/limits/recursion-hops.descriptor -> rust/crates/celaut-wire/contract/descriptors/limits/recursion-hops.descriptor
+contract/descriptors/policies/filesystem_root/entry_metadata.descriptor -> rust/crates/celaut-wire/contract/descriptors/policies/filesystem_root/entry_metadata.descriptor
+contract/descriptors/policies/filesystem_root/read_mode.descriptor -> rust/crates/celaut-wire/contract/descriptors/policies/filesystem_root/read_mode.descriptor
+contract/descriptors/policies/tunnel_request/receipts.descriptor -> rust/crates/celaut-wire/contract/descriptors/policies/tunnel_request/receipts.descriptor
+contract/descriptors/policies/tunnel_request/remaining-hops.descriptor -> rust/crates/celaut-wire/contract/descriptors/policies/tunnel_request/remaining-hops.descriptor
+contract/descriptors/quantities/resources/cpu.descriptor -> rust/crates/celaut-wire/contract/descriptors/quantities/resources/cpu.descriptor
+contract/descriptors/quantities/resources/device-memory.descriptor -> rust/crates/celaut-wire/contract/descriptors/quantities/resources/device-memory.descriptor
+contract/descriptors/quantities/resources/disk.descriptor -> rust/crates/celaut-wire/contract/descriptors/quantities/resources/disk.descriptor
+contract/descriptors/quantities/resources/memory.descriptor -> rust/crates/celaut-wire/contract/descriptors/quantities/resources/memory.descriptor
+
+# Descriptors that only the tests of celaut-wire read: the closure of the movement kinds and of the rates that it
+# compares. A test builds with them the bibliography of a message that nodo would write. They are not in the
 # library. The files that the library holds are above.
 contract/descriptors/balance_movements/build.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/build.descriptor
 contract/descriptors/balance_movements/child-bound.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/child-bound.descriptor
@@ -96,20 +122,10 @@ contract/descriptors/balance_movements/top-up.descriptor -> rust/crates/celaut-w
 contract/descriptors/balance_movements/tunnel.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/tunnel.descriptor
 contract/descriptors/balance_movements/wake.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/wake.descriptor
 contract/descriptors/balance_movements/withdrawal.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/balance_movements/withdrawal.descriptor
-contract/descriptors/classes/limit.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/classes/limit.descriptor
 contract/descriptors/classes/movement-kind.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/classes/movement-kind.descriptor
 contract/descriptors/classes/rate.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/classes/rate.descriptor
-contract/descriptors/classes/setting.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/classes/setting.descriptor
-contract/descriptors/concepts/utf-8.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/concepts/utf-8.descriptor
-contract/descriptors/documents/rfc-20.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-20.descriptor
-contract/descriptors/documents/rfc-3629.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-3629.descriptor
 contract/descriptors/documents/rfc-7693.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-7693.descriptor
 contract/descriptors/documents/rfc-8259.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-8259.descriptor
-contract/descriptors/documents/unicode-18.0.0-unicodedata.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/unicode-18.0.0-unicodedata.descriptor
-contract/descriptors/lexicons/web-formats.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/lexicons/web-formats.descriptor
-contract/descriptors/limits/recursion-hops.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/limits/recursion-hops.descriptor
-contract/descriptors/policies/tunnel_request/receipts.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/policies/tunnel_request/receipts.descriptor
-contract/descriptors/policies/tunnel_request/remaining-hops.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/policies/tunnel_request/remaining-hops.descriptor
 contract/descriptors/prices/node/statement-query.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/prices/node/statement-query.descriptor
 contract/descriptors/prices/node/statement-row.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/prices/node/statement-row.descriptor
 contract/descriptors/prices/node/tunnel-open.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/prices/node/tunnel-open.descriptor
