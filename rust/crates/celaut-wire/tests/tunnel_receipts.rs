@@ -16,9 +16,11 @@ use std::time::Duration;
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
 use celaut_proto::celaut::{Amount, TunnelCheckpoint, TunnelRequest};
+use celaut_wire::descriptors::RECEIPTS;
+use celaut_wire::formal::Bibliography;
 use celaut_wire::hash::Algorithm;
 use celaut_wire::receipt::{self, Chain, DIRECTION_IN, DIRECTION_OUT};
-use celaut_wire::tunnel::{open, receipts_policy};
+use celaut_wire::tunnel::open;
 use celaut_wire::{ReceiptEvent, ReceiptSink, StreamReceipt};
 use prost::Message;
 use tokio::sync::mpsc;
@@ -128,12 +130,7 @@ async fn node(
     while let Ok(Some(buffer)) = request.message().await {
         for p in parser.push(buffer).unwrap() {
             if p.index == 1 {
-                *asked.lock().unwrap() = Some(
-                    TunnelRequest::decode(p.data.as_slice())
-                        .unwrap()
-                        .policies
-                        .contains(&receipts_policy()),
-                );
+                *asked.lock().unwrap() = Some(asks_receipts(&TunnelRequest::decode(p.data.as_slice()).unwrap()));
                 continue;
             }
             if kind == Node::Early {
@@ -241,6 +238,13 @@ async fn ended(events: &Arc<Mutex<Vec<ReceiptEvent>>>) -> Vec<ReceiptEvent> {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
     panic!("the stream did not end");
+}
+
+/// True if a setting of `request` is `receipts`, read through the bibliography of the request.
+fn asks_receipts(request: &TunnelRequest) -> bool {
+    let bibliography = Bibliography::new(&request.bibliography).unwrap();
+    let mut formals = request.policies.iter().filter_map(|p| p.descriptor.as_ref()).map(|d| &d.formal);
+    formals.any(|f| bibliography.is_authoring(f, RECEIPTS.as_bytes()))
 }
 
 fn receipts(events: &[ReceiptEvent]) -> Vec<StreamReceipt> {

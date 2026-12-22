@@ -17,6 +17,8 @@ use celaut_proto::celaut::{
     Policy, Rate, Signed,
 };
 use celaut_wire::descriptors;
+use celaut_wire::flat::flatten;
+use celaut_wire::formal::Bibliography;
 use celaut_wire::gateway::get_balance_statement;
 use celaut_wire::hash::{self, id as hash_id, Algorithm};
 use celaut_wire::statement::{
@@ -754,7 +756,14 @@ fn the_maximum_cost_follows_the_doc() {
 
 #[test]
 fn the_request_is_built_with_all_the_fields() {
-    let m = request().to_proto();
+    let mut m = request().to_proto();
+    // The setting reads back through the bibliography of the request.
+    let entries = std::mem::take(&mut m.bibliography);
+    let bibliography = Bibliography::new(&entries).unwrap();
+    let wire = m.policies[0].descriptor.as_mut().unwrap();
+    wire.formal = flatten(&bibliography, &wire.formal).unwrap();
+    let mut hops = statement::remaining_hops(16);
+    hops.descriptor.as_mut().unwrap().tags = wire.tags.clone();
     assert_eq!(
         m,
         BalanceStatementRequest {
@@ -762,7 +771,8 @@ fn the_request_is_built_with_all_the_fields() {
             from_seq: 1,
             to_seq: 4,
             instance_ref: Some(child()),
-            policies: vec![statement::remaining_hops(16)],
+            policies: vec![hops],
+            bibliography: Vec::new(),
         }
     );
     let mut none = request();

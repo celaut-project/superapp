@@ -309,12 +309,15 @@ impl StatementRequest {
 
     /// The message to send.
     pub fn to_proto(&self) -> BalanceStatementRequest {
+        let mut policies = vec![remaining_hops(self.remaining_hops)];
+        let bibliography = policy_bibliography(&mut policies);
         BalanceStatementRequest {
             token: self.token.clone(),
             from_seq: self.from_seq,
             to_seq: self.to_seq,
             instance_ref: parse_id(&self.instance_ref),
-            policies: vec![remaining_hops(self.remaining_hops)],
+            policies,
+            bibliography,
         }
     }
 
@@ -385,17 +388,24 @@ fn invalid<T>(text: impl Into<String>) -> Result<T, StatementError> {
 /// `hops_policy`). nodo `make` also copies the prose of the file; a node compares only the
 /// formal (`policies.check_list`). TODO(phase3): carry the prose of the file as `make` does.
 ///
-/// A `BalanceStatementRequest` has no bibliography, so the formal is in catalog form
-/// ([`crate::descriptors::catalog_form`]): the references are indexes into the list of files of the node.
+/// The formal is flat. The message that holds the policy writes it with [`policy_bibliography`].
 pub fn remaining_hops(hops: u32) -> Policy {
     Policy {
         descriptor: Some(Descriptor {
             tags: vec!["remaining-hops".to_string(), "hops".to_string()],
             prose: String::new(),
-            formal: crate::descriptors::catalog_form(crate::descriptors::REMAINING_HOPS),
+            formal: vec![crate::formal::text(crate::descriptors::REMAINING_HOPS.as_bytes())],
         }),
         value: hops.to_string().into_bytes(),
     }
+}
+
+/// Write the flat formals of the settings of a message in the wire form, and give the `bibliography` of that
+/// message ([`crate::flat::write_bibliography`]). The settings of this crate are always flat; a formal that is
+/// not flat is not changed, and the bibliography is then empty, so the node refuses the message.
+pub(crate) fn policy_bibliography(policies: &mut [Policy]) -> Vec<Descriptor> {
+    let mut places: Vec<_> = policies.iter_mut().filter_map(|p| p.descriptor.as_mut()).map(|d| &mut d.formal).collect();
+    crate::flat::write_bibliography(&mut places).unwrap_or_default()
 }
 
 // ─── The movements, typed ─────────────────────────────────────────────────

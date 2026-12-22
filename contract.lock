@@ -5,6 +5,9 @@
 
 nodo   = celaut-project/nodo
 commit = ad575e8905ff6fbf9ac870adc8a8b1aecd2642c5
+# The fields bibliography of nodo#784, that nodo does not have yet. Delete this line and the
+# file when the pinned commit has them.
+patch  = nodo-784.patch
 
 # Protobuf files of the Gateway. The Rust code in rust/crates/celaut-proto/src/gen is generated from
 # them by "cargo run -p gen-protos".

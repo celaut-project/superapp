@@ -22,6 +22,8 @@ use celaut_proto::celaut::{
     ModifyServiceSystemResourcesInput, Peer, Policy, Quantity, Rate, RecursionGuard, Refund,
     ServiceInstance, Signed, TokenMessage,
 };
+use celaut_wire::flat::{flatten, write_bibliography};
+use celaut_wire::formal::Bibliography;
 use celaut_wire::gateway::{PEER_TYPE, SHA3_256_TYPE};
 use celaut_wire::signed::sign_with_seed;
 use celaut_wire::statement::remaining_hops;
@@ -237,12 +239,14 @@ async fn the_guard_asks_for_no_delegation() {
     s.quote(SERVICE, Configuration::default()).await.unwrap();
     let (_, parts) = s.transport().request(2);
     let guard = RecursionGuard::decode(parts[1].data.as_slice()).unwrap();
+    assert_eq!((guard.token.as_str(), guard.policies.len()), ("", 1));
+    // The setting reads back through the bibliography of the guard.
+    let bibliography = Bibliography::new(&guard.bibliography).unwrap();
+    let wire = &guard.policies[0];
+    assert_eq!(wire.value, b"1");
     assert_eq!(
-        guard,
-        RecursionGuard {
-            token: String::new(),
-            policies: vec![remaining_hops(1)],
-        }
+        flatten(&bibliography, &wire.descriptor.as_ref().unwrap().formal).unwrap(),
+        remaining_hops(1).descriptor.unwrap().formal
     );
     // The hops policy must be on the wire, not left out.
     assert!(!parts[1].data.is_empty());
@@ -265,6 +269,7 @@ async fn start_gives_the_token_and_the_slots() {
         }),
         envs_salt: vec![7; 16],
         receipt: Some(receipt.clone()),
+        bibliography: Vec::new(),
     };
     let s = session(vec![after_signal(&instance)]).await;
     let started = s.start(SERVICE, Configuration::default()).await.unwrap();
@@ -285,6 +290,7 @@ async fn an_instance_with_no_token_is_refused() {
         instance: Some(Instance::default()),
         envs_salt: vec![1; 16],
         receipt: None,
+        bibliography: Vec::new(),
     };
     let s = session(vec![after_signal(&instance)]).await;
     let err = s
@@ -436,9 +442,13 @@ fn change_answer(sysreq: Sysresources, balance: &str) -> Vec<Buffer> {
     if sysreq.mem_limit == Some(0) {
         resources.push(quantity(MEMORY, 0));
     }
+    // As nodo writes it: the formals name entries of the bibliography of the answer.
+    let mut places: Vec<_> = resources.iter_mut().filter_map(|q| q.descriptor.as_mut()).map(|d| &mut d.formal).collect();
+    let bibliography = write_bibliography(&mut places).unwrap();
     stream_of(
         1,
         &InstanceState {
+            bibliography,
             resources,
             balance: mu(balance),
             ..Default::default()
@@ -447,12 +457,6 @@ fn change_answer(sysreq: Sysresources, balance: &str) -> Vec<Buffer> {
 }
 
 /// The request of the call `n`: the input (index 1) and the father Client (index 2).
-/// The quantities as the node gets them: the request has no bibliography, so the formals are in catalog form.
-fn catalog(mut quantities: Vec<Quantity>) -> Vec<Quantity> {
-    celaut_wire::flat::quantities_to_catalog(&mut quantities);
-    quantities
-}
-
 fn resource_request(s: &NodeSession<FixedStreams>, n: usize) -> ModifyServiceSystemResourcesInput {
     let (method, parts) = s.transport().request(n);
     assert_eq!(method, "ModifyServiceSystemResources");
@@ -461,7 +465,13 @@ fn resource_request(s: &NodeSession<FixedStreams>, n: usize) -> ModifyServiceSys
         Client::decode(parts[1].data.as_slice()).unwrap().client_id,
         s.client_id()
     );
-    ModifyServiceSystemResourcesInput::decode(parts[0].data.as_slice()).unwrap()
+    let mut input = ModifyServiceSystemResourcesInput::decode(parts[0].data.as_slice()).unwrap();
+    // The formals name entries of the bibliography of the request: read them back.
+    let bibliography = Bibliography::new(&input.bibliography).unwrap();
+    for d in input.resources.iter_mut().filter_map(|q| q.descriptor.as_mut()) {
+        d.formal = flatten(&bibliography, &d.formal).unwrap();
+    }
+    input
 }
 
 #[tokio::test]
@@ -538,7 +548,7 @@ async fn wake_sends_the_three_fields_and_gives_the_resources_now() {
     let input = resource_request(&s, 2);
     assert_eq!(input.service_token, "instance-token");
     assert_eq!(input.hibernated, Some(false));
-    let sent = catalog(resource_quantities(&resources(Some(50_000), Some(100_000), Some(1 << 30))));
+    let sent = resource_quantities(&resources(Some(50_000), Some(100_000), Some(1 << 30)));
     assert_eq!(input.resources, sent);
     // No part: balance 0 and no resources, not an error.
     let empty = s.wake("instance-token", &stored).await.unwrap();
@@ -1002,7 +1012,7 @@ mod hibernation_record {
         assert_eq!(input.hibernated, Some(false));
         assert_eq!(
             input.resources,
-            catalog(resource_quantities(&NOW.to_sysresources()))
+            resource_quantities(&NOW.to_sysresources())
         );
         let r = record(&db);
         assert_eq!(r.hibernated_at, None);

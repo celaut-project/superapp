@@ -584,6 +584,9 @@ message Configuration {
     // resources. In all other cases the node ignores the offer and prices the start at
     // its price of now. An absent offer has the same effect.
     optional Signed offer = 4;
+    // The descriptors that the references of the formals of this message name, as in
+    // Service.bibliography (nodo#784).
+    repeated Descriptor bibliography = 5;
 }
 
 // What the node gives to an instance when it starts it. A setting of
@@ -1049,6 +1052,9 @@ message RecursionGuard {
     // know a setting, or does not understand its value, refuses the request. For
     // example: how many nodes the tree can still go into.
     repeated Policy policies = 2;
+    // The descriptors that the references of the formals of this message name, as in
+    // Service.bibliography (nodo#784).
+    repeated Descriptor bibliography = 3;
 }
 
 // The answer of StartService.
@@ -1066,6 +1072,9 @@ message ServiceInstance {
     // answers. When the node gave the start to a peer, it signs the receipt as the
     // executor, with the token that the caller got.
     Signed receipt = 4;
+    // The descriptors that the references of the formals of this message name, as in
+    // Service.bibliography (nodo#784).
+    repeated Descriptor bibliography = 5;
 }
 
 // What a node attests about a new process of an instance. The node signs one (Signed)
@@ -1171,6 +1180,9 @@ message ModifyServiceSystemResourcesInput {
     // A node that cannot hibernate the instance refuses, and gives the reason. See
     // InstanceState.
     optional bool hibernated = 4;
+    // The descriptors that the references of the formals of this message name, as in
+    // Service.bibliography (nodo#784).
+    repeated Descriptor bibliography = 5;
 }
 
 // A change of the devices of an instance. The node never changes a device that the
@@ -1288,6 +1300,9 @@ message InstanceState {
     // The addresses of the instance now. They can change when the node places the
     // instance again.
     Instance instance = 5;
+    // The descriptors that the references of the formals of this message name, as in
+    // Service.bibliography (nodo#784).
+    repeated Descriptor bibliography = 6;
 }
 
 // The answer of GetResourceAvailability.
@@ -1303,6 +1318,9 @@ message ResourceAvailability {
     // The descriptors of the request whose formals the node does not know, as the
     // request gave them. Empty if the node knows all of them.
     repeated Descriptor unknown_formals = 4;
+    // The descriptors that the references of the formals of this message name, as in
+    // Service.bibliography (nodo#784).
+    repeated Descriptor bibliography = 5;
 }
 
 // The request of LocateShare.
@@ -1375,6 +1393,9 @@ message BalanceStatementRequest {
     // that does not know a setting, or does not understand its value, refuses the
     // request. For example: how many nodes the read can still go into.
     repeated Policy policies = 5;
+    // The descriptors that the references of the formals of this message name, as in
+    // Service.bibliography (nodo#784).
+    repeated Descriptor bibliography = 6;
 }
 
 // One movement of a balance.
@@ -1499,6 +1520,9 @@ message TunnelRequest {
     // request. For example: the checkpoints of the stream, or how many nodes the tunnel
     // can still go into.
     repeated Policy policies = 4;
+    // The descriptors that the references of the formals of this message name, as in
+    // Service.bibliography (nodo#784).
+    repeated Descriptor bibliography = 5;
 }
 
 // The events of one direction of a stream, up to a checkpoint.

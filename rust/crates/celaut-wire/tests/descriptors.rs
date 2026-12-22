@@ -5,11 +5,14 @@ mod common;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use celaut_proto::celaut::Descriptor;
+use celaut_balancer::descriptors::{CPU, DEVICE_MEMORY, DISK, MEMORY};
+use celaut_proto::celaut::{Descriptor, FormalPart};
 use celaut_wire::catalog_files::FILES;
-use celaut_wire::descriptors::{self, catalog_form};
-use celaut_wire::formal::Bibliography;
+use celaut_wire::descriptors;
+use celaut_wire::flat::write_bibliography;
+use celaut_wire::formal::{self, Bibliography};
 use prost::Message;
+use sha3::{Digest, Sha3_256};
 
 fn walk(dir: &Path, root: &Path, out: &mut BTreeSet<String>) {
     for entry in std::fs::read_dir(dir).unwrap() {
@@ -35,11 +38,29 @@ fn the_embedded_files_are_the_files_of_the_contract() {
 }
 
 #[test]
-fn the_policies_are_the_ones_that_nodo_writes() {
+fn the_bibliography_of_a_message_is_the_one_that_nodo_writes() {
     let v: serde_json::Value = serde_json::from_str(include_str!("data/policy_vectors.json")).unwrap();
-    for (name, authoring) in [("REMAINING_HOPS", descriptors::REMAINING_HOPS), ("RECEIPTS", descriptors::RECEIPTS)] {
-        let expected = Descriptor::decode(hex::decode(v[name].as_str().unwrap()).unwrap().as_slice()).unwrap();
-        assert_eq!(catalog_form(authoring), expected.formal, "{name}");
+    for (name, authorings) in [
+        ("tunnel", vec![descriptors::RECEIPTS, descriptors::REMAINING_HOPS]),
+        ("hops", vec![descriptors::REMAINING_HOPS]),
+        ("resources", vec![CPU, MEMORY, DISK, DEVICE_MEMORY]),
+    ] {
+        let mut formals: Vec<Vec<FormalPart>> = authorings.iter().map(|a| vec![formal::text(a.as_bytes())]).collect();
+        let mut places: Vec<_> = formals.iter_mut().collect();
+        let entries = write_bibliography(&mut places).unwrap();
+        let expected = &v[name];
+        assert_eq!(entries.len() as u64, expected["entries"].as_u64().unwrap(), "{name}");
+        let mut digest = Sha3_256::new();
+        for entry in &entries {
+            digest.update(entry.encode_to_vec());
+        }
+        assert_eq!(hex::encode(digest.finalize()), expected["bibliography_sha3_256"].as_str().unwrap(), "{name}");
+        let bibliography = Bibliography::new(&entries).unwrap();
+        for ((formal, authoring), nodo) in formals.iter().zip(&authorings).zip(expected["formals"].as_array().unwrap()) {
+            let bytes = hex::decode(nodo.as_str().unwrap()).unwrap();
+            assert_eq!(*formal, Descriptor::decode(bytes.as_slice()).unwrap().formal, "{name}");
+            assert_eq!(bibliography.authoring(formal).unwrap(), authoring.as_bytes(), "{name}");
+        }
     }
 }
 

@@ -17,10 +17,11 @@ use celaut_proto::celaut::{
     Amount, BalanceMovement, BalanceStatement, BalanceStatementRequest, Descriptor, Hash, Peer,
     Policy, Rate,
 };
-use celaut_wire::descriptors::MOVEMENT_KINDS;
+use celaut_wire::descriptors::{MOVEMENT_KINDS, REMAINING_HOPS};
+use celaut_wire::formal::Bibliography;
 use celaut_wire::hash::parse_id;
 use celaut_wire::statement::{
-    self, account_ref, genesis_hash, instance_ref, KeptHead, Kind, Movement,
+    account_ref, genesis_hash, instance_ref, KeptHead, Kind, Movement,
     StatementError, VerifiedStatement, RATE_STATEMENT_QUERY, RATE_STATEMENT_ROW,
 };
 use celaut_wire::{Transport, WireError};
@@ -490,7 +491,11 @@ async fn the_instance_tally_gives_each_kind_of_charge() {
     let sent = &t.sent.lock().unwrap()[0];
     assert_eq!(sent.token, TOKEN);
     assert_eq!(sent.instance_ref, parse_id(&instance_ref(TOKEN)));
-    assert_eq!(sent.policies, vec![statement::remaining_hops(1)]);
+    let bibliography = Bibliography::new(&sent.bibliography).unwrap();
+    let wire = &sent.policies[0];
+    assert_eq!((sent.policies.len(), wire.value.as_slice()), (1, b"1".as_slice()));
+    let formal = &wire.descriptor.as_ref().unwrap().formal;
+    assert!(bibliography.is_authoring(formal, REMAINING_HOPS.as_bytes()));
     assert_eq!(tally.owner, Owner::Instance);
     assert_eq!(tally.received_mu(), 1_200_000);
     assert_eq!(tally.returned_mu(), 50_000);

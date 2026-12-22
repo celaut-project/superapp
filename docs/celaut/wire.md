@@ -89,9 +89,7 @@ that matter to Celaut:
 
 - Breaking for each descriptor: `Descriptor.formal` is no longer bytes. It is a list of `FormalPart`: text, or
   a reference (an index) into the `bibliography` of the artifact that holds the descriptor (`Service`,
-  `Signed.Body`, `Payment`, `PoWRequired`). A reference holds no digest. A message with no bibliography (a
-  request of `ModifyServiceSystemResources`, `TunnelRequest.policies`) holds the formals in catalog form: a
-  reference is the index of a file in the sorted list of the files of the node.
+  `Signed.Body`, `Payment`, `PoWRequired`). A reference holds no digest.
 - The ids in the formals are Blake2b-256 and each one is the id of a file of `contract/descriptors/`, so the
   *authoring text* of a formal (its text, with each reference written as the id of the entry that it names)
   is the same for the same structure. The constants that Celaut compares (`celaut-balancer/src/descriptors.rs`,
@@ -102,6 +100,14 @@ that matter to Celaut:
   (`celaut-wire/src/flat.rs`), and keeps the *flat form*: one text part with the authoring text. The balancer
   and the rest of the client read the flat form with no bibliography. The messages that the client signs or
   sends back (the `Payment`, the `PoWRequired` bibliography) keep the wire form.
+- A message that travels on its own and holds descriptors has its own `bibliography` (celaut-project/nodo#784).
+  Nodo does not have these fields yet: `nodo-784.patch` adds them to the copied `celaut.proto`, so **a current
+  node does not work** for a resource change, for tunnel receipts and for the limit `remaining-hops`. The client
+  writes the bibliography of `ModifyServiceSystemResourcesInput`, `TunnelRequest`, `BalanceStatementRequest` and
+  `RecursionGuard` (`celaut-wire/src/flat.rs`, `write_bibliography`), with the files that `celaut-wire` holds,
+  and reads the ones of `InstanceState` and `ServiceInstance`. The client sends no setting in a `Configuration`
+  and does not call `GetResourceAvailability`. A bibliography is the full closure, so it is large: about 13 MB
+  for the resources, 2.5 MB with `remaining-hops` and 250 KB for the receipts of a tunnel.
 - The schemas of the signed types are files of `contract/descriptors/schemas/` and `documents/`. The code of
   `celaut-wire/src/schema.rs` no longer builds them from the text of the proto.
 - A statement of the node that holds a movement kind, a rate or a setting compares it by the local hash

@@ -15,10 +15,11 @@ use std::time::Duration;
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
 use celaut_proto::celaut::{Amount, Hash, TunnelCheckpoint, TunnelRequest};
+use celaut_wire::descriptors;
+use celaut_wire::formal::Bibliography;
 use celaut_wire::hash::{self, Algorithm};
 use celaut_wire::receipt::{self, Chain, DIRECTION_IN, DIRECTION_OUT};
-use celaut_wire::statement;
-use celaut_wire::tunnel::{self, open_descendant};
+use celaut_wire::tunnel::open_descendant;
 use celaut_wire::{ReceiptEvent, ReceiptSink, StreamReceipt, WireError};
 use prost::Message;
 use tokio::sync::mpsc;
@@ -234,31 +235,38 @@ async fn exchange(
     (got, error, seen)
 }
 
+/// The authoring text of each setting of `request`, sorted, through its own bibliography.
+fn settings(request: &TunnelRequest) -> Vec<String> {
+    let bibliography = Bibliography::new(&request.bibliography).unwrap();
+    let mut texts: Vec<String> = request
+        .policies
+        .iter()
+        .map(|p| bibliography.authoring(&p.descriptor.as_ref().unwrap().formal).unwrap())
+        .map(|t| String::from_utf8(t).unwrap())
+        .collect();
+    texts.sort();
+    texts
+}
+
 #[tokio::test]
 async fn the_handshake_is_a_tunnel_request_with_the_instance_ref_at_index_1() {
     let (got, error, seen) = exchange(Node::Honest, &[b"hello"], Some(5), None).await;
     assert!(error.is_none(), "{error:?}");
     assert_eq!(got, b"hello");
     let handshake = seen.lock().unwrap().clone().expect("the node got index 1");
-    assert_eq!(
-        handshake,
-        TunnelRequest {
-            token: TOKEN.into(),
-            instance_ref: Some(child()),
-            port: 8080,
-            // nodo `rpc_tunnel.tunnel_request`: the settings sorted by formal.
-            policies: vec![tunnel::receipts_policy(), statement::remaining_hops(5)],
-        }
-    );
+    assert_eq!((handshake.token.as_str(), handshake.port), (TOKEN, 8080));
+    assert_eq!(handshake.instance_ref, Some(child()));
+    // Each setting reads back through the bibliography of the request.
+    let mut expected = vec![descriptors::RECEIPTS, descriptors::REMAINING_HOPS];
+    expected.sort_unstable();
+    assert_eq!(settings(&handshake), expected);
+    assert_eq!(handshake.policies.iter().map(|p| p.value.clone()).filter(|v| v == b"5").count(), 1);
 }
 
 #[tokio::test]
 async fn an_absent_hop_budget_stays_absent() {
     let (_, _, seen) = exchange(Node::Honest, &[b"x"], None, None).await;
-    assert_eq!(
-        seen.lock().unwrap().clone().unwrap().policies,
-        vec![tunnel::receipts_policy()]
-    );
+    assert_eq!(settings(&seen.lock().unwrap().clone().unwrap()), vec![descriptors::RECEIPTS]);
 }
 
 #[tokio::test]

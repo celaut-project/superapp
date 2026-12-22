@@ -169,11 +169,10 @@ pub struct ServiceRequest {
 /// runs the service itself and does not delegate it, because a delegated instance has
 /// no path for a phone (ServiceTunnel accepts only local instances).
 pub fn no_delegation_guard() -> RecursionGuard {
-    RecursionGuard {
-        token: String::new(),
-        // nodo `src/utils/tools/recursion_guard.py`: `recursion_guard_message` (`hops_policy`).
-        policies: vec![crate::statement::remaining_hops(1)],
-    }
+    // nodo `src/utils/tools/recursion_guard.py`: `recursion_guard_message` (`hops_policy`).
+    let mut policies = vec![crate::statement::remaining_hops(1)];
+    let bibliography = crate::statement::policy_bibliography(&mut policies);
+    RecursionGuard { token: String::new(), policies, bibliography }
 }
 
 impl ServiceRequest {
@@ -337,11 +336,16 @@ pub async fn start_service<T: Transport>(
     let answer = transport
         .call_with_timeout("StartService", request.parts(), &[1], START_TIMEOUT)
         .await?;
-    let instance: ServiceInstance = find(&answer, 1, "ServiceInstance")?;
+    let mut instance: ServiceInstance = find(&answer, 1, "ServiceInstance")?;
     if instance.token.is_empty() {
         return Err(WireError::Protocol(
             "the node gave an instance with no token".to_string(),
         ));
+    }
+    // A formal that cannot be read does not stop a start that the node has charged.
+    let bibliography = std::mem::take(&mut instance.bibliography);
+    if let Some(addresses) = &mut instance.instance {
+        crate::flat::instance(addresses, &bibliography);
     }
     Ok(instance)
 }
@@ -384,10 +388,12 @@ pub async fn get_metrics<T: Transport>(
     let answer = transport
         .call("GetMetrics", token_part(token), &[1])
         .await?;
-    match answer.iter().find(|p| p.index == 1) {
-        Some(part) => decode(part, "the InstanceState"),
-        None => Ok(InstanceState::default()),
-    }
+    let mut state: InstanceState = match answer.iter().find(|p| p.index == 1) {
+        Some(part) => decode(part, "the InstanceState")?,
+        None => InstanceState::default(),
+    };
+    crate::flat::instance_state(&mut state);
+    Ok(state)
 }
 
 /// `GetClientMetrics`: send the `Client` (index 1), get the balance of the client as an `Amount`
@@ -464,8 +470,8 @@ pub struct ResourceChange {
 /// With an empty `change` the request changes nothing and the answer holds the current state.
 /// The node takes its fee from the balance of the instance, not from the client.
 ///
-/// The messages have no bibliography, so the formals are in catalog form on the wire. The caller gives
-/// and gets flat formals ([`crate::flat`]).
+/// Each message has its own `bibliography` (nodo#784). The caller gives and gets flat formals
+/// ([`crate::flat`]).
 ///
 /// A receiver drops an all-default message (it has no bytes), so no part means an empty state.
 pub async fn modify_system_resources<T: Transport>(
@@ -474,15 +480,7 @@ pub async fn modify_system_resources<T: Transport>(
     client_id: &str,
     change: ResourceChange,
 ) -> Result<InstanceState, WireError> {
-    // The request has no bibliography: the formals go in catalog form (see `crate::flat`).
-    let mut resources = change.resources;
-    crate::flat::quantities_to_catalog(&mut resources);
-    let input = ModifyServiceSystemResourcesInput {
-        resources,
-        service_token: token.to_string(),
-        devices: change.devices,
-        hibernated: change.hibernated,
-    };
+    let input = resources_input(token, change)?;
     let answer = transport
         .call(
             "ModifyServiceSystemResources",
@@ -497,8 +495,28 @@ pub async fn modify_system_resources<T: Transport>(
         Some(part) => decode(part, "the InstanceState")?,
         None => InstanceState::default(),
     };
-    crate::flat::catalog_quantities(&mut state.resources);
+    crate::flat::instance_state(&mut state);
     Ok(state)
+}
+
+/// The request of [`modify_system_resources`]: one bibliography serves the resources and the devices.
+fn resources_input(token: &str, change: ResourceChange) -> Result<ModifyServiceSystemResourcesInput, WireError> {
+    let mut input = ModifyServiceSystemResourcesInput {
+        resources: change.resources,
+        service_token: token.to_string(),
+        devices: change.devices,
+        hibernated: change.hibernated,
+        bibliography: Vec::new(),
+    };
+    let mut quantities: Vec<_> = input.resources.iter_mut().collect();
+    if let Some(devices) = &mut input.devices {
+        quantities.extend(devices.attach.iter_mut().flat_map(|a| a.resources.iter_mut()));
+        quantities.extend(devices.resize.iter_mut().flat_map(|r| r.resources.iter_mut()));
+    }
+    let mut places: Vec<_> = quantities.into_iter().filter_map(|q| q.descriptor.as_mut()).map(|d| &mut d.formal).collect();
+    input.bibliography = crate::flat::write_bibliography(&mut places)
+        .map_err(|e| WireError::Protocol(format!("the resources of the request: {e}")))?;
+    Ok(input)
 }
 
 fn client_part(index: i32, client_id: &str) -> Part {

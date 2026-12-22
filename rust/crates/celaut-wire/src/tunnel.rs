@@ -290,8 +290,7 @@ fn open_with(
 /// b"")`). nodo `make` also copies the prose of the file; a node compares only the formal
 /// (`policies.check_list`). TODO(phase3): carry the prose of the file as `make` does.
 ///
-/// A `TunnelRequest` has no bibliography, so the formal is in catalog form
-/// ([`crate::descriptors::catalog_form`]): the references are indexes into the list of files of the node.
+/// The formal is flat. The handshake writes it with the `bibliography` of the `TunnelRequest`.
 pub fn receipts_policy() -> Policy {
     Policy {
         descriptor: Some(Descriptor {
@@ -301,7 +300,7 @@ pub fn receipts_policy() -> Policy {
                 "checkpoints".to_string(),
             ],
             prose: String::new(),
-            formal: crate::descriptors::catalog_form(crate::descriptors::RECEIPTS),
+            formal: vec![crate::formal::text(crate::descriptors::RECEIPTS.as_bytes())],
         }),
         value: Vec::new(),
     }
@@ -311,11 +310,14 @@ pub fn receipts_policy() -> Policy {
 /// client always asks for (nodo `src/tunneling/rpc_tunnel.py`: `tunnel_request(token, slot,
 /// receipts=True)`).
 pub fn handshake(token: &str, slot: u16) -> TunnelRequest {
+    let mut policies = vec![receipts_policy()];
+    let bibliography = crate::statement::policy_bibliography(&mut policies);
     TunnelRequest {
         token: token.to_string(),
         instance_ref: None,
         port: u32::from(slot),
-        policies: vec![receipts_policy()],
+        policies,
+        bibliography,
     }
 }
 
@@ -332,12 +334,14 @@ pub fn descendant_handshake(
     // reader does not require the order (`policies.check_list`), so this one is by the bytes of the parts.
     let mut policies = vec![receipts_policy()];
     policies.extend(remaining_hops.map(crate::statement::remaining_hops));
+    let bibliography = crate::statement::policy_bibliography(&mut policies);
     policies.sort_by(|a, b| formal_of(a).cmp(&formal_of(b)));
     TunnelRequest {
         token: token.to_string(),
         instance_ref: Some(instance_ref.clone()),
         port: u32::from(slot),
         policies,
+        bibliography,
     }
 }
 
@@ -854,11 +858,23 @@ async fn forward(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::formal::Bibliography;
+
+    /// The authoring text and the value of each setting of `request`, through its own bibliography.
+    fn settings(request: &TunnelRequest) -> Vec<(Vec<u8>, Vec<u8>)> {
+        let bibliography = Bibliography::new(&request.bibliography).unwrap();
+        let read = |p: &Policy| bibliography.authoring(&p.descriptor.as_ref().unwrap().formal).unwrap();
+        request.policies.iter().map(|p| (read(p), p.value.clone())).collect()
+    }
+
+    fn receipts_setting() -> (Vec<u8>, Vec<u8>) {
+        (crate::descriptors::RECEIPTS.as_bytes().to_vec(), Vec::new())
+    }
 
     #[test]
     fn the_handshake_comes_first_then_the_payloads_at_index_0() {
         let handshake = handshake("tok", 8080);
-        assert_eq!(handshake.policies, vec![receipts_policy()]);
+        assert_eq!(settings(&handshake), vec![receipts_setting()]);
         assert_eq!(handshake.port, 8080);
         assert_eq!(handshake.instance_ref, None);
         let big = vec![7u8; MAX_PAYLOAD + 10];
@@ -883,10 +899,10 @@ mod tests {
         let instance_ref = hash::blake2b_256(b"child");
         let handshake = descendant_handshake("tok", &instance_ref, 80, Some(2));
         assert_eq!(handshake.instance_ref, Some(instance_ref.clone()));
-        assert!(handshake.policies.contains(&receipts_policy()));
-        assert!(handshake
-            .policies
-            .contains(&crate::statement::remaining_hops(2)));
+        let hops = (crate::descriptors::REMAINING_HOPS.as_bytes().to_vec(), b"2".to_vec());
+        assert_eq!(settings(&handshake).len(), 2);
+        assert!(settings(&handshake).contains(&receipts_setting()));
+        assert!(settings(&handshake).contains(&hops));
         match execution_of(&handshake) {
             ExecutionKey::InstanceRef(h) => assert_eq!(h, instance_ref),
             other => panic!("{other:?}"),

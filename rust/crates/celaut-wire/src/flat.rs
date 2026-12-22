@@ -7,28 +7,28 @@
 //! of the files of the contract are Blake2b-256, so equal structures give equal text, and a flat
 //! formal is equal to a known descriptor if its text is the text of the file.
 //!
-//! This module has the two steps and the writers of the message types that the client reads:
+//! This module has the two steps for the message types that the client reads and writes:
 //!
-//! - [`flatten`], [`peer`], [`quote`], [`resources`]: from the wire form to the flat form, through the
-//!   bibliography of the `Signed` or of the `Service` that held the message. A formal that breaks a
-//!   rule of the contract is an error: nodo refuses the message too.
-//! - [`catalog_to_flat`], [`flat_to_catalog`]: a message with no bibliography (`ModifyServiceSystemResources`)
-//!   holds the formals in catalog form: a reference is the index of a file in the sorted list of files of
-//!   the node ([`crate::descriptors::NODO_CATALOG`]).
+//! - [`flatten`], [`peer`], [`quote`], [`resources`], [`instance_state`], [`instance`]: from the wire form to the
+//!   flat form, through the bibliography of the `Signed`, of the `Service` or of the message that held them. A
+//!   formal that breaks a rule of the contract is an error, or keeps its references, and then it is equal to no
+//!   known descriptor: the reader refuses it.
+//! - [`write_bibliography`]: from the flat form to the wire form, for a message that the client sends
+//!   (nodo#784). Each reference is an index into the `bibliography` of the message.
 
 use std::cell::Cell;
 
 use celaut_proto::celaut::{
-    formal_part::Part, service::container::Resources, Contract, Descriptor, EstimatedCost, FormalPart, Peer, Policy,
-    Quantity,
+    formal_part::Part, service::container::Resources, Contract, Descriptor, EstimatedCost, FormalPart, Instance,
+    InstanceState, Peer, Policy, Quantity,
 };
 
-use crate::descriptors::{catalog_form, NODO_CATALOG};
-use crate::formal::{self, Authoring, Bibliography, FormalError, ID_LENGTH, MAX_AUTHORING, MAX_REFS};
+use crate::catalog::{Catalog, CatalogError};
+use crate::formal::{self, Authoring, Bibliography, FormalError};
 
 /// The most bytes of flat text for one message. A message can name one reference many times, so the limit for one
-/// formal is not sufficient. [`peer`], [`quote`] and [`resources`] use it for one call, and [`catalog_quantities`]
-/// for one list. All the formals of nodo ad575e89 that are not documents are 685 KB together, and a formal of a
+/// formal is not sufficient. [`peer`], [`quote`], [`resources`], [`instance_state`] and [`instance`] use it for one
+/// call. All the formals of nodo ad575e89 that are not documents are 685 KB together, and a formal of a
 /// message is mostly some ids.
 pub const MAX_FLAT_TEXT: usize = 16 * 1024 * 1024;
 
@@ -219,67 +219,75 @@ fn entry(entries: &[Descriptor], index: u32) -> Result<&Descriptor, FormalError>
         .ok_or(FormalError::OutOfRange { index, size: entries.len() })
 }
 
-/// The flat formal of a formal in catalog form. A reference that is not in [`NODO_CATALOG`] cannot be read, and
-/// neither can a formal that is larger than [`MAX_REFS`] or [`MAX_AUTHORING`].
-pub fn catalog_to_flat(parts: &[FormalPart]) -> Option<Vec<FormalPart>> {
-    let mut text = Vec::new();
-    let mut refs = 0;
-    for part in parts {
-        let bytes = match formal::unpack(part).ok()? {
-            formal::Kind::Text(bytes) => bytes,
-            formal::Kind::Ref(index) => {
-                refs += 1;
-                let (id, _) = NODO_CATALOG.iter().find(|(_, i)| *i == index)?;
-                debug_assert_eq!(id.len(), ID_LENGTH);
-                id.as_bytes()
-            }
-        };
-        if refs > MAX_REFS || bytes.len() > MAX_AUTHORING - text.len() {
-            return None;
-        }
-        text.extend_from_slice(bytes);
-    }
-    Some(if text.is_empty() { Vec::new() } else { vec![formal::text(&text)] })
-}
-
-/// The catalog form of a flat formal, as nodo writes it for a message with no bibliography. A formal that is
-/// not flat is not changed.
-pub fn flat_to_catalog(parts: &[FormalPart]) -> Vec<FormalPart> {
-    match authoring(parts).map(String::from_utf8) {
-        Some(Ok(text)) => catalog_form(&text),
-        _ => parts.to_vec(),
-    }
-}
-
-/// The quantities of a message in catalog form, as flat quantities, with [`MAX_FLAT_TEXT`] bytes of flat text
-/// for the list at most. A quantity that cannot be read keeps its parts, and the balancer refuses it.
-pub fn catalog_quantities(list: &mut [Quantity]) {
-    let mut left = MAX_FLAT_TEXT;
-    for d in list.iter_mut().filter_map(|q| q.descriptor.as_mut()) {
-        let Some(flat) = catalog_to_flat(&d.formal) else {
-            continue;
-        };
-        let size = authoring(&flat).map_or(0, |text| text.len());
-        if let Some(rest) = left.checked_sub(size) {
-            left = rest;
+/// Make flat each formal at `list` that can be read in `bibliography`. A formal that cannot be read, or that is
+/// over the limit of flat text, keeps its parts.
+fn flatten_readable<'a>(bibliography: &impl Authoring, list: impl Iterator<Item = &'a mut Descriptor>) {
+    for d in list {
+        if let Ok(flat) = flatten(bibliography, &d.formal) {
             d.formal = flat;
         }
     }
 }
 
-/// The quantities of a flat list, in catalog form.
-pub fn quantities_to_catalog(list: &mut [Quantity]) {
-    for q in list {
-        if let Some(d) = &mut q.descriptor {
-            d.formal = flat_to_catalog(&d.formal);
-        }
+fn instance_places(instance: &mut Instance) -> impl Iterator<Item = &mut Descriptor> {
+    let uris = instance.uri_slot.iter_mut().flat_map(|s| s.uri.iter_mut());
+    uris.flat_map(|u| u.facts.iter_mut()).filter_map(|p| p.descriptor.as_mut())
+}
+
+/// Make flat the facts of the addresses of an `Instance`, through `bibliography`, the one of the message that
+/// held it (`ServiceInstance`). A bibliography that breaks a rule reads no formal.
+pub fn instance(instance: &mut Instance, bibliography: &[Descriptor]) {
+    let Ok(bibliography) = Bibliography::new(bibliography) else {
+        return;
+    };
+    flatten_readable(&Limited::new(&bibliography), instance_places(instance));
+}
+
+/// Make flat the resources, the devices and the address facts of an `InstanceState`, through its own
+/// `bibliography`, and drop the bibliography: it has many megabytes, and a flat formal does not need it. A formal
+/// that cannot be read keeps its references, so no reader takes it for a descriptor that it knows: a balance can
+/// still be read.
+pub fn instance_state(state: &mut InstanceState) {
+    let entries = std::mem::take(&mut state.bibliography);
+    let Ok(bibliography) = Bibliography::new(&entries) else {
+        return;
+    };
+    let bibliography = &Limited::new(&bibliography);
+    flatten_readable(bibliography, state.resources.iter_mut().filter_map(|q| q.descriptor.as_mut()));
+    for device in state.devices.iter_mut().filter_map(|d| d.device.as_mut()) {
+        let quantities = device.resources.iter_mut().chain(device.benchmarks.iter_mut()).map(|q| &mut q.descriptor);
+        let facts = device.facts.iter_mut().map(|p| &mut p.descriptor);
+        let all = std::iter::once(&mut device.architecture).chain(quantities).chain(facts);
+        flatten_readable(bibliography, all.filter_map(Option::as_mut));
     }
+    if let Some(instance) = &mut state.instance {
+        flatten_readable(bibliography, instance_places(instance));
+    }
+}
+
+/// Write the flat formals at `places` in the wire form, and give the `bibliography` of the message that holds them
+/// (nodo `descriptor_file.message_bibliography`): the closure of the files of the contract that they name. An id
+/// that is no file of [`Catalog::embedded`] stays text. A formal that is not flat is an error: its references
+/// belong to another bibliography. After an error no place is changed.
+pub fn write_bibliography(places: &mut [&mut Vec<FormalPart>]) -> Result<Vec<Descriptor>, CatalogError> {
+    let catalog = Catalog::embedded();
+    let mut converted = places
+        .iter()
+        .map(|p| authoring(p).map(|text| catalog.convert(&text, false)).ok_or(CatalogError::NotFlat))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut all: Vec<&mut Vec<FormalPart>> = converted.iter_mut().collect();
+    let entries = catalog.bibliography(&mut all, &[])?;
+    for (place, wire) in places.iter_mut().zip(converted) {
+        **place = wire;
+    }
+    Ok(entries)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::descriptors::RECEIPTS;
+    use crate::formal::{ID_LENGTH, MAX_REFS};
 
     #[test]
     fn the_closure_of_a_contract_keeps_the_structure_and_leaves_out_the_rest() {
@@ -342,39 +350,71 @@ mod tests {
         assert_eq!(resources(&mut wanted, &bibliography), Err(FormalError::FlatTooLong));
     }
 
-    #[test]
-    fn a_too_large_catalog_formal_cannot_be_read() {
-        let index = NODO_CATALOG[0].1;
-        assert!(catalog_to_flat(&vec![formal::reference(index); MAX_REFS]).is_some());
-        assert_eq!(catalog_to_flat(&vec![formal::reference(index); MAX_REFS + 1]), None);
-        assert_eq!(catalog_to_flat(&[formal::text(&vec![b'a'; MAX_AUTHORING + 1])]), None);
+    fn quantity(formal: Vec<FormalPart>) -> Quantity {
+        Quantity { descriptor: Some(Descriptor { formal, ..Default::default() }), ..Default::default() }
+    }
+
+    fn text_of(q: &Quantity) -> Option<Vec<u8>> {
+        authoring(&q.descriptor.as_ref().unwrap().formal)
+    }
+
+    /// A state whose bibliography has its entries in an order that is not the order of any list of files.
+    fn state(bibliography: Vec<Descriptor>, formals: Vec<Vec<FormalPart>>) -> InstanceState {
+        InstanceState {
+            resources: formals.into_iter().map(quantity).collect(),
+            bibliography,
+            ..Default::default()
+        }
     }
 
     #[test]
-    fn the_quantities_of_one_list_have_a_limit_of_flat_text() {
-        let index = NODO_CATALOG[0].1;
-        let formal = vec![formal::reference(index); MAX_REFS];
-        let most = MAX_FLAT_TEXT / (MAX_REFS * ID_LENGTH);
-        let quantity = Quantity { descriptor: Some(Descriptor { formal, ..Default::default() }), ..Default::default() };
-        let mut list = vec![quantity.clone(); most + 1];
-        catalog_quantities(&mut list);
-        assert!(authoring(&list[most - 1].descriptor.as_ref().unwrap().formal).is_some());
-        // The quantity after the limit keeps its references, so the balancer refuses it.
-        assert_eq!(list[most], quantity);
+    fn a_state_is_read_through_its_own_bibliography() {
+        let leaf = |text: &[u8]| Descriptor { formal: vec![formal::text(text)], ..Default::default() };
+        let mut read = state(
+            vec![leaf(b"second"), leaf(b"first")],
+            vec![vec![formal::text(b"a="), formal::reference(1)], vec![formal::reference(0)], vec![formal::reference(2)]],
+        );
+        instance_state(&mut read);
+        let first = format!("a={}", formal::authoring_id(b"first"));
+        assert_eq!(text_of(&read.resources[0]), Some(first.into_bytes()));
+        assert_eq!(text_of(&read.resources[1]), Some(formal::authoring_id(b"second").into_bytes()));
+        // A reference out of range keeps its parts, so no reader takes it.
+        assert_eq!(text_of(&read.resources[2]), None);
+        assert!(read.bibliography.is_empty());
     }
 
     #[test]
-    fn a_catalog_formal_is_flat_after_the_round_trip() {
-        let catalog = catalog_form(RECEIPTS);
-        assert!(catalog.iter().any(|p| matches!(p.part, Some(Part::Ref(_)))));
-        let flat = catalog_to_flat(&catalog).unwrap();
-        assert_eq!(authoring(&flat).unwrap(), RECEIPTS.as_bytes());
-        assert_eq!(flat_to_catalog(&flat), catalog);
+    fn a_bibliography_with_a_cycle_reads_no_formal() {
+        let circle = Descriptor { formal: vec![formal::reference(0)], ..Default::default() };
+        let mut read = state(vec![circle], vec![vec![formal::reference(0)]]);
+        instance_state(&mut read);
+        assert_eq!(text_of(&read.resources[0]), None);
     }
 
     #[test]
-    fn an_index_that_the_catalog_does_not_know_cannot_be_read() {
-        assert_eq!(catalog_to_flat(&[formal::reference(9999)]), None);
+    fn what_is_written_reads_back_as_its_text() {
+        let flat = vec![formal::text(RECEIPTS.as_bytes())];
+        let mut place = flat.clone();
+        let entries = write_bibliography(&mut [&mut place]).unwrap();
+        assert!(place.iter().any(|p| matches!(p.part, Some(Part::Ref(_)))));
+        let bibliography = Bibliography::new(&entries).unwrap();
+        assert_eq!(flatten(&bibliography, &place).unwrap(), flat);
+    }
+
+    #[test]
+    fn a_formal_that_is_not_flat_is_not_written() {
+        let mut good = vec![formal::text(RECEIPTS.as_bytes())];
+        let mut bad = vec![formal::reference(0)];
+        let before = good.clone();
+        assert_eq!(write_bibliography(&mut [&mut good, &mut bad]).unwrap_err(), CatalogError::NotFlat);
+        assert_eq!(good, before);
+    }
+
+    #[test]
+    fn an_index_of_an_empty_bibliography_cannot_be_read() {
+        let mut read = state(Vec::new(), vec![vec![formal::reference(0)]]);
+        instance_state(&mut read);
+        assert_eq!(text_of(&read.resources[0]), None);
     }
 
     #[test]

@@ -29,6 +29,8 @@ thiserror = { workspace = true }
 prost = "0.14"
 
 [dev-dependencies]
+# The formals of the resources, for the vectors of tests/descriptors.rs.
+celaut-balancer = { workspace = true }
 # TcpListenerStream, for the in-process gRPC server of tests/early_answer.rs.
 tokio-stream = { version = "0.1", default-features = false, features = ["net"] }
 tokio = { workspace = true, features = ["net", "time", "io-util"] }

@@ -44,6 +44,9 @@ pub enum CatalogError {
     /// A reference is not the index of a file or of an extra.
     #[error("the ref {0} is not the index of a file or of an extra")]
     BadRef(u32),
+    /// A formal that must be one text has a reference.
+    #[error("a formal is not flat")]
+    NotFlat,
 }
 
 /// One descriptor file.

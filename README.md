@@ -42,5 +42,9 @@ because the Android and iOS builds cannot download at build time.
     python3 scripts/sync_contract.py check                    # change nothing; exit 1 if a file differs
     python3 scripts/sync_contract.py sync --commit <40 hex>   # move the pin and write the files
 
+A line `patch = file` of `contract.lock` names a diff that the script applies to the copied files, for a change
+that Superapp needs before nodo has it. Now `nodo-784.patch` adds the `bibliography` fields of nodo#784: delete
+the line and the file when the pinned commit has them.
+
 After a new pin, run `cargo run -p gen-protos` in `rust/` and commit the generated code. CI runs
 the check.

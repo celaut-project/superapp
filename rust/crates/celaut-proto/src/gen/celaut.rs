@@ -680,6 +680,10 @@ pub struct Configuration {
     /// its price of now. An absent offer has the same effect.
     #[prost(message, optional, tag = "4")]
     pub offer: ::core::option::Option<Signed>,
+    /// The descriptors that the references of the formals of this message name, as in
+    /// Service.bibliography (nodo#784).
+    #[prost(message, repeated, tag = "5")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// What the node gives to an instance when it starts it. A setting of
 /// Container.Init.policies says how the node gives it. With no such setting, the node
@@ -1171,6 +1175,10 @@ pub struct RecursionGuard {
     /// example: how many nodes the tree can still go into.
     #[prost(message, repeated, tag = "2")]
     pub policies: ::prost::alloc::vec::Vec<Policy>,
+    /// The descriptors that the references of the formals of this message name, as in
+    /// Service.bibliography (nodo#784).
+    #[prost(message, repeated, tag = "3")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// The answer of StartService.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1192,6 +1200,10 @@ pub struct ServiceInstance {
     /// executor, with the token that the caller got.
     #[prost(message, optional, tag = "4")]
     pub receipt: ::core::option::Option<Signed>,
+    /// The descriptors that the references of the formals of this message name, as in
+    /// Service.bibliography (nodo#784).
+    #[prost(message, repeated, tag = "5")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// What a node attests about a new process of an instance. The node signs one (Signed)
 /// for each process: the answer of StartService gives the first one. Each wake of the
@@ -1309,6 +1321,10 @@ pub struct ModifyServiceSystemResourcesInput {
     /// InstanceState.
     #[prost(bool, optional, tag = "4")]
     pub hibernated: ::core::option::Option<bool>,
+    /// The descriptors that the references of the formals of this message name, as in
+    /// Service.bibliography (nodo#784).
+    #[prost(message, repeated, tag = "5")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// A change of the devices of an instance. The node never changes a device that the
 /// change does not name.
@@ -1445,6 +1461,10 @@ pub struct InstanceState {
     /// instance again.
     #[prost(message, optional, tag = "5")]
     pub instance: ::core::option::Option<Instance>,
+    /// The descriptors that the references of the formals of this message name, as in
+    /// Service.bibliography (nodo#784).
+    #[prost(message, repeated, tag = "6")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// The answer of GetResourceAvailability.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1464,6 +1484,10 @@ pub struct ResourceAvailability {
     /// request gave them. Empty if the node knows all of them.
     #[prost(message, repeated, tag = "4")]
     pub unknown_formals: ::prost::alloc::vec::Vec<Descriptor>,
+    /// The descriptors that the references of the formals of this message name, as in
+    /// Service.bibliography (nodo#784).
+    #[prost(message, repeated, tag = "5")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// The request of LocateShare.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1543,6 +1567,10 @@ pub struct BalanceStatementRequest {
     /// request. For example: how many nodes the read can still go into.
     #[prost(message, repeated, tag = "5")]
     pub policies: ::prost::alloc::vec::Vec<Policy>,
+    /// The descriptors that the references of the formals of this message name, as in
+    /// Service.bibliography (nodo#784).
+    #[prost(message, repeated, tag = "6")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// One movement of a balance.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1684,6 +1712,10 @@ pub struct TunnelRequest {
     /// can still go into.
     #[prost(message, repeated, tag = "4")]
     pub policies: ::prost::alloc::vec::Vec<Policy>,
+    /// The descriptors that the references of the formals of this message name, as in
+    /// Service.bibliography (nodo#784).
+    #[prost(message, repeated, tag = "5")]
+    pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// The events of one direction of a stream, up to a checkpoint.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
