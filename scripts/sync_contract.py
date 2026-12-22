@@ -23,11 +23,14 @@ a directory. The destination directory is a mirror: the script writes each file 
 source and removes each file of the destination that the source does not have. Do not put
 files of your own in it. A file that the source does not have at that commit is an error.
 The commit is the whole 40 hex digits: a branch name would give other bytes on another day.
-A line "patch = path" (relative to the directory of contract.lock) names a unified diff that
+A line "patch = path commit" (the path is relative to the directory of contract.lock) names a unified diff that
 the script applies to the files of nodo after the download, so "sync" writes the patched files
 and "check" compares with them. It is for a change that the users of the contract need before
-nodo has it. Its paths are "a/<destination>" and "b/<destination>". A hunk that does not apply
-is an error: remove the patch, or make it again, when nodo changes.
+nodo has it, made for the files of that commit of nodo. Its paths are "a/<destination>" and
+"b/<destination>". With another commit in the lock it is an error: nodo may have the change by
+then, and a diff can still apply and write it two times. Remove the patch, or make it again and
+write the new commit. A hunk applies only at the place that its header gives, and it must have a
+line of context.
 Set GITHUB_TOKEN or GH_TOKEN if the repository is private.
 """
 import os
@@ -74,7 +77,10 @@ def parse(lock_path):
                 elif key == "commit":
                     commit = value
                 elif key == "patch":
-                    patches.append(value)
+                    words = value.split()
+                    if len(words) != 2 or not COMMIT.match(words[1]):
+                        fail(f"{lock_path}:{number}: patch = path <40 hex digits of the commit of nodo>")
+                    patches.append(tuple(words))
                 else:
                     fail(f"{lock_path}:{number}: unknown key {key!r}")
             else:
@@ -85,6 +91,10 @@ def parse(lock_path):
         fail(f"{lock_path}: the line commit = <40 hex digits> is missing or wrong")
     if not rules:
         fail(f"{lock_path}: no rule")
+    for path, base in patches:
+        if base != commit:
+            fail(f"{lock_path}: {path} was made for nodo {base[:8]}, not {commit[:8]}: "
+                 "remove it if nodo has the change, or make it again")
     return repo, commit, rules, patches
 
 
@@ -130,8 +140,8 @@ def read_patch(path):
 
 
 def apply_patch(expected, path):
-    """Change the bytes of expected as the unified diff at path says. A hunk goes to the place
-    that its header gives, or else to the only place that has its old lines."""
+    """Change the bytes of expected as the unified diff at path says, each hunk at the place
+    that its header gives."""
     for target, hunks in read_patch(path).items():
         if target not in expected:
             fail(f"{path}: no rule writes {target}")
@@ -139,12 +149,9 @@ def apply_patch(expected, path):
         shift = 0
         for start, old, new in hunks:
             size = len(old)
-            at = max(start - 1, 0) + shift
-            if lines[at:at + size] != old:
-                places = [n for n in range(len(lines) - size + 1) if lines[n:n + size] == old]
-                if not size or len(places) != 1:
-                    fail(f"{path}: a hunk for {target} (line {start}) does not apply")
-                at = places[0]
+            at = start - 1 + shift
+            if not size or at < 0 or lines[at:at + size] != old:
+                fail(f"{path}: a hunk for {target} (line {start}) does not apply")
             lines[at:at + size] = new
             shift += len(new) - size
         expected[target] = b"\n".join(lines)
@@ -250,7 +257,7 @@ def main(argv):
         for error in errors:
             print(f"sync_contract: {error}", file=sys.stderr)
         return 2
-    for patch in patches:
+    for patch, _base in patches:
         apply_patch(expected, os.path.join(root, patch))
     missing, changed, extra = differences(root, expected, mirrors)
     if command == "check":
@@ -260,7 +267,7 @@ def main(argv):
         if missing or changed or extra:
             print(f"the files do not follow {repo} {commit[:8]}: run sync_contract.py", file=sys.stderr)
             return 1
-        with_patches = "".join(f" with {patch}" for patch in patches)
+        with_patches = "".join(f" with {patch}" for patch, _base in patches)
         print(f"{len(expected)} files follow {repo} {commit[:8]}{with_patches}")
         return 0
     for target in missing + changed:
