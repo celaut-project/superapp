@@ -457,17 +457,11 @@ impl<'a> Bibliography<'a> {
 pub trait Authoring {
     /// The authoring text of `parts`, as [`Bibliography::authoring`].
     fn authoring(&self, parts: &[FormalPart]) -> Result<Vec<u8>, FormalError>;
-    /// The local hash of `parts`, as [`Bibliography::local_hash`].
-    fn local_hash(&self, parts: &[FormalPart]) -> Result<String, FormalError>;
 }
 
 impl Authoring for Bibliography<'_> {
     fn authoring(&self, parts: &[FormalPart]) -> Result<Vec<u8>, FormalError> {
         Bibliography::authoring(self, parts)
-    }
-
-    fn local_hash(&self, parts: &[FormalPart]) -> Result<String, FormalError> {
-        Bibliography::local_hash(self, parts)
     }
 }
 
@@ -477,8 +471,6 @@ impl Authoring for Bibliography<'_> {
 #[derive(Default)]
 pub struct EntryDigest {
     head: Blake2b<U32>,
-    /// The start of the local hash: `head` with the tag and the length of that text.
-    head_hash: Blake2b<U32>,
     tail: Vec<FormalPart>,
     in_head: bool,
 }
@@ -494,11 +486,7 @@ impl EntryDigest {
             Some(FormalPart { part: Some(Part::Text(_)) }) => return Err(FormalError::TwoTexts),
             Some(_) => self.tail.push(text(&[])),
             None if self.in_head => return Err(FormalError::TwoTexts),
-            None => {
-                self.in_head = true;
-                self.head_hash.update(b"T");
-                self.head_hash.update(len.to_be_bytes());
-            }
+            None => self.in_head = true,
         }
         Ok(())
     }
@@ -513,7 +501,6 @@ impl EntryDigest {
             }
             _ => {
                 self.head.update(bytes);
-                self.head_hash.update(bytes);
                 0
             }
         }
@@ -525,13 +512,10 @@ impl EntryDigest {
     }
 }
 
-/// The ids and the local hashes of the entries of a bibliography, with the same rules as
-/// [`Bibliography::new`]. It does not hold the entries, so it cannot compare them.
+/// The ids of the entries of a bibliography, with the same rules as [`Bibliography::new`]. It does not
+/// hold the entries, so it cannot compare them or give a local hash.
 #[derive(Debug)]
-pub struct Ids {
-    ids: Vec<[u8; 32]>,
-    hashes: Vec<[u8; 32]>,
-}
+pub struct Ids(Vec<[u8; 32]>);
 
 impl Ids {
     /// Calculate the id of each entry, children first, with no recursion. It gives an error for a
@@ -545,7 +529,6 @@ impl Ids {
             check_ref_count(&entry.tail)?;
         }
         let mut ids: Vec<Option<[u8; 32]>> = vec![None; size];
-        let mut hashes: Vec<[u8; 32]> = vec![[0; 32]; size];
         let mut on_path = vec![false; size];
         for start in 0..size {
             // Each item is an entry and the next of its parts to look at.
@@ -574,26 +557,17 @@ impl Ids {
                     continue;
                 }
                 let mut hasher = entries[node].head.clone();
-                let mut local = entries[node].head_hash.clone();
                 for part in &entries[node].tail {
                     match unpack(part)? {
-                        Kind::Text(bytes) => {
-                            hasher.update(bytes);
-                            local.update(b"T");
-                            local.update((bytes.len() as u64).to_be_bytes());
-                            local.update(bytes);
-                        }
+                        Kind::Text(bytes) => hasher.update(bytes),
                         Kind::Ref(index) => {
                             let child = ids[index as usize].ok_or(FormalError::Cycle(index as usize))?;
                             hasher.update(id_type().as_bytes());
                             hasher.update(b":");
                             hasher.update(hex::encode(child).as_bytes());
-                            local.update(b"R");
-                            local.update(hashes[index as usize]);
                         }
                     }
                 }
-                hashes[node] = local.finalize().into();
                 ids[node] = Some(hasher.finalize().into());
                 on_path[node] = false;
                 stack.pop();
@@ -603,7 +577,7 @@ impl Ids {
             .enumerate()
             .map(|(i, id)| id.ok_or(FormalError::Cycle(i)))
             .collect::<Result<_, _>>()
-            .map(|ids| Ids { ids, hashes })
+            .map(Ids)
     }
 }
 
@@ -613,33 +587,10 @@ impl Authoring for Ids {
         write_authoring(parts, |index| {
             usize::try_from(index)
                 .ok()
-                .and_then(|i| self.ids.get(i))
+                .and_then(|i| self.0.get(i))
                 .copied()
-                .ok_or(FormalError::OutOfRange { index, size: self.ids.len() })
+                .ok_or(FormalError::OutOfRange { index, size: self.0.len() })
         })
-    }
-
-    fn local_hash(&self, parts: &[FormalPart]) -> Result<String, FormalError> {
-        check_normal_form(parts)?;
-        let mut hasher = Blake2b::<U32>::new();
-        for part in parts {
-            match unpack(part)? {
-                Kind::Text(bytes) => {
-                    hasher.update(b"T");
-                    hasher.update((bytes.len() as u64).to_be_bytes());
-                    hasher.update(bytes);
-                }
-                Kind::Ref(index) => {
-                    let child = usize::try_from(index)
-                        .ok()
-                        .and_then(|i| self.hashes.get(i))
-                        .ok_or(FormalError::OutOfRange { index, size: self.hashes.len() })?;
-                    hasher.update(b"R");
-                    hasher.update(child);
-                }
-            }
-        }
-        Ok(hex::encode(hasher.finalize()))
     }
 }
 

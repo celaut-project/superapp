@@ -89,8 +89,11 @@ one, and the field counts as read.
 A `Descriptor` has no name. The screen shows the name of the file of nodo that has the same formal
 (`celaut_balancer::known`), or `http`, `chat`, `cards` or `reels` for the formal `name=<x>`, or
 `unknown <hash>`: the first 12 hexadecimal digits of the local hash of nodo
-(`formal_parts.local_hash`), so the app and the node show the same text. The client calculates it
-for a formal with references before it makes the formal flat (`celaut-wire/src/flat.rs`).
+(`formal_parts.local_hash`), so the app and the node show the same text. This is only for a formal
+with no reference and no literal id in its text. For a formal that holds an id, the screen shows
+`unknown` alone, and the node shows a hash: the client keeps only the flat text
+(`celaut-wire/src/flat.rs`), where a reference and a literal id are the same, and they have
+different local hashes.
 
 Then, in cards: **About** (prose, architecture, the executable that the node starts, the
 configuration file, the size of the filesystem), **Resources** (at the start and at most: cores,

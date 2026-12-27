@@ -52,20 +52,11 @@ impl<A: Authoring> Authoring for Limited<'_, A> {
         self.left.set(self.left.get().checked_sub(text.len()).ok_or(FormalError::FlatTooLong)?);
         Ok(text)
     }
-
-    fn local_hash(&self, parts: &[FormalPart]) -> Result<String, FormalError> {
-        self.bibliography.local_hash(parts)
-    }
 }
 
 /// The flat formal of `parts`: the authoring text as one text part. An empty formal stays empty.
-/// The text does not keep the references, and the local hash of nodo depends on them. So the local hash of a
-/// formal with references is calculated here and kept for [`celaut_balancer::known::label`].
 pub fn flatten(bibliography: &impl Authoring, parts: &[FormalPart]) -> Result<Vec<FormalPart>, FormalError> {
     let text = bibliography.authoring(parts)?;
-    if parts.iter().any(|p| matches!(p.part, Some(Part::Ref(_)))) {
-        celaut_balancer::known::keep_local_hash(&text, &bibliography.local_hash(parts)?);
-    }
     Ok(if text.is_empty() { Vec::new() } else { vec![formal::text(&text)] })
 }
 
@@ -319,7 +310,7 @@ pub fn write_bibliography(places: &mut [&mut Vec<FormalPart>]) -> Result<Vec<Des
 mod tests {
     use super::*;
     use crate::descriptors::RECEIPTS;
-    use crate::formal::{EntryDigest, Ids, ID_LENGTH, MAX_REFS};
+    use crate::formal::{ID_LENGTH, MAX_REFS};
 
     #[test]
     fn the_closure_of_a_contract_keeps_the_structure_and_leaves_out_the_rest() {
@@ -448,11 +439,39 @@ mod tests {
         assert_eq!(text_of(&read.resources[0]), None);
     }
 
-    /// `formal_parts.local_hash` of nodo 370dcc2f, the first 12 digits, of the formals of the next test.
-    const NODO_HASHES: [&str; 4] = ["e347a3b0cb58", "73e6f0509bd7", "1356d65eab31", "23da740da893"];
+    fn label(bibliography: &Bibliography<'_>, parts: &[FormalPart]) -> String {
+        celaut_balancer::known::label(&Descriptor { parts: flatten(bibliography, parts).unwrap() })
+    }
 
+    /// A literal id in a text gives the same flat text as a reference, but not the same local hash. So
+    /// neither of the two is shown with a hash, and no formal changes what another one shows.
     #[test]
-    fn a_flat_formal_is_named_by_the_local_hash_of_nodo() {
+    fn a_literal_id_does_not_get_or_change_the_hash_of_a_reference() {
+        let entries = vec![
+            Descriptor { parts: vec![formal::text(b"x")] },
+            Descriptor { parts: vec![formal::text(b"y")] },
+        ];
+        let bibliography = Bibliography::new(&entries).unwrap();
+        let id = formal::authoring_id(b"x");
+        // S1: ["one=<id of x>"] as literal text, and ["one=", ref x].
+        let literal = vec![formal::text(format!("one={id}").as_bytes())];
+        let referred = vec![formal::text(b"one="), formal::reference(0)];
+        assert_ne!(bibliography.local_hash(&literal), bibliography.local_hash(&referred));
+        assert_eq!(label(&bibliography, &referred), "unknown");
+        assert_eq!(label(&bibliography, &literal), "unknown");
+        // S2: ["a=<id of x>;b=", ref y] does not change ["a=", ref x, ";b=", ref y].
+        let both = vec![formal::text(b"a="), formal::reference(0), formal::text(b";b="), formal::reference(1)];
+        let mixed = vec![formal::text(format!("a={id};b=").as_bytes()), formal::reference(1)];
+        let before = label(&bibliography, &both);
+        assert_eq!(label(&bibliography, &mixed), "unknown");
+        assert_eq!(label(&bibliography, &both), before);
+        assert_eq!(before, "unknown");
+    }
+
+    /// The hash of a text with no id is the one of nodo 370dcc2f (`formal_parts.local_hash`), and
+    /// [`Bibliography::local_hash`] gives the one of nodo also for a formal with references.
+    #[test]
+    fn the_local_hashes_are_the_ones_of_nodo() {
         let entries = vec![
             Descriptor { parts: vec![formal::text(b"leaf")] },
             Descriptor { parts: vec![formal::text(b"mid="), formal::reference(0)] },
@@ -460,39 +479,20 @@ mod tests {
                 parts: vec![formal::text(b"top="), formal::reference(1), formal::text(b";"), formal::reference(0)],
             },
         ];
-        let formals = [
-            vec![formal::text(b"name=other")],
-            vec![formal::text(&[b'a'; 300])],
-            vec![formal::text(b"kind="), formal::reference(2)],
-            vec![formal::reference(0)],
-        ];
-        // The ids of a bibliography that is read as a stream give the same hashes.
-        let digests = entries
-            .iter()
-            .map(|e| {
-                let mut digest = EntryDigest::default();
-                for part in &e.parts {
-                    match &part.part {
-                        Some(Part::Text(bytes)) => {
-                            digest.start_text(bytes.len() as u64).unwrap();
-                            bytes.chunks(2).for_each(|c| {
-                                digest.text_chunk(c);
-                            });
-                        }
-                        Some(Part::Ref(index)) => digest.reference(*index),
-                        None => unreachable!(),
-                    }
-                }
-                digest
-            })
-            .collect();
-        let ids = Ids::new(digests).unwrap();
         let bibliography = Bibliography::new(&entries).unwrap();
-        for (parts, expected) in formals.iter().zip(NODO_HASHES) {
-            assert_eq!(&bibliography.local_hash(parts).unwrap()[..12], expected);
-            assert_eq!(ids.local_hash(parts), bibliography.local_hash(parts));
-            let flat = Descriptor { parts: flatten(&ids, parts).unwrap() };
-            assert_eq!(celaut_balancer::known::label(&flat), format!("unknown {expected}"));
+        for (parts, expected) in [
+            (vec![formal::text(b"name=other")], "e347a3b0cb58"),
+            (vec![formal::text(&[b'a'; 300])], "73e6f0509bd7"),
+        ] {
+            assert_eq!(&bibliography.local_hash(&parts).unwrap()[..12], expected);
+            assert_eq!(label(&bibliography, &parts), format!("unknown {expected}"));
+        }
+        for (parts, expected) in [
+            (vec![formal::text(b"kind="), formal::reference(2)], "1356d65eab31"),
+            (vec![formal::reference(0)], "23da740da893"),
+        ] {
+            assert_eq!(&bibliography.local_hash(&parts).unwrap()[..12], expected);
+            assert_eq!(label(&bibliography, &parts), "unknown");
         }
     }
 
