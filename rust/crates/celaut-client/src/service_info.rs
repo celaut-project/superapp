@@ -27,7 +27,7 @@ use std::path::Path;
 use bee_rpc::buffer::Buffer;
 use celaut_proto::celaut::service::container::{Init, Resources};
 use celaut_proto::celaut::service::{Api, Clause, Network};
-use celaut_proto::celaut::{formal_part::Part, Descriptor, DescriptorKeyValue, Layer};
+use celaut_proto::celaut::{descriptor::part::Part, Descriptor, DescriptorKeyValue, Layer};
 use celaut_wire::flat::Limited;
 use celaut_wire::formal::{EntryDigest, Ids};
 use celaut_wire::gateway::SHA3_256_TYPE;
@@ -67,13 +67,14 @@ const MAX_BIBLIOGRAPHY: usize = 64 * 1024;
 const MAX_BIBLIOGRAPHY_KEPT: usize = 8 * 1024 * 1024;
 
 /// A variable that a service declares.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Declared {
     pub name: String,
-    /// The names of its format.
-    pub tags: Vec<String>,
-    /// The text that explains it.
-    pub prose: String,
+    /// The format of the value, flat after the read ([`celaut_balancer::known`] names it).
+    pub format: Descriptor,
+    /// What the author says the variable is for (`DescriptorKeyValue.description`). A person reads it;
+    /// it never decides anything.
+    pub description: String,
 }
 
 /// The bytes of the Service part, pulled one Buffer at a time.
@@ -456,7 +457,7 @@ async fn scan_container(
     while src.consumed < end {
         let tag = src.need_varint().await?;
         let (field, wire_type) = (tag >> 3, tag & 7);
-        // nodo c2a61f6f `celaut.proto` `Service.Container`: 1 architecture, 2 filesystem,
+        // nodo `celaut.proto` `Service.Container`: 1 architecture, 2 filesystem,
         // 3 init, 4 resources, 5 node_protocol, 6 environment_variables (7 devices: not read).
         if wire_type != 2 || !(1..=6).contains(&field) {
             src.skip_value(wire_type).await?;
@@ -484,13 +485,12 @@ async fn scan_container(
                 if let Some(entry) =
                     part::<DescriptorKeyValue>(src, len, "a declared variable").await?
                 {
-                    let format = entry.value.unwrap_or_default();
                     keep(
                         &mut info.environment,
                         Declared {
                             name: entry.key,
-                            tags: format.tags,
-                            prose: format.prose,
+                            format: entry.value.unwrap_or_default(),
+                            description: entry.description,
                         },
                     )?;
                 }
@@ -529,8 +529,8 @@ impl Bibliography {
     }
 }
 
-/// One entry of the bibliography (a `Descriptor` of `len` bytes), as a stream. Only its formal
-/// (field 3) counts for its id. A part that breaks a rule makes the bibliography unusable, not the read.
+/// One entry of the bibliography (a `Descriptor` of `len` bytes), as a stream. Its parts
+/// (field 1) give its id. A part that breaks a rule makes the bibliography unusable, not the read.
 async fn scan_entry(src: &mut ServiceBytes, len: u64, bibliography: &mut Bibliography) -> Result<(), PackageError> {
     let end = src.consumed.saturating_add(len);
     if bibliography.unusable || bibliography.entries.len() >= MAX_BIBLIOGRAPHY {
@@ -541,13 +541,13 @@ async fn scan_entry(src: &mut ServiceBytes, len: u64, bibliography: &mut Bibliog
     let mut valid = true;
     while valid && src.consumed < end {
         let tag = src.need_varint().await?;
-        if (tag >> 3, tag & 7) != (3, 2) {
+        if (tag >> 3, tag & 7) != (1, 2) {
             src.skip_value(tag & 7).await?;
             continue;
         }
         let part_len = src.need_varint().await?;
         let part_end = src.consumed.saturating_add(part_len);
-        // A `FormalPart` has one field: `text` (1) or `ref` (2). A part with no bytes has none.
+        // A `Descriptor.Part` has one field: `text` (1) or `ref` (2). A part with no bytes has none.
         let tag = if part_len == 0 || part_end > end { 0 } else { src.need_varint().await? };
         match (tag >> 3, tag & 7) {
             (1, 2) if src.consumed < part_end => {
@@ -594,7 +594,7 @@ async fn scan(
 ) -> Result<(), PackageError> {
     while let Some(tag) = src.varint().await? {
         let (field, wire_type) = (tag >> 3, tag & 7);
-        // nodo c2a61f6f `celaut.proto` `Service`: 1 schema (not read), 2 prose, 3 container,
+        // nodo `celaut.proto` `Service`: 1 schema (not read), 2 prose, 3 container,
         // 4 api, 5 network, 6 possible_environment_workload, 7 initial_environment_workload, 8 bibliography.
         if wire_type != 2 || !(2..=8).contains(&field) {
             src.skip_value(wire_type).await?;
@@ -652,6 +652,54 @@ async fn scan(
     Ok(())
 }
 
+/// Make flat one descriptor, through the ids of the bibliography. A descriptor that cannot be read keeps
+/// its references, so it is equal to no known one.
+fn flatten_one(d: &mut Descriptor, ids: &Limited<'_, Ids>) {
+    if d.parts.iter().any(|p| matches!(p.part, Some(Part::Ref(_)))) {
+        if let Ok(flat) = celaut_wire::flat::flatten(ids, &d.parts) {
+            d.parts = flat;
+        }
+    }
+}
+
+fn flatten_layers(layers: &mut [Layer], ids: &Limited<'_, Ids>) {
+    for layer in layers {
+        if let Some(d) = layer.protocol.as_mut() {
+            flatten_one(d, ids);
+        }
+        flatten_layers(&mut layer.above, ids);
+    }
+}
+
+/// Make flat the descriptors that name a thing to a person or to the client: the architecture, the
+/// protocols, the rates, the networks and the formats of the variables. Together they get
+/// [`celaut_wire::flat::MAX_FLAT_TEXT`] bytes of flat text at most.
+fn flatten_names(info: &mut ServiceInfo, ids: &Ids) {
+    let ids = &Limited::new(ids);
+    if let Some(d) = info.architecture.as_mut() {
+        flatten_one(d, ids);
+    }
+    flatten_layers(&mut info.node_protocol_stack, ids);
+    for variable in &mut info.environment {
+        flatten_one(&mut variable.format, ids);
+    }
+    for slot in info.api.iter_mut().flat_map(|a| a.slot.iter_mut()) {
+        flatten_layers(&mut slot.protocol, ids);
+        for rate in &mut slot.rates {
+            if let Some(d) = rate.descriptor.as_mut() {
+                flatten_one(d, ids);
+            }
+            rate.target.iter_mut().for_each(|d| flatten_one(d, ids));
+        }
+    }
+    for network in &mut info.networks {
+        if let Some(d) = network.domain.as_mut().and_then(|p| p.descriptor.as_mut()) {
+            flatten_one(d, ids);
+        }
+        flatten_layers(&mut network.protocol, ids);
+    }
+}
+
 /// Read the quantities of one container through the ids of the bibliography, so that the balancer reads
 /// them flat (`celaut_wire::flat`). False if they have a reference that cannot be read: they stay as they
 /// are, and the balancer does not know a formal with a reference.
@@ -660,7 +708,7 @@ fn flatten(resources: &mut Resources, ids: Option<&Limited<'_, Ids>>) -> bool {
         .into_iter()
         .flatten()
         .filter_map(|q| q.descriptor.as_ref())
-        .any(|d| d.formal.iter().any(|p| matches!(p.part, Some(Part::Ref(_)))));
+        .any(|d| d.parts.iter().any(|p| matches!(p.part, Some(Part::Ref(_)))));
     if !has_reference {
         return true;
     }
@@ -719,7 +767,11 @@ async fn read_info(mut src: ServiceBytes) -> Result<ServiceInfo, PackageError> {
         Err(_) if src.limit_hit => {}
         Err(e) => return Err(e),
     }
-    let unread = flatten_resources(&mut info, bibliography.ids().as_ref());
+    let ids = bibliography.ids();
+    if let Some(ids) = &ids {
+        flatten_names(&mut info, ids);
+    }
+    let unread = flatten_resources(&mut info, ids.as_ref());
     // The bibliography is the last field: a limit that ends it leaves no other field unknown.
     info.truncated = src.limit_hit && !src.in_bibliography;
     info.parts_skipped = src.skipped + unread;
@@ -772,21 +824,22 @@ mod tests {
             .iter()
             .map(|n| DescriptorKeyValue {
                 key: n.to_string(),
-                value: Some(Descriptor {
-                    tags: vec!["text".into()],
-                    prose: format!("the {n}"),
-                    formal: Vec::new(),
-                }),
+                value: Some(flat_of(b"name=text")),
+                description: format!("the {n}"),
             })
             .collect()
     }
 
+    fn flat_of(formal: &[u8]) -> Descriptor {
+        Descriptor { parts: celaut_balancer::flat::from_authoring(formal) }
+    }
+
+    /// The protocol of the file `protocols/address/<name>` of the contract, or the formal `name=<name>`.
     fn protocol(tags: &[&str]) -> Descriptor {
-        Descriptor {
-            tags: tags.iter().map(|t| t.to_string()).collect(),
-            prose: String::new(),
-            formal: Vec::new(),
-        }
+        let name = tags[0];
+        let formal = celaut_balancer::known::formal(&format!("protocols/address/{name}"))
+            .map_or_else(|| format!("name={name}").into_bytes(), <[u8]>::to_vec);
+        Descriptor { parts: celaut_balancer::flat::from_authoring(&formal) }
     }
 
     /// nodo `transport_stack.layers_of_stack`: one path of layers, bottom to top.
@@ -827,10 +880,7 @@ mod tests {
             .find(|(k, _)| *k == "int_ops_per_sec")
             .unwrap();
         vec![Quantity {
-            descriptor: Some(Descriptor {
-                formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
-                ..Default::default()
-            }),
+            descriptor: Some(flat_of(formal.as_bytes())),
             value: Some(1_000_000),
         }]
     }
@@ -840,11 +890,7 @@ mod tests {
         Service {
             prose: "A service for the tests ñ".into(),
             container: Some(Container {
-                architecture: Some(Descriptor {
-                    tags: vec!["linux/arm64".into()],
-                    prose: "ARM".into(),
-                    formal: Vec::new(),
-                }),
+                architecture: Some(flat_of(celaut_balancer::known::formal("architectures/linux-arm64").unwrap())),
                 filesystem: vec![7u8; fs],
                 init: Some(Init {
                     entry_path: vec!["usr".into(), "bin".into(), "serve".into()],
@@ -872,11 +918,7 @@ mod tests {
             network: vec![
                 Network {
                     domain: Some(Policy {
-                        descriptor: Some(Descriptor {
-                            tags: vec!["api.example.org".into()],
-                            prose: "The API".into(),
-                            formal: celaut_balancer::flat::from_authoring(b"pow.chain=ergo"),
-                        }),
+                        descriptor: Some(flat_of(b"pow.chain=ergo")),
                         value: Vec::new(),
                     }),
                     protocol: layers(&[protocol(&["https"])]),
@@ -984,10 +1026,9 @@ mod tests {
         let mut service = service(10, &[]);
         let resources = service.container.as_mut().unwrap().resources.as_mut().unwrap();
         // The formal of the memory names the entry 0 of the bibliography, written after the container.
-        let named = Descriptor { formal: vec![part(Part::Text(b"leaf".to_vec()))], ..Default::default() };
+        let named = Descriptor { parts: vec![part(Part::Text(b"leaf".to_vec()))] };
         resources.at_init[0].descriptor = Some(Descriptor {
-            formal: vec![part(Part::Text(b"name=".to_vec())), part(Part::Ref(0))],
-            ..Default::default()
+            parts: vec![part(Part::Text(b"name=".to_vec())), part(Part::Ref(0))],
         });
         service.bibliography = vec![named.clone()];
         let id = celaut_wire::formal::Bibliography::new(&service.bibliography)
@@ -996,16 +1037,16 @@ mod tests {
             .unwrap();
         let info = read_service_info(package(&service.encode_to_vec(), 4096), None, None).await.unwrap();
         let first = &info.resources.unwrap().at_init[0];
-        let text = celaut_balancer::flat::authoring(&first.descriptor.as_ref().unwrap().formal).unwrap();
+        let text = celaut_balancer::flat::authoring(&first.descriptor.as_ref().unwrap().parts).unwrap();
         assert_eq!(String::from_utf8(text).unwrap(), format!("name={}", String::from_utf8(id).unwrap()));
     }
 
-    fn part(part: celaut_proto::celaut::formal_part::Part) -> celaut_proto::celaut::FormalPart {
-        celaut_proto::celaut::FormalPart { part: Some(part) }
+    fn part(part: celaut_proto::celaut::descriptor::part::Part) -> celaut_proto::celaut::descriptor::Part {
+        celaut_proto::celaut::descriptor::Part { part: Some(part) }
     }
 
-    fn entry(formal: Vec<celaut_proto::celaut::FormalPart>) -> Descriptor {
-        Descriptor { formal, ..Default::default() }
+    fn entry(parts: Vec<celaut_proto::celaut::descriptor::Part>) -> Descriptor {
+        Descriptor { parts }
     }
 
     /// A service whose resources, and the ones of its workloads, name the last entry of `bibliography`.
@@ -1054,7 +1095,7 @@ mod tests {
             workload_resources(&info.workloads[0]),
             workload_resources(&info.initial_workloads[1]),
         ] {
-            let formal = &resources.at_init[0].descriptor.as_ref().unwrap().formal;
+            let formal = &resources.at_init[0].descriptor.as_ref().unwrap().parts;
             assert_eq!(celaut_balancer::flat::authoring(formal).as_ref(), Some(&want));
         }
         assert_eq!(info.parts_skipped, 0);
@@ -1106,7 +1147,7 @@ mod tests {
         let info = read_service_info(package(&service.encode_to_vec(), 4096), None, None).await.unwrap();
         assert_eq!(info.parts_skipped, 3);
         let is_flat = |clause: &Clause| {
-            let formal = &workload_resources(clause).at_init[0].descriptor.as_ref().unwrap().formal;
+            let formal = &workload_resources(clause).at_init[0].descriptor.as_ref().unwrap().parts;
             celaut_balancer::flat::authoring(formal).is_some()
         };
         assert_eq!(info.workloads.iter().filter(|c| is_flat(c)).count(), fits);
@@ -1144,7 +1185,7 @@ mod tests {
         let leaf = entry(vec![part(Part::Text(b"leaf".to_vec()))]);
         let two_texts = entry(vec![part(Part::Text(b"a".to_vec())), part(Part::Text(b"b".to_vec()))]);
         let empty_text = entry(vec![part(Part::Text(Vec::new())), part(Part::Ref(0))]);
-        let no_part = entry(vec![celaut_proto::celaut::FormalPart { part: None }, part(Part::Ref(0))]);
+        let no_part = entry(vec![celaut_proto::celaut::descriptor::Part { part: None }, part(Part::Ref(0))]);
         let long_text = entry(vec![part(Part::Text(vec![b'a'; 3])), part(Part::Text(vec![b'b'; 100_000]))]);
         for broken in [two_texts, empty_text, no_part, long_text] {
             let service = referenced(service(10, &["A"]), vec![broken, leaf.clone()]);
@@ -1177,7 +1218,7 @@ mod tests {
             assert_eq!(info.prose, "A service for the tests ñ");
             assert_eq!(info.filesystem_bytes, 300_000);
             let arch = info.architecture.as_ref().unwrap();
-            assert_eq!(arch.tags, vec!["linux/arm64".to_string()]);
+            assert_eq!(celaut_balancer::known::architecture(arch), Some("linux/arm64"));
             assert_eq!(
                 info.init.as_ref().unwrap().entry_path,
                 ["usr", "bin", "serve"]
@@ -1188,14 +1229,13 @@ mod tests {
             assert_eq!(info.node_protocol_stack.len(), 1);
             let names: Vec<_> = info.environment.iter().map(|d| d.name.as_str()).collect();
             assert_eq!(names, ["API_KEY", "DB_PASSWORD"]);
-            assert_eq!(info.environment[1].prose, "the DB_PASSWORD");
+            assert_eq!(info.environment[1].description, "the DB_PASSWORD");
             let api = info.api.as_ref().unwrap();
             assert_eq!(api.slot.len(), 2);
             assert_eq!(info.networks.len(), 2);
             let domain = info.networks[0].domain.as_ref().unwrap();
             let domain = domain.descriptor.as_ref().unwrap();
-            assert_eq!(domain.tags, vec!["api.example.org".to_string()]);
-            assert_eq!(celaut_balancer::flat::text_bytes(&domain.formal), b"pow.chain=ergo");
+            assert_eq!(celaut_balancer::flat::text_bytes(&domain.parts), b"pow.chain=ergo");
             assert_eq!(info.workloads.len(), 1);
             assert_eq!(info.workloads[0].any_of[0].workloads[0].count, 3);
             assert_eq!(info.initial_workloads.len(), 1);
@@ -1312,8 +1352,8 @@ mod tests {
         assert!(info.truncated);
         assert_eq!(info.prose, "A service for the tests ñ");
         assert_eq!(
-            info.architecture.unwrap().tags,
-            vec!["linux/arm64".to_string()]
+            celaut_balancer::known::architecture(&info.architecture.unwrap()),
+            Some("linux/arm64")
         );
         // What is after the filesystem is unknown, not empty.
         assert!(info.api.is_none() && info.environment.is_empty() && info.networks.is_empty());
@@ -1332,11 +1372,7 @@ mod tests {
                 port: i,
                 protocol: layers(&[
                     protocol(&["tcp"]),
-                    Descriptor {
-                        tags: vec!["http".into()],
-                        prose: "x".repeat(200),
-                        formal: Vec::new(),
-                    },
+                    flat_of("x".repeat(200).as_bytes()),
                 ]),
                 ..Default::default()
             })
@@ -1467,7 +1503,7 @@ mod tests {
         println!(
             "prose {:?}\narch {:?}\nfs {} bytes\nenv {:?}\nslots {:?}\nnetworks {}\nchat {:?}\nin {:?}",
             got.prose,
-            got.architecture.as_ref().map(|a| &a.tags),
+            got.architecture.as_ref().map(celaut_balancer::known::architecture_label),
             got.filesystem_bytes,
             got.environment,
             got.api.as_ref().map(|a| a.slot.len()),
@@ -1563,8 +1599,8 @@ mod tests {
         let mut check = Check::stripping();
         check.feed(&raw).unwrap();
         let kept = check.take_output();
-        // Each quantity of the fixture carries its formal (about 600 bytes).
-        assert!(kept.len() < 20_000, "{} bytes", kept.len());
+        // Each descriptor of the fixture carries its formal (hundreds of bytes or more).
+        assert!(kept.len() < 40_000, "{} bytes", kept.len());
         std::fs::write(&stripped, kept).unwrap();
         let a = read_service_info_of_file(&whole).await.unwrap();
         let b = read_service_info_of_file(&stripped).await.unwrap();

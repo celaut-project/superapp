@@ -6,6 +6,7 @@
 //! that balance.
 
 use celaut_balancer::quantities::{read_resources, resource_quantities, Sysresources};
+use celaut_balancer::known::is_protocol;
 use celaut_balancer::{amount, erg_rate};
 use celaut_proto::celaut::chat::{ChatAck, ChatThread};
 use celaut_proto::celaut::service::Api;
@@ -104,13 +105,9 @@ fn first_unset(sysreq: &Sysresources) -> Option<&'static str> {
     .map(|(name, _)| name)
 }
 
-fn has_tag(protocol: &Descriptor, tag: &str) -> bool {
-    protocol.tags.iter().any(|t| t == tag)
-}
-
 /// nodo `transport_stack.layer_paths` (at most 256 paths of 32 layers): each path of the
-/// tree `layers` from a root to a top. Kept are the paths whose root has the tag `tcp`
-/// (`transport_tags`), without the root: the protocols above it, bottom to top. nodo builds
+/// tree `layers` from a root to a top. Kept are the paths whose root is the protocol `tcp`,
+/// without the root: the protocols above it, bottom to top. nodo builds
 /// the tree of a `service.json` stack as one such path (`layers_of_stack`).
 fn tcp_paths(layers: &[Layer]) -> Vec<Vec<&Descriptor>> {
     fn walk<'a>(
@@ -130,22 +127,18 @@ fn tcp_paths(layers: &[Layer]) -> Vec<Vec<&Descriptor>> {
             walk(child, path.clone(), out);
         }
     }
-    static EMPTY: Descriptor = Descriptor {
-        tags: Vec::new(),
-        prose: String::new(),
-        formal: Vec::new(),
-    };
+    static EMPTY: Descriptor = Descriptor { parts: Vec::new() };
     let mut out = Vec::new();
     for root in layers {
         walk(root, Vec::new(), &mut out);
     }
     out.into_iter()
-        .filter(|path| has_tag(path[0], "tcp"))
+        .filter(|path| is_protocol(path[0], "tcp"))
         .map(|path| path[1..].to_vec())
         .collect()
 }
 
-/// The tags of the chat slot, from bottom to top: `http2`, `grpc`, `chat`.
+/// The protocols of the chat slot, from bottom to top: `http2`, `grpc`, `chat`.
 const CHAT_STACK: [&str; 3] = ["http2", "grpc", "chat"];
 
 /// The ports of `api` that follow the chat convention: a slot with the transport `tcp`,
@@ -157,7 +150,7 @@ pub fn api_chat_ports(api: &Api) -> Vec<u16> {
     api_stack_ports(api, &CHAT_STACK)
 }
 
-/// The tags of the cards slot, from bottom to top: `http2`, `grpc`, `cards`.
+/// The protocols of the cards slot, from bottom to top: `http2`, `grpc`, `cards`.
 const CARDS_STACK: [&str; 3] = ["http2", "grpc", "cards"];
 
 /// The ports of `api` that follow the cards interface (`docs/celaut/cards.md`, section
@@ -166,7 +159,7 @@ pub fn api_cards_ports(api: &Api) -> Vec<u16> {
     api_stack_ports(api, &CARDS_STACK)
 }
 
-/// The tags of the reels slot, from bottom to top: `http2`, `grpc`, `reels`.
+/// The protocols of the reels slot, from bottom to top: `http2`, `grpc`, `reels`.
 const REELS_STACK: [&str; 3] = ["http2", "grpc", "reels"];
 
 /// The ports of `api` that follow the reels interface (`docs/celaut/reels.md`): as
@@ -175,7 +168,7 @@ pub fn api_reels_ports(api: &Api) -> Vec<u16> {
     api_stack_ports(api, &REELS_STACK)
 }
 
-/// The `tcp` ports of `api` whose protocol stack has the tags of `stack`, in that order
+/// The `tcp` ports of `api` whose protocol stack has the protocols of `stack`, in that order
 /// from bottom to top, in the order of the interface, each port once.
 fn api_stack_ports(api: &Api, stack: &[&str]) -> Vec<u16> {
     let mut found = Vec::new();
@@ -183,7 +176,7 @@ fn api_stack_ports(api: &Api, stack: &[&str]) -> Vec<u16> {
         let follows = tcp_paths(&slot.protocol).iter().any(|path| {
             let mut wanted = stack.iter().peekable();
             for p in path {
-                if wanted.peek().is_some_and(|tag| has_tag(p, tag)) {
+                if wanted.peek().is_some_and(|name| is_protocol(p, name)) {
                     wanted.next();
                 }
             }
@@ -250,11 +243,11 @@ pub fn api_web_ports(api: &Api) -> Vec<u16> {
         let paths = tcp_paths(&slot.protocol);
         let web = paths
             .iter()
-            .any(|path| path.iter().any(|p| has_tag(p, "http")))
+            .any(|path| path.iter().any(|p| is_protocol(p, "http")))
             && !paths
                 .iter()
                 .flatten()
-                .any(|p| has_tag(p, "chat") || has_tag(p, "grpc"));
+                .any(|p| is_protocol(p, "chat") || is_protocol(p, "grpc"));
         let Ok(port) = u16::try_from(slot.port) else {
             continue;
         };
@@ -822,11 +815,12 @@ mod chat_slot_tests {
     use celaut_proto::celaut::service::api::Slot;
     use celaut_proto::celaut::service::Api;
 
+    /// The protocol of the file `protocols/address/<name>` of the contract, or the formal `name=<name>`.
     fn protocol(tags: &[&str]) -> Descriptor {
-        Descriptor {
-            tags: tags.iter().map(|t| t.to_string()).collect(),
-            ..Default::default()
-        }
+        let name = tags[0];
+        let formal = celaut_balancer::known::formal(&format!("protocols/address/{name}"))
+            .map_or_else(|| format!("name={name}").into_bytes(), <[u8]>::to_vec);
+        Descriptor { parts: celaut_balancer::flat::from_authoring(&formal) }
     }
 
     /// nodo `transport_stack.layers_of_stack`: one path of layers, bottom to top.

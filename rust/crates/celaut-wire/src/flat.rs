@@ -20,7 +20,7 @@ use std::cell::Cell;
 
 use celaut_proto::celaut::{
     descriptor::part::Part, descriptor::Part as FormalPart, service::container::Resources, Contract, Descriptor, EstimatedCost, Instance,
-    InstanceState, Peer, Policy, Quantity,
+    InstanceState, Layer, Peer, Policy, Quantity,
 };
 
 use crate::catalog::{Catalog, CatalogError};
@@ -87,6 +87,15 @@ fn quantities(bibliography: &impl Authoring, list: &mut [Quantity]) -> Result<()
     list.iter_mut().try_for_each(|q| descriptor(bibliography, &mut q.descriptor))
 }
 
+/// The descriptors of a tree of protocol layers. The tree is a message that was decoded, so its depth is
+/// bounded by the recursion limit of the decoder.
+fn layer_places<'a>(layers: &'a mut [Layer], out: &mut Vec<&'a mut Descriptor>) {
+    for layer in layers {
+        out.extend(layer.protocol.as_mut());
+        layer_places(&mut layer.above, out);
+    }
+}
+
 fn contract(bibliography: &impl Authoring, c: &mut Option<Contract>) -> Result<(), FormalError> {
     if let Some(c) = c {
         descriptor(bibliography, &mut c.ledger)?;
@@ -101,6 +110,11 @@ fn contract(bibliography: &impl Authoring, c: &mut Option<Contract>) -> Result<(
 pub fn peer(peer: &mut Peer, bibliography: &Bibliography<'_>) -> Result<(), FormalError> {
     let bibliography = &Limited::new(bibliography);
     for uri in &mut peer.uri {
+        let mut protocols = Vec::new();
+        layer_places(&mut uri.protocol, &mut protocols);
+        for protocol in protocols {
+            protocol.parts = flatten(bibliography, &protocol.parts)?;
+        }
         policies(bibliography, &mut uri.facts)?;
     }
     for rate in &mut peer.payment_contracts {
@@ -221,7 +235,7 @@ fn entry(entries: &[Descriptor], index: u32) -> Result<&Descriptor, FormalError>
 
 /// Make flat each formal at `list` that can be read in `bibliography`. A formal that cannot be read, or that is
 /// over the limit of flat text, keeps its parts.
-fn flatten_readable<'a>(bibliography: &impl Authoring, list: impl Iterator<Item = &'a mut Descriptor>) {
+fn flatten_readable<'a>(bibliography: &impl Authoring, list: impl IntoIterator<Item = &'a mut Descriptor>) {
     for d in list {
         if let Ok(flat) = flatten(bibliography, &d.parts) {
             d.parts = flat;
@@ -229,12 +243,21 @@ fn flatten_readable<'a>(bibliography: &impl Authoring, list: impl Iterator<Item 
     }
 }
 
-fn instance_places(instance: &mut Instance) -> impl Iterator<Item = &mut Descriptor> {
-    let uris = instance.uri_slot.iter_mut().flat_map(|s| s.uri.iter_mut());
-    uris.flat_map(|u| u.facts.iter_mut()).filter_map(|p| p.descriptor.as_mut())
+/// The descriptors of an `Instance`: the protocols of its interface, and the protocols and the facts of its
+/// addresses.
+fn instance_places(instance: &mut Instance) -> Vec<&mut Descriptor> {
+    let mut out = Vec::new();
+    for slot in instance.api.iter_mut().flat_map(|a| a.slot.iter_mut()) {
+        layer_places(&mut slot.protocol, &mut out);
+    }
+    for uri in instance.uri_slot.iter_mut().flat_map(|s| s.uri.iter_mut()) {
+        layer_places(&mut uri.protocol, &mut out);
+        out.extend(uri.facts.iter_mut().filter_map(|p| p.descriptor.as_mut()));
+    }
+    out
 }
 
-/// Make flat the facts of the addresses of an `Instance`, through `bibliography`, the one of the message that
+/// Make flat the protocols and the facts of the addresses of an `Instance`, through `bibliography`, the one of the message that
 /// held it (`ServiceInstance`). A bibliography that breaks a rule reads no formal.
 pub fn instance(instance: &mut Instance, bibliography: &[Descriptor]) {
     let Ok(bibliography) = Bibliography::new(bibliography) else {

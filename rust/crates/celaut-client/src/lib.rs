@@ -337,7 +337,7 @@ fn check_pow_bibliography(required: &PoWRequired) -> Result<(), ClientError> {
         .map_err(|e| ClientError::Protocol(format!("the bibliography of the PoWRequired: {e}")))?;
     if let Some(descriptor) = &required.descriptor {
         bibliography
-            .check_place(&descriptor.formal)
+            .check_place(&descriptor.parts)
             .map_err(|e| ClientError::Protocol(format!("the formal of the PoWRequired: {e}")))?;
     }
     Ok(())

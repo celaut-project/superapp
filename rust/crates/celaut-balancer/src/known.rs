@@ -77,6 +77,11 @@ pub fn known_name(d: &Descriptor) -> Option<&'static str> {
     file_of(d).map(|f| f.name).or_else(|| app_protocol(d))
 }
 
+/// True if `d` is the protocol `name`: a file of `protocols/` of the contract, or a protocol of the app.
+pub fn is_protocol(d: &Descriptor, name: &str) -> bool {
+    is(d, "protocols/", name) || app_protocol(d) == Some(name)
+}
+
 /// True if `d` is the descriptor with the name `name`, in the directory `directory` of the contract.
 pub fn is(d: &Descriptor, directory: &str, name: &str) -> bool {
     file_of(d).is_some_and(|f| f.name == name && f.rel.starts_with(directory))

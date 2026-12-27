@@ -60,8 +60,7 @@ fn unsigned_peer(
         peer.payment_contracts = vec![ContractRate {
             contract: Some(Contract {
                 ledger: Some(Descriptor {
-                    tags: vec!["ergo-mainnet".into()],
-                    ..Default::default()
+                    parts: celaut_balancer::flat::from_authoring(celaut_client::payment_descriptors::LEDGERS[4].1.as_bytes()),
                 }),
                 xattrs: vec![BytesKeyValue {
                     key: "token_id".into(),
@@ -126,8 +125,7 @@ async fn session_priced(
             "modify_resources_mu" => peer.rates.push(rate_of(MODIFY_RESOURCES, v)),
             "scarcity_max_multiplier" => peer.promises.push(Policy {
                 descriptor: Some(Descriptor {
-                    formal: celaut_balancer::flat::from_authoring(SCARCITY_MAX.as_bytes()),
-                    ..Default::default()
+                    parts: celaut_balancer::flat::from_authoring(SCARCITY_MAX.as_bytes()),
                 }),
                 value: v.as_bytes().to_vec(),
             }),
@@ -141,8 +139,7 @@ async fn session_priced(
 fn rate_of(formal: &str, n: &str) -> Rate {
     Rate {
         descriptor: Some(Descriptor {
-            formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
-            ..Default::default()
+            parts: celaut_balancer::flat::from_authoring(formal.as_bytes()),
         }),
         value: mu(n),
         ..Default::default()
@@ -245,8 +242,8 @@ async fn the_guard_asks_for_no_delegation() {
     let wire = &guard.policies[0];
     assert_eq!(wire.value, b"1");
     assert_eq!(
-        flatten(&bibliography, &wire.descriptor.as_ref().unwrap().formal).unwrap(),
-        remaining_hops(1).descriptor.unwrap().formal
+        flatten(&bibliography, &wire.descriptor.as_ref().unwrap().parts).unwrap(),
+        remaining_hops(1).descriptor.unwrap().parts
     );
     // The hops policy must be on the wire, not left out.
     assert!(!parts[1].data.is_empty());
@@ -426,8 +423,7 @@ fn resources(quota: Option<u64>, period: Option<u64>, mem: Option<u64>) -> Sysre
 fn quantity(formal: &str, value: u64) -> Quantity {
     Quantity {
         descriptor: Some(Descriptor {
-            formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
-            ..Default::default()
+            parts: celaut_balancer::flat::from_authoring(formal.as_bytes()),
         }),
         value: Some(value),
     }
@@ -443,7 +439,7 @@ fn change_answer(sysreq: Sysresources, balance: &str) -> Vec<Buffer> {
         resources.push(quantity(MEMORY, 0));
     }
     // As nodo writes it: the formals name entries of the bibliography of the answer.
-    let mut places: Vec<_> = resources.iter_mut().filter_map(|q| q.descriptor.as_mut()).map(|d| &mut d.formal).collect();
+    let mut places: Vec<_> = resources.iter_mut().filter_map(|q| q.descriptor.as_mut()).map(|d| &mut d.parts).collect();
     let bibliography = write_bibliography(&mut places).unwrap();
     stream_of(
         1,
@@ -469,7 +465,7 @@ fn resource_request(s: &NodeSession<FixedStreams>, n: usize) -> ModifyServiceSys
     // The formals name entries of the bibliography of the request: read them back.
     let bibliography = Bibliography::new(&input.bibliography).unwrap();
     for d in input.resources.iter_mut().filter_map(|q| q.descriptor.as_mut()) {
-        d.formal = flatten(&bibliography, &d.formal).unwrap();
+        d.parts = flatten(&bibliography, &d.parts).unwrap();
     }
     input
 }
@@ -658,8 +654,12 @@ const GIB: u64 = 1 << 30;
 fn announced(tag: &str, mem_limit: u64) -> ArchitectureResources {
     ArchitectureResources {
         architecture: Some(Descriptor {
-            tags: vec![tag.into()],
-            ..Default::default()
+            parts: celaut_balancer::flat::from_authoring(
+                celaut_balancer::known::formal(match tag {
+                    "amd64" | "x86_64" => "architectures/linux-amd64",
+                    _ => "architectures/linux-arm64",
+                }).unwrap(),
+            ),
         }),
         resources: resource_quantities(&Sysresources {
             mem_limit: Some(mem_limit),
@@ -751,8 +751,7 @@ async fn quotes_skip_a_node_whose_announced_schedule_says_that_it_is_closed() {
         let end = (minute + to).rem_euclid(1440);
         Policy {
             descriptor: Some(Descriptor {
-                formal: celaut_balancer::flat::from_authoring(SCHEDULE.as_bytes()),
-                ..Default::default()
+                parts: celaut_balancer::flat::from_authoring(SCHEDULE.as_bytes()),
             }),
             value: format!("{start}-{end}").into_bytes(),
         }

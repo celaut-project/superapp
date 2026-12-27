@@ -43,9 +43,6 @@ pub enum DepositError {
     /// The ERG contract has no `script` attribute.
     #[error("the ERG payment contract of the node has no script")]
     NoScript,
-    /// The ledger of the contract is not Ergo mainnet, the network of this wallet.
-    #[error("the ERG payment contract of the node is not on Ergo mainnet: {0}")]
-    NotMainnet(String),
     /// The contract binds the deposit token in a way that this client does not make.
     #[error("the node binds the deposit token in a way that this app does not know: {0}")]
     UnknownBinding(String),
@@ -96,98 +93,33 @@ fn xattr<'a>(contract: &'a Contract, key: &str) -> Option<&'a [u8]> {
         .and_then(|e| e.value.as_deref())
 }
 
-/// The `key=value` lines of a ledger declaration (`component_formal` of nodo). A line
-/// without `=` is not a pair and is skipped.
-fn formal_pairs(formal: &[u8]) -> Vec<(String, String)> {
-    String::from_utf8_lossy(formal)
-        .lines()
-        .filter_map(|line| line.split_once('='))
-        .map(|(k, v)| (k.to_string(), v.to_string()))
-        .collect()
-}
-
-fn formal_value<'a>(pairs: &'a [(String, String)], key: &str) -> Option<&'a str> {
-    pairs
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.as_str())
-}
-
-/// The tag of the ledger of `contract` when its declaration is the bytes of nodo's ledger
-/// file for that tag (`ledger_descriptors.same_payment_ledger`), like `ergo-mainnet`.
+/// The name of the ledger of `contract` when its declaration is the bytes of nodo's ledger
+/// file (`ledger_descriptors.same_payment_ledger`), like `ergo-mainnet`.
 // nodo:src/manager/manager.py:_accept_contract
 fn nodo_ledger(contract: &Contract) -> Option<&'static str> {
-    let ledger = contract.ledger.as_ref()?;
-    let tag = ledger.tags.first()?;
-    LEDGERS
-        .iter()
-        .find(|(t, formal)| t == tag && celaut_balancer::flat::text_bytes(&ledger.formal) == formal.as_bytes())
-        .map(|(t, _)| *t)
+    let formal = celaut_balancer::flat::text_bytes(&contract.ledger.as_ref()?.parts);
+    LEDGERS.iter().find(|(_, f)| f.as_bytes() == formal).map(|(name, _)| *name)
 }
 
-/// The chain and the network of the ledger of `contract`: from the tag of a ledger of nodo
-/// ([`nodo_ledger`]), else from the `chain=` and `network=` lines of older nodes.
+/// The chain and the network of the ledger of `contract`, from the name of its file of nodo.
 fn chain_and_network(contract: &Contract) -> (Option<String>, Option<String>) {
-    if let Some(tag) = nodo_ledger(contract) {
-        let (chain, network) = tag.split_once('-').unwrap_or((tag, ""));
-        return (Some(chain.to_string()), Some(network.to_string()));
+    match nodo_ledger(contract).and_then(|name| name.split_once('-')) {
+        Some((chain, network)) => (Some(chain.to_string()), Some(network.to_string())),
+        None => (None, None),
     }
-    let pairs = formal_of(contract);
-    let line = |key: &str| formal_value(&pairs, key).map(str::to_string);
-    (line("chain"), line("network"))
 }
 
 /// With a ledger of nodo, the protocol must be the bytes of nodo's protocol `formal`: it
 /// says how the deposit token is bound, and the app makes only that binding.
 // nodo:src/utils/payment_protocol.py:same_payment_protocol
 fn check_nodo_protocol(contract: &Contract, formal: &str) -> Result<(), DepositError> {
-    let protocol = contract.protocol.as_ref().map(|p| celaut_balancer::flat::text_bytes(&p.formal));
+    let protocol = contract.protocol.as_ref().map(|p| celaut_balancer::flat::text_bytes(&p.parts));
     if protocol.as_deref() == Some(formal.as_bytes()) {
         return Ok(());
     }
     Err(DepositError::UnknownBinding(
         "the payment protocol is not the one of nodo for this ledger".into(),
     ))
-}
-
-/// The ledger declaration must be Ergo mainnet, and the deposit token must go in R4.
-/// A declaration that says nothing about the network is refused: a box on the wrong
-/// network is money lost.
-fn check_ledger(contract: &Contract) -> Result<(), DepositError> {
-    if nodo_ledger(contract) == Some("ergo-mainnet") {
-        return check_nodo_protocol(contract, ERGO_P2PK);
-    }
-    let formal = contract
-        .ledger
-        .as_ref()
-        .map(|l| celaut_balancer::flat::text_bytes(&l.formal))
-        .unwrap_or_default();
-    let pairs = formal_pairs(&formal);
-    let payment = payment_pairs(contract);
-    match formal_value(&pairs, "chain") {
-        Some("ergo") => {}
-        other => {
-            return Err(DepositError::NotMainnet(format!(
-                "chain {}",
-                other.unwrap_or("not given")
-            )))
-        }
-    }
-    match formal_value(&pairs, "network") {
-        Some("mainnet") => {}
-        other => {
-            return Err(DepositError::NotMainnet(format!(
-                "network {}",
-                other.unwrap_or("not given")
-            )))
-        }
-    }
-    if let Some(binding) = formal_value(&payment, "payment.deposit_token") {
-        if !binding.starts_with("R4") {
-            return Err(DepositError::UnknownBinding(binding.to_string()));
-        }
-    }
-    Ok(())
 }
 
 impl ErgPayment {
@@ -199,11 +131,8 @@ impl ErgPayment {
             let Some(contract) = &rate.contract else {
                 continue;
             };
-            let on_ergo = contract
-                .ledger
-                .as_ref()
-                .and_then(|l| l.tags.first())
-                .is_some_and(|t| celaut_balancer::ledger_chain(t) == "ergo");
+            // The network of this wallet. A box on another network is money lost.
+            let on_ergo = nodo_ledger(contract) == Some("ergo-mainnet");
             if !on_ergo || xattr(contract, "token_id") != Some(b"ERG".as_slice()) {
                 continue;
             }
@@ -211,7 +140,7 @@ impl ErgPayment {
                 Ok(mu) if mu > 0 => mu,
                 _ => continue,
             };
-            check_ledger(contract)?;
+            check_nodo_protocol(contract, ERGO_P2PK)?;
             let script = xattr(contract, "script")
                 .filter(|s| !s.is_empty())
                 .ok_or(DepositError::NoScript)?
@@ -339,33 +268,8 @@ pub fn is_p2wpkh(script: &[u8]) -> bool {
 }
 
 fn on_bitcoin(contract: &Contract) -> bool {
-    contract
-        .ledger
-        .as_ref()
-        .and_then(|l| l.tags.first())
-        .is_some_and(|t| celaut_balancer::ledger_chain(t) == "bitcoin")
+    chain_and_network(contract).0.as_deref() == Some("bitcoin")
         && xattr(contract, "token_id") == Some(b"BTC".as_slice())
-}
-
-/// The `key=value` lines of the ledger declaration, then those of the formal of the
-/// protocol. nodo puts the `payment.*` lines in the protocol (`Contract.protocol`), and
-/// older nodes put them in the ledger. The first line with a key wins.
-fn payment_pairs(contract: &Contract) -> Vec<(String, String)> {
-    let mut pairs = formal_of(contract);
-    if let Some(protocol) = &contract.protocol {
-        let mut own = formal_pairs(&celaut_balancer::flat::text_bytes(&protocol.formal));
-        own.extend(pairs);
-        pairs = own;
-    }
-    pairs
-}
-
-fn formal_of(contract: &Contract) -> Vec<(String, String)> {
-    formal_pairs(&contract
-        .ledger
-        .as_ref()
-        .map(|l| celaut_balancer::flat::text_bytes(&l.formal))
-        .unwrap_or_default())
 }
 
 impl BtcPayment {
@@ -378,10 +282,7 @@ impl BtcPayment {
             .filter(|r| amount(r.mu_per_unit.as_ref()).is_ok_and(|mu| mu > 0))
             .filter_map(|r| r.contract.as_ref())
             .filter(|c| on_bitcoin(c))
-            .filter_map(|c| match chain_and_network(c) {
-                (Some(chain), network) if chain == "bitcoin" => network,
-                _ => None,
-            })
+            .filter_map(|c| chain_and_network(c).1)
             .collect();
         all.dedup();
         all
@@ -404,31 +305,13 @@ impl BtcPayment {
                 Ok(mu) if mu > 0 => mu,
                 _ => continue,
             };
-            let (chain, node_network) = chain_and_network(contract);
-            if chain.as_deref() != Some("bitcoin") {
-                continue;
-            }
-            let node_network = node_network.unwrap_or_else(|| "not given".into());
+            let node_network = chain_and_network(contract).1.unwrap_or_default();
             if node_network != network {
                 other = Some(node_network);
                 continue;
             }
-            let payment = payment_pairs(contract);
-            if nodo_ledger(contract).is_some() {
-                check_nodo_protocol(contract, BITCOIN_P2WPKH)?;
-            } else if let Some(binding) = formal_value(&payment, "payment.deposit_token") {
-                if !binding.contains("OP_RETURN") {
-                    return Err(DepositError::UnknownBinding(binding.to_string()));
-                }
-            }
-            // The kind of the contract is in the tags of Contract.protocol (nodo removed the
-            // xattr contract_type). A protocol with no tag is decided by the script below.
-            if let Some(protocol) = &contract.protocol {
-                let is_p2wpkh_tag = |t: &String| t == "p2wpkh" || t.ends_with("-p2wpkh");
-                if !protocol.tags.is_empty() && !protocol.tags.iter().any(is_p2wpkh_tag) {
-                    return Err(DepositError::NotP2wpkh(protocol.tags.join(",")));
-                }
-            }
+            // The protocol says how the deposit token is bound.
+            check_nodo_protocol(contract, BITCOIN_P2WPKH)?;
             let script = xattr(contract, "script")
                 .filter(|s| !s.is_empty())
                 .ok_or(DepositError::NoScript)?

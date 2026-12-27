@@ -106,7 +106,7 @@ fn another_type_is_not_a_peer() {
 fn a_scheme_that_is_not_ed25519_is_refused() {
     let (mut s, id) = signed(&peer());
     let mut b = body(&s);
-    b.scheme.as_mut().unwrap().formal = celaut_balancer::flat::from_authoring(b"name=other");
+    b.scheme.as_mut().unwrap().parts = celaut_balancer::flat::from_authoring(b"name=other");
     s.body = b.encode_to_vec();
     assert_eq!(open_peer(s, &id), Err(PeerError::UnsupportedScheme));
     let (mut s, id) = signed(&peer());
@@ -158,23 +158,23 @@ fn ts_rules() {
 }
 
 /// A payment contract with a reference in the formal of its ledger: the entry that it names is in the bibliography
-/// of the `Signed`. The ledger says `chain=ergo` and `network=mainnet`, so the app takes the contract.
+/// of the `Signed`. The protocol of nodo names its class by a reference, so it has one on the wire.
 #[test]
 fn a_payment_contract_keeps_its_wire_form_for_the_payment_and_reads_flat() {
     use celaut_balancer::flat;
     use celaut_client::deposit::ErgPayment;
-    use celaut_proto::celaut::{formal_part::Part, BytesKeyValue, Contract, ContractRate, Descriptor, FormalPart};
+    use celaut_client::payment_descriptors::{ERGO_P2PK, LEDGERS};
+    use celaut_proto::celaut::{descriptor::part::Part, BytesKeyValue, Contract, ContractRate, Descriptor, descriptor::Part as FormalPart};
     let part = |part| FormalPart { part: Some(part) };
     let first = celaut_wire::signed::schema_bibliography_len(PEER_TYPE).unwrap() as u32;
-    let leaf = Descriptor { formal: vec![part(Part::Text(b"leaf".to_vec()))], ..Default::default() };
-    let ledger = Descriptor {
-        tags: vec!["ergo-mainnet".into()],
-        formal: vec![part(Part::Text(b"chain=ergo\nnetwork=mainnet\nnote=".to_vec())), part(Part::Ref(first))],
-        ..Default::default()
-    };
+    let leaf = Descriptor { parts: vec![part(Part::Text(b"leaf".to_vec()))] };
+    // The ledger file of Ergo mainnet, and a protocol with a reference.
+    let ledger = Descriptor { parts: flat::from_authoring(LEDGERS[4].1.as_bytes()) };
+    let protocol = Descriptor { parts: vec![part(Part::Text(b"name=ergo-p2pk\nnote=".to_vec())), part(Part::Ref(first))] };
     let rate = ContractRate {
         contract: Some(Contract {
             ledger: Some(ledger),
+            protocol: Some(protocol),
             xattrs: vec![
                 BytesKeyValue { key: "token_id".into(), value: Some(b"ERG".to_vec()) },
                 BytesKeyValue { key: "script".into(), value: Some(vec![0, 8, 0xcd]) },
@@ -187,15 +187,20 @@ fn a_payment_contract_keeps_its_wire_form_for_the_payment_and_reads_flat() {
     let (s, id) = sign_with_seed(&peer, PEER_TYPE, vec![leaf], &KEY).unwrap();
     let opened = open_peer(s, &id).unwrap();
     // The peer is flat: the text of the leaf is not a reference any more, and its id is in the text.
-    let flat_ledger = &opened.peer.payment_contracts[0].contract.as_ref().unwrap().ledger.as_ref().unwrap().formal;
-    let text = String::from_utf8(flat::authoring(flat_ledger).unwrap()).unwrap();
-    assert!(text.starts_with("chain=ergo\nnetwork=mainnet\nnote=") && text.len() > 40, "{text}");
+    let flat_protocol = &opened.peer.payment_contracts[0].contract.as_ref().unwrap().protocol.as_ref().unwrap().parts;
+    let text = String::from_utf8(flat::authoring(flat_protocol).unwrap()).unwrap();
+    assert!(text.starts_with("name=ergo-p2pk\nnote=") && text.len() > 40, "{text}");
     // The wire form has the reference and the one entry that it names.
     let wire = opened.payment_wire.contract(0).unwrap();
     assert_eq!(wire.bibliography.len(), 1);
-    assert!(matches!(wire.contract.ledger.as_ref().unwrap().formal[1].part, Some(Part::Ref(0))));
-    // The payment sends the wire form back.
-    let mut payment = ErgPayment::of(&opened.peer).unwrap();
+    assert!(matches!(wire.contract.protocol.as_ref().unwrap().parts[1].part, Some(Part::Ref(0))));
+    // The payment sends the wire form back. The protocol here is not nodo's, so the payment is made from
+    // the contract of nodo, with the wire form of this `Signed`.
+    assert!(ErgPayment::of(&opened.peer).is_err());
+    let mut flat_peer = opened.peer.clone();
+    flat_peer.payment_contracts[0].contract.as_mut().unwrap().protocol =
+        Some(Descriptor { parts: flat::from_authoring(ERGO_P2PK.as_bytes()) });
+    let mut payment = ErgPayment::of(&flat_peer).unwrap();
     payment.wire = opened.payment_wire.contract(payment.rate_index);
     let sent = payment.payment("token-1", 5).unwrap();
     assert_eq!(sent.bibliography, wire.bibliography);
@@ -206,15 +211,15 @@ fn a_payment_contract_keeps_its_wire_form_for_the_payment_and_reads_flat() {
 /// 23.6 MB, and the one of the Bitcoin contract is 30 MB. Each network of a node has its own entry.
 #[test]
 fn a_peer_with_contracts_of_the_size_of_the_ones_of_nodo_is_accepted() {
-    use celaut_proto::celaut::{formal_part::Part, Contract, ContractRate, Descriptor, FormalPart};
+    use celaut_proto::celaut::{descriptor::part::Part, Contract, ContractRate, Descriptor, descriptor::Part as FormalPart};
     const ERGO: usize = 23_592_178;
     const BITCOIN: usize = 30_044_724;
     let part = |part| FormalPart { part: Some(part) };
     let first = celaut_wire::signed::schema_bibliography_len(PEER_TYPE).unwrap() as u32;
-    let document = |size| Descriptor { formal: vec![part(Part::Text(vec![b'd'; size]))], ..Default::default() };
+    let document = |size| Descriptor { parts: vec![part(Part::Text(vec![b'd'; size]))], ..Default::default() };
     let rate = |entry: u32| ContractRate {
         contract: Some(Contract {
-            ledger: Some(Descriptor { formal: vec![part(Part::Ref(first + entry))], ..Default::default() }),
+            ledger: Some(Descriptor { parts: vec![part(Part::Ref(first + entry))], ..Default::default() }),
             ..Default::default()
         }),
         ..Default::default()
