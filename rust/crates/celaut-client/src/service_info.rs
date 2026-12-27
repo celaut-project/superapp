@@ -409,9 +409,22 @@ pub struct ServiceInfo {
 
 impl ServiceInfo {
     /// True if the interface was read, so [`ServiceInfo::chat_ports`] is the answer and not
-    /// a guess: the service was not cut and its interface was not skipped.
+    /// a guess: the service was not cut, its interface was not skipped, and, with no chat
+    /// port, each of its protocols was read.
     pub fn interface_known(&self) -> bool {
-        !self.truncated && !self.api_skipped
+        !self.truncated && !self.api_skipped && (!self.chat_ports().is_empty() || !self.has_unread_protocol())
+    }
+
+    /// True if a protocol of the interface kept its references, because the bibliography that
+    /// names them could not be read. Such a protocol can be any one, the chat included.
+    fn has_unread_protocol(&self) -> bool {
+        fn unread(layers: &[Layer]) -> bool {
+            layers.iter().any(|l| {
+                let parts = l.protocol.iter().flat_map(|d| &d.parts);
+                parts.into_iter().any(|p| matches!(p.part, Some(Part::Ref(_)))) || unread(&l.above)
+            })
+        }
+        self.api.iter().flat_map(|a| &a.slot).any(|s| unread(&s.protocol))
     }
 
     /// The ports of the interface that follow the chat convention (`docs/celaut/chat.md`,
@@ -1362,6 +1375,29 @@ mod tests {
             .unwrap();
         assert!(!whole.truncated);
         assert_eq!(whole.environment.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_protocol_that_cannot_be_read_does_not_say_there_is_no_chat() {
+        // The reference names no entry: the bibliography does not have it.
+        let unread = Descriptor {
+            parts: vec![celaut_wire::formal::reference(7)],
+        };
+        let mut svc = service(0, &[]);
+        svc.api.as_mut().unwrap().slot = vec![Slot {
+            port: 8080,
+            protocol: layers(&[protocol(&["tcp"]), unread.clone()]),
+            ..Default::default()
+        }];
+        let read = |svc: &Service| read_service_info(package(&svc.encode_to_vec(), 4096), None, None);
+        let info = read(&svc).await.unwrap();
+        assert!(info.chat_ports().is_empty() && !info.api_skipped && !info.truncated);
+        assert!(!info.interface_known());
+        // A chat that was read is still an answer.
+        svc.api.as_mut().unwrap().slot.push(slot(8081, "tcp", &[&["http2"], &["grpc"], &["chat"]]));
+        let info = read(&svc).await.unwrap();
+        assert_eq!(info.chat_ports(), vec![8081]);
+        assert!(info.interface_known());
     }
 
     #[tokio::test]
