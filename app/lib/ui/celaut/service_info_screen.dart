@@ -180,7 +180,7 @@ class ServiceInfoBody extends StatelessWidget {
           key: const Key('service-info-prose'),
           style: info.prose.trim().isEmpty ? TextStyle(color: muted) : null,
         ),
-        if (info.architecture.isNotEmpty) _Line(l.serviceInfoArchitecture, info.architecture.join(', ')),
+        if (info.architecture.isNotEmpty) _Line(l.serviceInfoArchitecture, info.architecture),
         if (info.entryPath.isNotEmpty) _Line(l.serviceInfoEntry, '/${info.entryPath.join('/')}'),
         _Line(l.serviceInfoFilesystem, CelautStrings.bytes(info.filesystemBytes.toInt())),
       ],
@@ -247,11 +247,8 @@ class ServiceInfoBody extends StatelessWidget {
                   _tree(s.protocol),
                   style: const TextStyle(fontFamily: 'IBMPlexMono', fontSize: 13),
                 ),
-                for (final p in _protocols(s.protocol))
-                  if (p.prose.trim().isNotEmpty)
-                    Text(p.prose.trim(), style: TextStyle(fontSize: 12.5, color: muted)),
                 for (final m in s.rates)
-                  Text('${m.descriptor?.tags.join("/") ?? ""}: ${_stack([for (final p in m.target) p.tags.join("/")])}${m.scope.isEmpty ? "" : " / ${m.scope}"} = ${m.value}',
+                  Text('${m.descriptor?.name ?? ""}: ${_stack([for (final p in m.target) p.name])}${m.scope.isEmpty ? "" : " / ${m.scope}"} = ${m.value}',
                       style: TextStyle(fontSize: 12.5, color: muted)),
               ],
             ),
@@ -276,12 +273,11 @@ class ServiceInfoBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  n.tags.map((t) => t == '*' ? l.serviceInfoAnyAddress : t).join(', '),
+                  n.kind == 'all-addresses' ? l.serviceInfoAnyAddress : n.kind,
                   style: const TextStyle(fontFamily: 'IBMPlexMono', fontSize: 14),
                 ),
-                if (n.prose.trim().isNotEmpty) Text(n.prose.trim()),
-                if (n.formal.isNotEmpty)
-                  Text(n.formal, style: TextStyle(fontFamily: 'IBMPlexMono', fontSize: 12.5, color: muted)),
+                if (n.value.isNotEmpty)
+                  Text(n.value, style: TextStyle(fontFamily: 'IBMPlexMono', fontSize: 12.5, color: muted)),
                 if (n.protocol.isNotEmpty)
                   Text(
                     l.serviceInfoPeersSpeak(_tree(n.protocol)),
@@ -310,9 +306,9 @@ class ServiceInfoBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(v.name, style: const TextStyle(fontFamily: 'IBMPlexMono', fontSize: 14)),
-                if (v.prose.trim().isNotEmpty || v.tags.isNotEmpty)
+                if (v.description.trim().isNotEmpty || v.format.isNotEmpty)
                   Text(
-                    v.prose.trim().isNotEmpty ? v.prose.trim() : v.tags.join(', '),
+                    v.description.trim().isNotEmpty ? v.description.trim() : v.format,
                     style: TextStyle(fontSize: 12.5, color: muted),
                   ),
               ],
@@ -496,7 +492,7 @@ class _Badge extends StatelessWidget {
 // Each branch is a separate root-to-leaf path; siblings must never become a stack.
 Iterable<List<String>> _paths(List<LayerView> roots) sync* {
   for (final layer in roots) {
-    final label = layer.protocol?.tags.join('/') ?? '';
+    final label = layer.protocol?.name ?? '';
     if (layer.above.isEmpty) {
       yield [label];
     } else {
@@ -506,10 +502,3 @@ Iterable<List<String>> _paths(List<LayerView> roots) sync* {
 }
 
 String _tree(List<LayerView> roots) => _paths(roots).map(_stack).join(' | ');
-
-Iterable<ProtocolView> _protocols(List<LayerView> roots) sync* {
-  for (final layer in roots) {
-    if (layer.protocol != null) yield layer.protocol!;
-    yield* _protocols(layer.above);
-  }
-}

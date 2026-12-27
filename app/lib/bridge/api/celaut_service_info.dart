@@ -110,58 +110,52 @@ class NamedValueView {
 
 /// A domain where the instances of the service find their peers.
 class NetworkView {
-  /// The names of the domain: a host name, `pow:ergo`, or `*` for every address.
-  final List<String> tags;
-  final String prose;
+  /// The kind of the domain: `all-addresses`, `host-name`, `proof-of-work`, `celaut-instances`,
+  /// or `unknown <hash>`.
+  final String kind;
 
   /// The parameters, as `key=value` lines (empty if there are none).
-  final String formal;
+  final String value;
 
   /// The protocols that the peers of the domain must speak.
   final List<LayerView> protocol;
 
   const NetworkView({
-    required this.tags,
-    required this.prose,
-    required this.formal,
+    required this.kind,
+    required this.value,
     required this.protocol,
   });
 
   @override
-  int get hashCode =>
-      tags.hashCode ^ prose.hashCode ^ formal.hashCode ^ protocol.hashCode;
+  int get hashCode => kind.hashCode ^ value.hashCode ^ protocol.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is NetworkView &&
           runtimeType == other.runtimeType &&
-          tags == other.tags &&
-          prose == other.prose &&
-          formal == other.formal &&
+          kind == other.kind &&
+          value == other.value &&
           protocol == other.protocol;
 }
 
 /// A protocol of an interface or of a network.
 class ProtocolView {
-  /// The names of the protocol, for example `http`.
-  final List<String> tags;
+  /// The name of the protocol, for example `http`, or `unknown <hash>`
+  /// (`celaut_balancer::known::label`).
+  final String name;
 
-  /// The text that explains it (empty if the service gives none).
-  final String prose;
-
-  const ProtocolView({required this.tags, required this.prose});
+  const ProtocolView({required this.name});
 
   @override
-  int get hashCode => tags.hashCode ^ prose.hashCode;
+  int get hashCode => name.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ProtocolView &&
           runtimeType == other.runtimeType &&
-          tags == other.tags &&
-          prose == other.prose;
+          name == other.name;
 }
 
 /// A charge, its root-to-layer target, and its scope within that layer.
@@ -197,8 +191,8 @@ class RateView {
 class ServiceInfoView {
   final String prose;
 
-  /// The names of the architecture, for example `linux/arm64`.
-  final List<String> architecture;
+  /// The architecture, for example `linux/arm64`, or `unknown <hash>`; empty if the service says none.
+  final String architecture;
 
   /// The size of the filesystem of the container, in bytes. The app does not read it.
   final BigInt filesystemBytes;

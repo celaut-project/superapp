@@ -35,7 +35,7 @@ ServiceInfoView _info({
   bool truncated = false,
 }) => ServiceInfoView(
   prose: 'A service',
-  architecture: const ['linux/amd64'],
+  architecture: 'linux/amd64',
   filesystemBytes: BigInt.from(1024),
   entryPath: const [],
   nodeProtocols: const [],
@@ -1763,8 +1763,8 @@ void main() {
       delete: (n) {},
     );
     const declared = [
-      DeclaredVariableView(name: 'API_KEY', tags: ['text'], prose: 'The key of the API'),
-      DeclaredVariableView(name: 'MODE', tags: [], prose: ''),
+      DeclaredVariableView(name: 'API_KEY', format: 'text', description: 'The key of the API'),
+      DeclaredVariableView(name: 'MODE', format: '', description: ''),
     ];
 
     group('presets (docs/celaut/presets.md)', () {
@@ -1936,7 +1936,7 @@ void main() {
     });
 
     const egress = [
-      NetworkView(tags: ['api.example.com'], prose: '', formal: '', protocol: []),
+      NetworkView(kind: 'host-name', value: 'host=api.example.com', protocol: []),
     ];
 
     testWidgets('a sensitive value for a service with egress: red review, Deny cancels the launch', (tester) async {
@@ -2084,7 +2084,7 @@ void main() {
         askEnvironment: true,
         inspect: (id, node) async => _info(
           chat: ChatSupportView.unsupported,
-          env: const [DeclaredVariableView(name: 'MODE', tags: [], prose: '')],
+          env: const [DeclaredVariableView(name: 'MODE', format: '', description: '')],
         ),
         envStore: store,
       );

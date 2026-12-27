@@ -53,9 +53,9 @@ Widget _app(Widget home) => MaterialApp(
 );
 
 const _declared = [
-  DeclaredVariableView(name: 'API_KEY', tags: ['text'], prose: 'The key of the API'),
-  DeclaredVariableView(name: 'MODE', tags: ['text'], prose: ''),
-  DeclaredVariableView(name: 'TOKEN', tags: [], prose: ''),
+  DeclaredVariableView(name: 'API_KEY', format: 'text', description: 'The key of the API'),
+  DeclaredVariableView(name: 'MODE', format: 'text', description: ''),
+  DeclaredVariableView(name: 'TOKEN', format: '', description: ''),
 ];
 
 /// Open the questions for [variables], give the [answers], and return what the screen gave.
@@ -238,9 +238,9 @@ void main() {
 
   group('the questions of a launch', () {
     const declared = [
-      DeclaredVariableView(name: 'API_KEY', tags: ['text'], prose: 'The key of the API'),
-      DeclaredVariableView(name: 'MODE', tags: ['text'], prose: ''),
-      DeclaredVariableView(name: 'TOKEN', tags: [], prose: ''),
+      DeclaredVariableView(name: 'API_KEY', format: 'text', description: 'The key of the API'),
+      DeclaredVariableView(name: 'MODE', format: 'text', description: ''),
+      DeclaredVariableView(name: 'TOKEN', format: '', description: ''),
     ];
 
     testWidgets('one variable at a time, each a container variable, a typed value or a skip', (tester) async {
@@ -257,7 +257,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Variable 2 of 3'), findsOneWidget);
-        // With no prose, the tags of the format.
+        // With no description, the name of the format.
         expect(find.byKey(const Key('env-var-text')), findsOneWidget);
         expect(find.text('text'), findsOneWidget);
         await tester.tap(find.byKey(const Key('env-ask-type')));
@@ -402,7 +402,7 @@ void main() {
           await tester.tap(find.byKey(const Key('env-run')));
           await tester.pumpAndSettle();
         },
-        variables: const [DeclaredVariableView(name: '1-bad', tags: [], prose: '')],
+        variables: const [DeclaredVariableView(name: '1-bad', format: '', description: '')],
       );
       expect(result, isEmpty);
     });
@@ -458,13 +458,13 @@ void main() {
 
   group('the warnings of a launch', () {
     const declared = [
-      DeclaredVariableView(name: 'API_KEY', tags: ['text'], prose: 'The key of the API'),
+      DeclaredVariableView(name: 'API_KEY', format: 'text', description: 'The key of the API'),
     ];
     const egress = [
-      NetworkView(tags: ['*'], prose: '', formal: '', protocol: []),
-      NetworkView(tags: ['api.example.com'], prose: '', formal: 'port=443', protocol: []),
+      NetworkView(kind: 'all-addresses', value: '', protocol: []),
+      NetworkView(kind: 'host-name', value: 'host=api.example.com\nport=443', protocol: []),
     ];
-    const local = [NetworkView(tags: ['postgres'], prose: '', formal: '', protocol: [])];
+    const local = [NetworkView(kind: 'celaut-instances', value: 'name=postgres', protocol: [])];
     const untrusted = [EnvTargetNode(peerId: 'aa', address: 'other.example:1', trusted: false)];
     const trusted = [EnvTargetNode(peerId: 'bb', address: 'mine.example:1', trusted: true)];
 
@@ -615,7 +615,7 @@ void main() {
         expect(find.byKey(const Key('env-warning-egress')), findsNothing);
         await run(tester);
       }, variables: declared, networks: const [
-        NetworkView(tags: ['api.example.com'], prose: '', formal: 'host=\${API_KEY}', protocol: []),
+        NetworkView(kind: 'host-name', value: 'host=\${API_KEY}', protocol: []),
       ]);
     });
   });

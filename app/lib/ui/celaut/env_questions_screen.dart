@@ -426,7 +426,7 @@ class _EnvQuestionsScreenState extends State<EnvQuestionsScreen> {
     final colors = ArgusColors.of(context);
     final v = widget.declared[i];
     final usable = envNameProblem(v.name) == null;
-    final text = v.prose.isNotEmpty ? v.prose : (v.tags.isNotEmpty ? v.tags.join(', ') : l.celautEnvAskNoText);
+    final text = v.description.isNotEmpty ? v.description : (v.format.isNotEmpty ? v.format : l.celautEnvAskNoText);
     final chosen = _answers[i];
     return [
       Text(

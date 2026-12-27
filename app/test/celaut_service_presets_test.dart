@@ -16,11 +16,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 final _svc = 'ab' * 32;
 
 const _declared = [
-  DeclaredVariableView(name: 'API_KEY', tags: [], prose: ''),
-  DeclaredVariableView(name: 'MODEL', tags: [], prose: ''),
-  DeclaredVariableView(name: 'TOKEN', tags: [], prose: ''),
-  DeclaredVariableView(name: 'LANG', tags: [], prose: ''),
-  DeclaredVariableView(name: 'WORKERS', tags: [], prose: ''),
+  DeclaredVariableView(name: 'API_KEY', format: '', description: ''),
+  DeclaredVariableView(name: 'MODEL', format: '', description: ''),
+  DeclaredVariableView(name: 'TOKEN', format: '', description: ''),
+  DeclaredVariableView(name: 'LANG', format: '', description: ''),
+  DeclaredVariableView(name: 'WORKERS', format: '', description: ''),
 ];
 
 InstanceListView _instance(String id) => InstanceListView(
@@ -67,7 +67,7 @@ void main() {
       // A sensitive value that the user saved lives in the container: the preset keeps its
       // name only.
       expect(
-        presetVariablesOf(const [DeclaredVariableView(name: 'K', tags: [], prose: '')], const [
+        presetVariablesOf(const [DeclaredVariableView(name: 'K', format: '', description: '')], const [
           EnvTyped('s3cret', sensitive: true, save: true),
         ]),
         const [PresetVariable.container('K', 'K')],
@@ -90,7 +90,7 @@ void main() {
       expect(answers[1], isA<EnvTyped>().having((a) => a.text, 'text', 'llama-70b').having((a) => a.sensitive, 's', false));
       expect(answers.sublist(2), [null, null, null]);
       expect(
-        envAnswersOfPreset(const [DeclaredVariableView(name: 'WORKERS', tags: [], prose: '')], const [
+        envAnswersOfPreset(const [DeclaredVariableView(name: 'WORKERS', format: '', description: '')], const [
           PresetVariable.skip('WORKERS'),
         ], const {}).single,
         isA<EnvSkipped>(),

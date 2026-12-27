@@ -381,7 +381,7 @@ List<ObjectiveServiceView> _ranked() => [
       ObjectiveServiceView(serviceId: 'cd' * 32, score: 0.41, direct: false),
     ];
 
-ProtocolView _p(List<String> tags, [String prose = '']) => ProtocolView(tags: tags, prose: prose);
+ProtocolView _p(String name) => ProtocolView(name: name);
 
 SysresourcesView _res({double? cores, int? mem, int? disk, List<NamedValueView> bench = const []}) =>
     SysresourcesView(
@@ -392,19 +392,19 @@ SysresourcesView _res({double? cores, int? mem, int? disk, List<NamedValueView> 
     );
 
 const _declared = [
-  DeclaredVariableView(name: 'OPENAI_API_KEY', tags: ['text'], prose: 'The key of your account at the model API.'),
-  DeclaredVariableView(name: 'MODEL', tags: ['text'], prose: 'The model that makes the summaries: small or large.'),
-  DeclaredVariableView(name: 'LANGUAGE', tags: ['text'], prose: ''),
+  DeclaredVariableView(name: 'OPENAI_API_KEY', format: 'text', description: 'The key of your account at the model API.'),
+  DeclaredVariableView(name: 'MODEL', format: 'text', description: 'The model that makes the summaries: small or large.'),
+  DeclaredVariableView(name: 'LANGUAGE', format: 'text', description: ''),
 ];
 
 final _networks = [
-  NetworkView(tags: const ['api.openai.com'], prose: 'The model API', formal: '', protocol: [_layer([_p(['https'])])]),
+  NetworkView(kind: 'host-name', value: 'host=api.openai.com', protocol: [_layer([_p('https')])]),
 ];
 
 /// A service with every part, and a chat port.
 ServiceInfoView _serviceInfo() => ServiceInfoView(
       prose: 'Makes a short summary of a long Markdown file. It keeps the headings and the lists.',
-      architecture: const ['linux/amd64', 'linux/arm64'],
+      architecture: 'linux/arm64',
       filesystemBytes: BigInt.from(536 * 1024 * 1024),
       entryPath: const ['usr', 'bin', 'summarize'],
       resourcesAtInit: _res(
@@ -414,21 +414,21 @@ ServiceInfoView _serviceInfo() => ServiceInfoView(
         bench: const [NamedValueView(key: 'int_ops_per_sec', value: '1000000')],
       ),
       resourcesAtMost: _res(mem: 512 * 1024 * 1024),
-      nodeProtocols: [_layer([_p(['grpc'])])],
+      nodeProtocols: [_layer([_p('grpc')])],
       environment: _declared,
       slots: [
         ApiSlotView(
           port: 8080,
-          protocol: [_layer([_p(['tcp']), _p(['http2']), _p(['grpc']), _p(['chat'], 'The chat of the summarizer')])],
-          rates: [RateView(descriptor: _p(['per-call']), target: [_p(['tcp']), _p(['http2']), _p(['grpc'])],
+          protocol: [_layer([_p('tcp'), _p('http2'), _p('grpc'), _p('chat')])],
+          rates: [RateView(descriptor: _p('per-call'), target: [_p('tcp'), _p('http2'), _p('grpc')],
               scope: 'send', value: '5')],
           chat: true,
         ),
-        ApiSlotView(port: 9090, protocol: [_layer([_p(['tcp'])])], rates: [], chat: false),
+        ApiSlotView(port: 9090, protocol: [_layer([_p('tcp')])], rates: [], chat: false),
       ],
       networks: [
         ..._networks,
-        const NetworkView(tags: ['*'], prose: '', formal: '', protocol: []),
+        const NetworkView(kind: 'all-addresses', value: '', protocol: []),
       ],
       workloads: [
         WorkloadView(initial: false, clause: 0, group: 0, groups: 1, count: 3, resources: _res(cores: 2),

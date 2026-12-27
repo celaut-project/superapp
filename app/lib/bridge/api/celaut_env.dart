@@ -47,20 +47,20 @@ void celautEnvDelete({required String name}) =>
 class DeclaredVariableView {
   final String name;
 
-  /// The names of its format.
-  final List<String> tags;
+  /// The name of its format (`celaut_balancer::known::label`), empty if it declares none.
+  final String format;
 
   /// The text that explains it (empty if the service gives none).
-  final String prose;
+  final String description;
 
   const DeclaredVariableView({
     required this.name,
-    required this.tags,
-    required this.prose,
+    required this.format,
+    required this.description,
   });
 
   @override
-  int get hashCode => name.hashCode ^ tags.hashCode ^ prose.hashCode;
+  int get hashCode => name.hashCode ^ format.hashCode ^ description.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -68,8 +68,8 @@ class DeclaredVariableView {
       other is DeclaredVariableView &&
           runtimeType == other.runtimeType &&
           name == other.name &&
-          tags == other.tags &&
-          prose == other.prose;
+          format == other.format &&
+          description == other.description;
 }
 
 /// The value for one declared variable, as the user chose it. A variable that the user

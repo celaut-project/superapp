@@ -4,7 +4,7 @@ import 'launcher.dart' show wouldAskToStart;
 
 /// Where a service can send what it is given, by the networks that it declares
 /// (`Service.network`, `docs/celaut/env-variables.md`, section 3.1). The first version is
-/// from PR #50 (`egressOf`); the rule of a tag now follows the node (nodo
+/// from PR #50 (`egressOf`); the rule of each kind of network follows the node (nodo
 /// `network_policy.direct_egress_reason`).
 class EgressReport {
   const EgressReport({
@@ -14,15 +14,15 @@ class EgressReport {
     this.steered = const {},
   });
 
-  /// A domain with the tag `*`: the instance can connect to every address.
+  /// A network of the kind `all-addresses`: the instance can connect to every address.
   final bool anyAddress;
 
-  /// The host names and chains (`api.example.com`, `pow:ergo`) that the service can
-  /// connect to, outside the node. Without repeats, in order.
+  /// The host names (`api.example.com`), `proof-of-work` and the kinds that the app does
+  /// not know: what the service can connect to, outside the node. Without repeats, in order.
   final List<String> hosts;
 
-  /// The networks that only instances on the same node answer (a group such as
-  /// `postgres`): the traffic stays on the node. Without repeats, in order.
+  /// The networks of celaut instances (`celaut-instances`), by their name: the instances
+  /// of this node and of the peers that it knows. Without repeats, in order.
   final List<String> local;
 
   /// The variables that a network parameter takes by `${NAME}` (the node uses their value
@@ -37,39 +37,46 @@ class EgressReport {
 }
 
 final _variableRef = RegExp(r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}');
-final _cased = RegExp('[a-z]');
 
-/// A tag whose traffic leaves the node, as the node decides: `*`, a chain (`pow:` and a
-/// name), or a host name (lower case, with a dot). Any other tag is a group that only the
-/// instances of this node answer. A node operator can also give a group addresses of its
-/// own (seeds); the app cannot see that.
-bool tagLeavesNode(String tag) =>
-    tag == '*' || tag.startsWith('pow:') || (tag == tag.toLowerCase() && _cased.hasMatch(tag) && tag.contains('.'));
+/// The value of the line `key=` of the parameters of a network, empty if there is none.
+String _valueOf(String value, String key) {
+  for (final line in value.split('\n')) {
+    if (line.startsWith('$key=')) return line.substring(key.length + 1).trim();
+  }
+  return '';
+}
 
-/// Read the exits of a service from its networks. The tags of one network are names of the
-/// same domain, so one network counts once: as an exit if any of its tags leaves the node.
+/// Read the exits of a service from its networks, by the kind of each one. A kind that the
+/// app does not know counts as an exit. A node operator can give a network of celaut
+/// instances addresses of its own (seeds); the app cannot see that.
 EgressReport egressOf(List<NetworkView> networks) {
   var anyAddress = false;
   final hosts = <String>[];
   final local = <String>[];
   final steered = <String, List<String>>{};
-  void add(List<String> list, String tag) {
-    if (!list.contains(tag)) list.add(tag);
+  void add(List<String> list, String name) {
+    if (!list.contains(name)) list.add(name);
   }
 
   for (final n in networks) {
-    final tags = [for (final t in n.tags) if (t.trim().isNotEmpty) t.trim()];
-    if (tags.contains('*')) anyAddress = true;
-    final exits = [for (final t in tags) if (t != '*' && tagLeavesNode(t)) t];
-    for (final h in exits) {
-      add(hosts, h);
+    var label = n.kind.isEmpty ? 'unknown' : n.kind;
+    switch (n.kind) {
+      case 'all-addresses':
+        anyAddress = true;
+      case 'host-name':
+        final host = _valueOf(n.value, 'host');
+        if (host.isNotEmpty) label = host;
+        add(hosts, label);
+      case 'celaut-instances':
+        final name = _valueOf(n.value, 'name');
+        if (name.isNotEmpty) label = name;
+        add(local, label);
+      default:
+        add(hosts, label);
     }
-    if (exits.isEmpty && !tags.contains('*') && tags.isNotEmpty) add(local, tags.first);
-    // The domain that a variable steers: name it by its first tag.
-    final label = tags.isEmpty ? '' : tags.first;
-    for (final m in _variableRef.allMatches(n.formal)) {
-      final domains = steered.putIfAbsent(m.group(1)!, () => []);
-      if (label.isNotEmpty && !domains.contains(label)) domains.add(label);
+    // The domain that a variable steers.
+    for (final m in _variableRef.allMatches(n.value)) {
+      add(steered.putIfAbsent(m.group(1)!, () => []), label);
     }
   }
   return EgressReport(anyAddress: anyAddress, hosts: hosts, local: local, steered: steered);

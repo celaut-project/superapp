@@ -3,8 +3,11 @@ import 'package:argus_wallet/bridge/api/celaut_service_info.dart';
 import 'package:argus_wallet/celaut/egress.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-NetworkView _net(List<String> tags, [String formal = '']) =>
-    NetworkView(tags: tags, prose: '', formal: formal, protocol: const []);
+NetworkView _net(String kind, [String value = '']) => NetworkView(kind: kind, value: value, protocol: const []);
+
+NetworkView _all() => _net('all-addresses');
+NetworkView _host(String host) => _net('host-name', 'host=$host');
+NetworkView _group(String name) => _net('celaut-instances', 'name=$name');
 
 QuoteView _quote(String peer, {String credit = '', String cost = '10'}) => QuoteView(
   closesAt: 0,
@@ -23,22 +26,6 @@ QuoteView _quote(String peer, {String credit = '', String cost = '10'}) => Quote
 );
 
 void main() {
-  group('a tag that leaves the node, as nodo decides', () {
-    test('every address, a chain and a host name leave the node', () {
-      expect(tagLeavesNode('*'), isTrue);
-      expect(tagLeavesNode('pow:ergo'), isTrue);
-      expect(tagLeavesNode('api.example.com'), isTrue);
-    });
-
-    test('a group of the instances of the node stays on it', () {
-      expect(tagLeavesNode('postgres'), isFalse);
-      expect(tagLeavesNode('ipv4'), isFalse);
-      // nodo needs a lower-case letter: an upper-case name or an address literal is a group.
-      expect(tagLeavesNode('API.Example.com'), isFalse);
-      expect(tagLeavesNode('10.0.0.1'), isFalse);
-    });
-  });
-
   group('egressOf', () {
     test('no network: nothing leaves and nothing is shared', () {
       final r = egressOf(const []);
@@ -48,29 +35,35 @@ void main() {
 
     test('the exits and the groups, each once, in order', () {
       final r = egressOf([
-        _net(['*']),
-        _net(['api.example.com', 'api']),
-        _net(['pow:ergo']),
-        _net(['api.example.com']),
-        _net(['postgres', 'db']),
-        _net(['postgres']),
+        _all(),
+        _host('api.example.com'),
+        _net('proof-of-work', 'pow.first_block=aa'),
+        _host('api.example.com'),
+        _group('postgres'),
+        _group('postgres'),
       ]);
       expect(r.anyAddress, isTrue);
-      expect(r.hosts, ['api.example.com', 'pow:ergo']);
+      expect(r.hosts, ['api.example.com', 'proof-of-work']);
       expect(r.local, ['postgres']);
       expect(r.egress, isTrue);
     });
 
-    test('a network with a host name among its tags counts as an exit, not as a group', () {
-      final r = egressOf([_net(['db', 'db.example.org'])]);
-      expect(r.hosts, ['db.example.org']);
+    test('a group with the name of a host stays on the node: the kind decides, not the name', () {
+      final r = egressOf([_group('db.example.org')]);
+      expect(r.hosts, isEmpty);
+      expect(r.local, ['db.example.org']);
+    });
+
+    test('a kind that the app does not know counts as an exit', () {
+      final r = egressOf([_net('unknown 0123456789ab', 'name=postgres'), _net('')]);
+      expect(r.hosts, ['unknown 0123456789ab', 'unknown']);
       expect(r.local, isEmpty);
     });
 
     test('a variable that a network takes by name steers that network', () {
-      final r = egressOf([_net(['api.example.com'], 'host=\${API_HOST}\nport=443')]);
+      final r = egressOf([_net('host-name', 'host=\${API_HOST}\nport=443')]);
       expect(r.steered, {
-        'API_HOST': ['api.example.com'],
+        'API_HOST': [r'${API_HOST}'],
       });
     });
   });
@@ -89,7 +82,7 @@ void main() {
   });
 
   group('EnvWarnings', () {
-    final report = egressOf([_net(['*']), _net(['postgres'])]);
+    final report = egressOf([_all(), _group('postgres')]);
     const untrusted = EnvTargetNode(peerId: 'aa', address: 'a:1', trusted: false);
     const trusted = EnvTargetNode(peerId: 'bb', address: 'b:1', trusted: true);
 

@@ -98,7 +98,7 @@ void main() {
     await openAndClose(
       tester,
       EnvQuestionsScreen(
-        declared: const [DeclaredVariableView(name: 'API_KEY', tags: [], prose: '')],
+        declared: const [DeclaredVariableView(name: 'API_KEY', format: '', description: '')],
         store: _store({'API_KEY': 'secret'}),
       ),
       const [Key('env-ask-pick'), Key('env-pick-share-API_KEY')],
@@ -238,8 +238,8 @@ void main() {
 
     Widget questions({Future<EnvShare?> Function(BuildContext)? scanner}) => EnvQuestionsScreen(
           declared: const [
-            DeclaredVariableView(name: 'API_KEY', tags: [], prose: ''),
-            DeclaredVariableView(name: 'MODE', tags: [], prose: ''),
+            DeclaredVariableView(name: 'API_KEY', format: '', description: ''),
+            DeclaredVariableView(name: 'MODE', format: '', description: ''),
           ],
           store: _store({}),
           scanner: scanner,
