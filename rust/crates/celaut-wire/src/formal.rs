@@ -31,7 +31,7 @@
 //! # Three ways to use a descriptor
 //!
 //! - [`equal`]: two descriptors, each one in its own bibliography, are equal if they have the same
-//!   structure. Each pair of entries is compared one time. Tags and prose do not count.
+//!   structure. Each pair of entries is compared one time. 
 //! - [`Bibliography::authoring`]: the authoring text of a formal. It is the text of a
 //!   descriptor file of nodo, where each reference is the id `<type>:<digest>` of the entry that
 //!   it names. The id of an entry is the id of its own authoring text, so the text is unique.
@@ -47,7 +47,7 @@ use std::collections::{HashMap, HashSet};
 
 use blake2::digest::consts::U32;
 use blake2::{Blake2b, Digest};
-use celaut_proto::celaut::{formal_part::Part, Descriptor, FormalPart};
+use celaut_proto::celaut::{descriptor::part::Part, Descriptor, descriptor::Part as FormalPart};
 
 /// A list of parts or a bibliography that breaks a rule of the contract.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -277,8 +277,8 @@ impl<'a> Bibliography<'a> {
         }
         let mut children: Vec<Vec<u32>> = Vec::with_capacity(size);
         for entry in entries {
-            check_normal_form(&entry.formal)?;
-            let kids = refs_of(&entry.formal);
+            check_normal_form(&entry.parts)?;
+            let kids = refs_of(&entry.parts);
             if let Some(bad) = kids.iter().find(|k| usize::try_from(**k).map_or(true, |k| k >= size)) {
                 return Err(FormalError::OutOfRange { index: *bad, size });
             }
@@ -362,12 +362,12 @@ impl<'a> Bibliography<'a> {
                     continue;
                 }
                 let entry = self.entry(node)?;
-                let waiting: Vec<u32> = refs_of(&entry.formal)
+                let waiting: Vec<u32> = refs_of(&entry.parts)
                     .into_iter()
                     .filter(|c| memo.borrow()[*c as usize].is_none())
                     .collect();
                 if waiting.is_empty() {
-                    let value = self.value_of(&entry.formal, which)?;
+                    let value = self.value_of(&entry.parts, which)?;
                     memo.borrow_mut()[at] = Some(value);
                     stack.pop();
                 } else {
@@ -597,7 +597,7 @@ impl Authoring for Ids {
 /// True if `a` (in the bibliography `ba`) and `b` (in `bb`) are equal by structure
 /// (`formal_parts.equal`): the same number of parts, and part by part: text with text has equal
 /// bytes, and a reference with a reference names two equal descriptors. Any other pair is not
-/// equal. Each pair of entries is compared one time. Tags and prose do not count.
+/// equal. Each pair of entries is compared one time. 
 pub fn equal(
     ba: &Bibliography<'_>,
     a: &[FormalPart],
@@ -619,7 +619,7 @@ pub fn equal(
                 }
                 (Kind::Ref(rx), Kind::Ref(ry)) => {
                     if seen.insert((rx, ry)) {
-                        todo.push((&ba.entry(rx)?.formal, &bb.entry(ry)?.formal));
+                        todo.push((&ba.entry(rx)?.parts, &bb.entry(ry)?.parts));
                     }
                 }
                 _ => return Ok(false),
@@ -686,7 +686,7 @@ mod tests {
     use super::*;
 
     fn d(parts: Vec<FormalPart>) -> Descriptor {
-        Descriptor { tags: vec![], prose: String::new(), formal: parts }
+        Descriptor { parts }
     }
 
     fn t(s: &str) -> FormalPart {
@@ -803,10 +803,10 @@ mod tests {
         let leaf = authoring_id(b"leaf");
         let mid = authoring_id(format!("mid={leaf}").as_bytes());
         assert_eq!(bib.authoring(&[reference(1)]).unwrap(), mid.clone().into_bytes());
-        assert_eq!(bib.authoring(&entries[2].formal).unwrap(), format!("top={mid};{leaf}").into_bytes());
-        assert_eq!(bib.id(&entries[1].formal).unwrap(), mid);
-        assert!(bib.is_authoring(&entries[1].formal, format!("mid={leaf}").as_bytes()));
-        assert!(!bib.is_authoring(&entries[1].formal, b"mid="));
+        assert_eq!(bib.authoring(&entries[2].parts).unwrap(), format!("top={mid};{leaf}").into_bytes());
+        assert_eq!(bib.id(&entries[1].parts).unwrap(), mid);
+        assert!(bib.is_authoring(&entries[1].parts, format!("mid={leaf}").as_bytes()));
+        assert!(!bib.is_authoring(&entries[1].parts, b"mid="));
     }
 
     #[test]
@@ -817,9 +817,9 @@ mod tests {
         let entries = chain();
         let bib = Bibliography::new(&entries).unwrap();
         let leaf = digest(&[b"T".as_slice(), &4u64.to_be_bytes(), b"leaf"].concat());
-        assert_eq!(bib.local_hash(&entries[0].formal).unwrap(), hex::encode(leaf));
+        assert_eq!(bib.local_hash(&entries[0].parts).unwrap(), hex::encode(leaf));
         let mid = digest(&[b"T".as_slice(), &4u64.to_be_bytes(), b"mid=", b"R", &leaf].concat());
-        assert_eq!(bib.local_hash(&entries[1].formal).unwrap(), hex::encode(mid));
+        assert_eq!(bib.local_hash(&entries[1].parts).unwrap(), hex::encode(mid));
     }
 
     #[test]
@@ -840,7 +840,7 @@ mod tests {
             entry
         };
         let entries = chain();
-        let ids = Ids::new(entries.iter().map(|e| digest_of(&e.formal)).collect()).unwrap();
+        let ids = Ids::new(entries.iter().map(|e| digest_of(&e.parts)).collect()).unwrap();
         let bib = Bibliography::new(&entries).unwrap();
         for i in 0..3 {
             assert_eq!(ids.authoring(&[reference(i)]), bib.authoring(&[reference(i)]));
@@ -864,14 +864,14 @@ mod tests {
             d(vec![t("leaf")]),
         ];
         let (ba, bb) = (Bibliography::new(&a).unwrap(), Bibliography::new(&b).unwrap());
-        assert!(equal(&ba, &a[2].formal, &bb, &b[1].formal).unwrap());
-        assert_eq!(ba.local_hash(&a[2].formal).unwrap(), bb.local_hash(&b[1].formal).unwrap());
-        assert_eq!(ba.authoring(&a[2].formal).unwrap(), bb.authoring(&b[1].formal).unwrap());
-        assert!(!equal(&ba, &a[2].formal, &bb, &b[0].formal).unwrap());
+        assert!(equal(&ba, &a[2].parts, &bb, &b[1].parts).unwrap());
+        assert_eq!(ba.local_hash(&a[2].parts).unwrap(), bb.local_hash(&b[1].parts).unwrap());
+        assert_eq!(ba.authoring(&a[2].parts).unwrap(), bb.authoring(&b[1].parts).unwrap());
+        assert!(!equal(&ba, &a[2].parts, &bb, &b[0].parts).unwrap());
         // A text and a reference are never equal, even if the bytes would be the same.
         let flat = vec![d(vec![t("top=")])];
         let bf = Bibliography::new(&flat).unwrap();
-        assert!(!equal(&ba, &a[2].formal, &bf, &flat[0].formal).unwrap());
+        assert!(!equal(&ba, &a[2].parts, &bf, &flat[0].parts).unwrap());
     }
 
     #[test]
@@ -882,8 +882,8 @@ mod tests {
         let entries = vec![d(vec![t("leaf")]), d(vec![t("x="), reference(0)])];
         let other = Bibliography::new(&entries).unwrap();
         // Same authoring text, different structure.
-        assert_eq!(bib.authoring(&flat[0].formal).unwrap(), other.authoring(&entries[1].formal).unwrap());
-        assert!(!equal(&bib, &flat[0].formal, &other, &entries[1].formal).unwrap());
+        assert_eq!(bib.authoring(&flat[0].parts).unwrap(), other.authoring(&entries[1].parts).unwrap());
+        assert!(!equal(&bib, &flat[0].parts, &other, &entries[1].parts).unwrap());
     }
 
     #[test]

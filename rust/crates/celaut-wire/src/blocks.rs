@@ -17,7 +17,7 @@ use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::BlockStore;
 use bee_rpc::hash::HashAlgorithm;
 use bee_rpc::pointer::block_pointer;
-use celaut_proto::celaut::formal_part::Part;
+use celaut_proto::celaut::descriptor::part::Part;
 use celaut_proto::celaut::{Descriptor, Payment};
 use prost::Message;
 
@@ -184,16 +184,13 @@ fn bibliography_nodes(bibliography: &[Descriptor], field_tag: u8) -> Option<Vec<
     let mut nodes: Vec<Node> = Vec::new();
     let mut any = false;
     for entry in bibliography {
-        let mut head = field_head(field_tag, entry.encoded_len());
-        let without_formal = Descriptor { formal: Vec::new(), ..entry.clone() };
-        head.extend_from_slice(&without_formal.encode_to_vec());
-        nodes.push(Node::Bytes(head));
-        for part in &entry.formal {
+        nodes.push(Node::Bytes(field_head(field_tag, entry.encoded_len())));
+        for part in &entry.parts {
             match &part.part {
                 Some(Part::Text(text)) if text.len() >= MIN_BLOCK_TEXT => {
-                    // The field `formal` (3) holds a FormalPart: the field `text` (1) and its bytes.
+                    // The field `parts` (1) holds a `Descriptor.Part`: the field `text` (1) and its bytes.
                     let inner = field_head(0x0A, text.len());
-                    let mut head = field_head(0x1A, inner.len() + text.len());
+                    let mut head = field_head(0x0A, inner.len() + text.len());
                     head.extend_from_slice(&inner);
                     nodes.push(Node::Bytes(head));
                     nodes.push(Node::Block(vec![Node::Bytes(text.clone())]));
@@ -201,7 +198,7 @@ fn bibliography_nodes(bibliography: &[Descriptor], field_tag: u8) -> Option<Vec<
                 }
                 _ => {
                     let bytes = part.encode_to_vec();
-                    let mut field = field_head(0x1A, bytes.len());
+                    let mut field = field_head(0x0A, bytes.len());
                     field.extend_from_slice(&bytes);
                     nodes.push(Node::Bytes(field));
                 }

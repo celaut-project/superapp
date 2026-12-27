@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use celaut_proto::celaut::{BalanceStatement, Descriptor, FormalPart, Hash, Peer, Signed};
+use celaut_proto::celaut::{BalanceStatement, Descriptor, descriptor::Part as FormalPart, Hash, Peer, Signed};
 use celaut_wire::catalog::Catalog;
 use celaut_wire::formal::Bibliography;
 use celaut_wire::signed::sign_with_places;
@@ -43,11 +43,7 @@ pub fn with_universe<T>(f: impl FnOnce(&Bibliography<'static>) -> T) -> T {
 
 /// The descriptor with this authoring text (the text of a file after `=== formal`), in catalog form.
 pub fn descriptor_of(authoring: &str) -> Descriptor {
-    Descriptor {
-        tags: vec![],
-        prose: String::new(),
-        formal: catalog().convert(authoring.as_bytes(), false),
-    }
+    Descriptor { parts: catalog().convert(authoring.as_bytes(), false) }
 }
 
 /// The hash of a movement in the bibliography of [`universe`].
@@ -58,7 +54,7 @@ pub fn movement_hash(m: &celaut_proto::celaut::BalanceMovement) -> Option<Hash> 
 fn statement_places(s: &mut BalanceStatement) -> Vec<&mut Vec<FormalPart>> {
     s.movements
         .iter_mut()
-        .filter_map(|m| m.kind.as_mut().and_then(|k| k.descriptor.as_mut()).map(|d| &mut d.formal))
+        .filter_map(|m| m.kind.as_mut().and_then(|k| k.descriptor.as_mut()).map(|d| &mut d.parts))
         .collect()
 }
 
@@ -69,7 +65,7 @@ pub fn sign_statement(s: &BalanceStatement, seed: &[u8; 32]) -> (Signed, String)
 }
 
 fn peer_places(p: &mut Peer) -> Vec<&mut Vec<FormalPart>> {
-    p.rates.iter_mut().filter_map(|r| r.descriptor.as_mut().map(|d| &mut d.formal)).collect()
+    p.rates.iter_mut().filter_map(|r| r.descriptor.as_mut().map(|d| &mut d.parts)).collect()
 }
 
 /// Sign a peer whose rates have descriptors in catalog form.

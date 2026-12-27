@@ -28,7 +28,7 @@ pub const TYPE_NAME: &str = "celaut.ReputationProof";
 /// repeated key wins). The formal is read through `bibliography`, the one of the artifact that holds
 /// the contract. The local hash is the same for equal descriptors in any bibliography
 /// ([`crate::formal::Bibliography::local_hash`]); the bytes of the parts are not, because a reference
-/// is an index. The tags and the prose are not part of it: nodes compare a descriptor by its
+/// is an index. Nodes compare a descriptor by its
 /// structure. It is a local key and it is never signed or sent. `None` if a formal cannot be read in
 /// `bibliography`.
 pub fn canonical_contract_message(contract: &Contract, bibliography: &Bibliography<'_>) -> Option<String> {
@@ -50,8 +50,8 @@ pub fn canonical_contract_message(contract: &Contract, bibliography: &Bibliograp
         .join(";");
     Some(
         [
-            bibliography.local_hash(&ledger.formal).ok()?,
-            bibliography.local_hash(&protocol.formal).ok()?,
+            bibliography.local_hash(&ledger.parts).ok()?,
+            bibliography.local_hash(&protocol.parts).ok()?,
             xattrs,
         ]
         .join("~"),
@@ -188,34 +188,29 @@ mod tests {
     }
 
     #[test]
-    fn a_contract_key_ignores_tags_prose_and_the_order_of_the_bibliography() {
-        let entry = |tag: &str, formal: &[u8]| Descriptor {
-            tags: vec![tag.into()],
-            prose: tag.into(),
-            formal: crate::formal::normalize([crate::formal::text(formal)]),
+    fn a_contract_key_ignores_the_order_of_the_bibliography() {
+        let entry = |formal: &[u8]| Descriptor {
+            parts: crate::formal::normalize([crate::formal::text(formal)]),
         };
-        let contract = |tag: &str, ledger: u32, protocol: u32| Contract {
+        let contract = |ledger: u32, protocol: u32| Contract {
             ledger: Some(Descriptor {
-                tags: vec![tag.into()],
-                prose: tag.into(),
-                formal: vec![crate::formal::reference(ledger)],
+                parts: vec![crate::formal::reference(ledger)],
             }),
             protocol: Some(Descriptor {
-                formal: vec![crate::formal::text(b"p="), crate::formal::reference(protocol)],
-                ..Default::default()
+                parts: vec![crate::formal::text(b"p="), crate::formal::reference(protocol)],
             }),
             xattrs: vec![BytesKeyValue {
                 key: "k".into(),
                 value: Some(vec![1]),
             }],
         };
-        let a = vec![entry("x", b"ledger"), entry("y", b"protocol")];
-        let b = vec![entry("z", b"protocol"), entry("w", b"ledger")];
+        let a = vec![entry(b"ledger"), entry(b"protocol")];
+        let b = vec![entry(b"protocol"), entry(b"ledger")];
         let (ba, bb) = (Bibliography::new(&a).unwrap(), Bibliography::new(&b).unwrap());
-        let key_a = canonical_contract_message(&contract("a", 0, 1), &ba).unwrap();
-        assert_eq!(key_a, canonical_contract_message(&contract("b", 1, 0), &bb).unwrap());
+        let key_a = canonical_contract_message(&contract(0, 1), &ba).unwrap();
+        assert_eq!(key_a, canonical_contract_message(&contract(1, 0), &bb).unwrap());
         // Another ledger is another key, and a reference out of range has no key.
-        assert_ne!(key_a, canonical_contract_message(&contract("a", 1, 1), &ba).unwrap());
-        assert_eq!(canonical_contract_message(&contract("a", 7, 1), &ba), None);
+        assert_ne!(key_a, canonical_contract_message(&contract(1, 1), &ba).unwrap());
+        assert_eq!(canonical_contract_message(&contract(7, 1), &ba), None);
     }
 }

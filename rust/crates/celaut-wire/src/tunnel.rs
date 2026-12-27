@@ -288,20 +288,13 @@ fn open_with(
 }
 
 /// The setting `receipts` with an empty value (nodo `src/utils/policies.py`: `make(RECEIPTS,
-/// b"")`). nodo `make` also copies the prose of the file; a node compares only the formal
-/// (`policies.check_list`). TODO(phase3): carry the prose of the file as `make` does.
+/// b"")`). A node compares the formal (`policies.check_list`).
 ///
 /// The formal is flat. The handshake writes it with the `bibliography` of the `TunnelRequest`.
 pub fn receipts_policy() -> Policy {
     Policy {
         descriptor: Some(Descriptor {
-            tags: vec![
-                "receipts".to_string(),
-                "tunnel receipts".to_string(),
-                "checkpoints".to_string(),
-            ],
-            prose: String::new(),
-            formal: vec![crate::formal::text(crate::descriptors::RECEIPTS.as_bytes())],
+            parts: vec![crate::formal::text(crate::descriptors::RECEIPTS.as_bytes())],
         }),
         value: Vec::new(),
     }
@@ -347,7 +340,7 @@ pub fn descendant_handshake(
 }
 
 fn formal_of(policy: &Policy) -> Vec<u8> {
-    Descriptor { formal: policy.descriptor.as_ref().map_or_else(Vec::new, |d| d.formal.clone()), ..Default::default() }
+    Descriptor { parts: policy.descriptor.as_ref().map_or_else(Vec::new, |d| d.parts.clone()) }
         .encode_to_vec()
 }
 
@@ -864,7 +857,7 @@ mod tests {
     /// The authoring text and the value of each setting of `request`, through its own bibliography.
     fn settings(request: &TunnelRequest) -> Vec<(Vec<u8>, Vec<u8>)> {
         let bibliography = Bibliography::new(&request.bibliography).unwrap();
-        let read = |p: &Policy| bibliography.authoring(&p.descriptor.as_ref().unwrap().formal).unwrap();
+        let read = |p: &Policy| bibliography.authoring(&p.descriptor.as_ref().unwrap().parts).unwrap();
         request.policies.iter().map(|p| (read(p), p.value.clone())).collect()
     }
 

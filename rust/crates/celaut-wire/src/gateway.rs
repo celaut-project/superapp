@@ -525,7 +525,7 @@ fn resources_input(token: &str, change: ResourceChange) -> Result<ModifyServiceS
         quantities.extend(devices.attach.iter_mut().flat_map(|a| a.resources.iter_mut()));
         quantities.extend(devices.resize.iter_mut().flat_map(|r| r.resources.iter_mut()));
     }
-    let mut places: Vec<_> = quantities.into_iter().filter_map(|q| q.descriptor.as_mut()).map(|d| &mut d.formal).collect();
+    let mut places: Vec<_> = quantities.into_iter().filter_map(|q| q.descriptor.as_mut()).map(|d| &mut d.parts).collect();
     input.bibliography = crate::flat::write_bibliography(&mut places)
         .map_err(|e| WireError::Protocol(format!("the resources of the request: {e}")))?;
     Ok(input)

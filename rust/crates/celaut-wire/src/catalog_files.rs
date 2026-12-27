@@ -125,8 +125,20 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../contract/descriptors/documents/celaut-proto-contract.descriptor"),
     ),
     (
+        "documents/celaut-proto-descriptor-key-value.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-descriptor-key-value.descriptor"),
+    ),
+    (
+        "documents/celaut-proto-descriptor-part.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-descriptor-part.descriptor"),
+    ),
+    (
         "documents/celaut-proto-descriptor.descriptor",
         include_bytes!("../contract/descriptors/documents/celaut-proto-descriptor.descriptor"),
+    ),
+    (
+        "documents/celaut-proto-device.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-device.descriptor"),
     ),
     (
         "documents/celaut-proto-estimated-cost.descriptor",
@@ -175,6 +187,34 @@ pub const FILES: &[(&str, &[u8])] = &[
     (
         "documents/celaut-proto-reputation-proof.descriptor",
         include_bytes!("../contract/descriptors/documents/celaut-proto-reputation-proof.descriptor"),
+    ),
+    (
+        "documents/celaut-proto-service-api-slot.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-service-api-slot.descriptor"),
+    ),
+    (
+        "documents/celaut-proto-service-api.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-service-api.descriptor"),
+    ),
+    (
+        "documents/celaut-proto-service-container-init.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-service-container-init.descriptor"),
+    ),
+    (
+        "documents/celaut-proto-service-container-resources.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-service-container-resources.descriptor"),
+    ),
+    (
+        "documents/celaut-proto-service-container.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-service-container.descriptor"),
+    ),
+    (
+        "documents/celaut-proto-service-network.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-service-network.descriptor"),
+    ),
+    (
+        "documents/celaut-proto-service.descriptor",
+        include_bytes!("../contract/descriptors/documents/celaut-proto-service.descriptor"),
     ),
     (
         "documents/celaut-proto-signed.descriptor",
@@ -227,6 +267,10 @@ pub const FILES: &[(&str, &[u8])] = &[
     (
         "documents/stone.descriptor",
         include_bytes!("../contract/descriptors/documents/stone.descriptor"),
+    ),
+    (
+        "documents/succession-proto-succession-succession-statement.descriptor",
+        include_bytes!("../contract/descriptors/documents/succession-proto-succession-succession-statement.descriptor"),
     ),
     (
         "documents/unicode-18.0.0-unicodedata.descriptor",
@@ -337,6 +381,10 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../contract/descriptors/schemas/celaut.ContractRate.descriptor"),
     ),
     (
+        "schemas/celaut.Descriptor.Part.descriptor",
+        include_bytes!("../contract/descriptors/schemas/celaut.Descriptor.Part.descriptor"),
+    ),
+    (
         "schemas/celaut.Descriptor.descriptor",
         include_bytes!("../contract/descriptors/schemas/celaut.Descriptor.descriptor"),
     ),
@@ -355,10 +403,6 @@ pub const FILES: &[(&str, &[u8])] = &[
     (
         "schemas/celaut.EventChain.descriptor",
         include_bytes!("../contract/descriptors/schemas/celaut.EventChain.descriptor"),
-    ),
-    (
-        "schemas/celaut.FormalPart.descriptor",
-        include_bytes!("../contract/descriptors/schemas/celaut.FormalPart.descriptor"),
     ),
     (
         "schemas/celaut.Hash.descriptor",

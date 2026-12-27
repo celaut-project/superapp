@@ -19,7 +19,7 @@
 use std::cell::Cell;
 
 use celaut_proto::celaut::{
-    formal_part::Part, service::container::Resources, Contract, Descriptor, EstimatedCost, FormalPart, Instance,
+    descriptor::part::Part, descriptor::Part as FormalPart, service::container::Resources, Contract, Descriptor, EstimatedCost, Instance,
     InstanceState, Peer, Policy, Quantity,
 };
 
@@ -74,7 +74,7 @@ pub fn authoring(parts: &[FormalPart]) -> Option<Vec<u8>> {
 
 fn descriptor(bibliography: &impl Authoring, d: &mut Option<Descriptor>) -> Result<(), FormalError> {
     if let Some(d) = d {
-        d.formal = flatten(bibliography, &d.formal)?;
+        d.parts = flatten(bibliography, &d.parts)?;
     }
     Ok(())
 }
@@ -109,7 +109,7 @@ pub fn peer(peer: &mut Peer, bibliography: &Bibliography<'_>) -> Result<(), Form
     for rate in &mut peer.rates {
         descriptor(bibliography, &mut rate.descriptor)?;
         for target in &mut rate.target {
-            target.formal = flatten(bibliography, &target.formal)?;
+            target.parts = flatten(bibliography, &target.parts)?;
         }
     }
     for limit in &mut peer.limits {
@@ -144,8 +144,8 @@ pub fn resources(resources: &mut Resources, bibliography: &impl Authoring) -> Re
 
 /// A contract in the wire form, with the descriptors that its formals name at any depth: the `Contract` and the
 /// bibliography of a `Payment` that holds it. The entries are the ones of `bibliography`, children first, and
-/// each reference of the contract and of the entries is the new index. Nothing else changes (tags, prose and
-/// text), so the node compares the same structure. `bibliography` is the one of the artifact that held the
+/// each reference of the contract and of the entries is the new index. Nothing else changes (the
+/// text stays), so the node compares the same structure. `bibliography` is the one of the artifact that held the
 /// contract (the `Signed.Body` of the `Peer`).
 ///
 /// The descriptors hold documents, so they have many megabytes (30 MB for a Bitcoin ledger of nodo). Each entry
@@ -161,8 +161,8 @@ pub fn contract_closure(
     };
     let mut roots: Vec<u32> = Vec::new();
     for descriptor in [&contract.ledger, &contract.protocol].into_iter().flatten() {
-        bibliography.check_place(&descriptor.formal)?;
-        roots.extend(refs(&descriptor.formal));
+        bibliography.check_place(&descriptor.parts)?;
+        roots.extend(refs(&descriptor.parts));
     }
     // Post-order with an explicit stack. The bibliography has no cycle ([`Bibliography::new`]).
     let mut position: std::collections::HashMap<u32, u32> = std::collections::HashMap::new();
@@ -171,13 +171,13 @@ pub fn contract_closure(
         if position.contains_key(&root) {
             continue;
         }
-        let mut stack: Vec<(u32, Vec<u32>)> = vec![(root, refs(&entry(entries, root)?.formal))];
+        let mut stack: Vec<(u32, Vec<u32>)> = vec![(root, refs(&entry(entries, root)?.parts))];
         position.insert(root, u32::MAX);
         while let Some((node, children)) = stack.last_mut() {
             match children.pop() {
                 Some(child) if !position.contains_key(&child) => {
                     position.insert(child, u32::MAX);
-                    let below = refs(&entry(entries, child)?.formal);
+                    let below = refs(&entry(entries, child)?.parts);
                     stack.push((child, below));
                 }
                 Some(_) => {}
@@ -201,13 +201,13 @@ pub fn contract_closure(
     };
     let mut out = contract.clone();
     for descriptor in [&mut out.ledger, &mut out.protocol].into_iter().flatten() {
-        descriptor.formal = remap(&descriptor.formal);
+        descriptor.parts = remap(&descriptor.parts);
     }
     let closure = order
         .iter()
         .map(|i| {
             let source = entry(entries, *i)?;
-            Ok(Descriptor { tags: source.tags.clone(), prose: source.prose.clone(), formal: remap(&source.formal) })
+            Ok(Descriptor { parts: remap(&source.parts) })
         })
         .collect::<Result<Vec<_>, FormalError>>()?;
     Ok((out, closure))
@@ -223,8 +223,8 @@ fn entry(entries: &[Descriptor], index: u32) -> Result<&Descriptor, FormalError>
 /// over the limit of flat text, keeps its parts.
 fn flatten_readable<'a>(bibliography: &impl Authoring, list: impl Iterator<Item = &'a mut Descriptor>) {
     for d in list {
-        if let Ok(flat) = flatten(bibliography, &d.formal) {
-            d.formal = flat;
+        if let Ok(flat) = flatten(bibliography, &d.parts) {
+            d.parts = flat;
         }
     }
 }
@@ -292,39 +292,38 @@ mod tests {
     #[test]
     fn the_closure_of_a_contract_keeps_the_structure_and_leaves_out_the_rest() {
         // entry 0: a leaf; 1: names 0; 2: names 0 and 1; 3: not used.
-        let leaf = |text: &[u8]| Descriptor { formal: vec![formal::text(text)], ..Default::default() };
+        let leaf = |text: &[u8]| Descriptor { parts: vec![formal::text(text)] };
         let entries = vec![
             leaf(b"leaf"),
-            Descriptor { formal: vec![formal::text(b"a="), formal::reference(0)], ..Default::default() },
+            Descriptor { parts: vec![formal::text(b"a="), formal::reference(0)] },
             Descriptor {
-                formal: vec![formal::reference(1), formal::text(b"+"), formal::reference(0)],
-                ..Default::default()
+                parts: vec![formal::reference(1), formal::text(b"+"), formal::reference(0)],
             },
             leaf(b"unused"),
         ];
         let bibliography = Bibliography::new(&entries).unwrap();
         let contract = Contract {
-            ledger: Some(Descriptor { formal: vec![formal::text(b"l="), formal::reference(2)], ..Default::default() }),
+            ledger: Some(Descriptor { parts: vec![formal::text(b"l="), formal::reference(2)] }),
             ..Default::default()
         };
         let (wire, closure) = contract_closure(&bibliography, &contract).unwrap();
         assert_eq!(closure.len(), 3);
         let after = Bibliography::new(&closure).unwrap();
-        let ledger = &wire.ledger.as_ref().unwrap().formal;
+        let ledger = &wire.ledger.as_ref().unwrap().parts;
         assert_eq!(
             after.authoring(ledger).unwrap(),
-            bibliography.authoring(&contract.ledger.as_ref().unwrap().formal).unwrap()
+            bibliography.authoring(&contract.ledger.as_ref().unwrap().parts).unwrap()
         );
         // A reference that no entry answers is an error.
-        let missing = Descriptor { formal: vec![formal::reference(9)], ..Default::default() };
+        let missing = Descriptor { parts: vec![formal::reference(9)] };
         let bad = Contract { ledger: Some(missing), ..contract };
         assert!(contract_closure(&bibliography, &bad).is_err());
     }
 
     /// A bibliography with one entry, and a descriptor that names it [`MAX_REFS`] times.
     fn many_references() -> (Vec<Descriptor>, Descriptor) {
-        let leaf = Descriptor { formal: vec![formal::text(b"leaf")], ..Default::default() };
-        let many = Descriptor { formal: vec![formal::reference(0); MAX_REFS], ..Default::default() };
+        let leaf = Descriptor { parts: vec![formal::text(b"leaf")] };
+        let many = Descriptor { parts: vec![formal::reference(0); MAX_REFS] };
         (vec![leaf], many)
     }
 
@@ -351,11 +350,11 @@ mod tests {
     }
 
     fn quantity(formal: Vec<FormalPart>) -> Quantity {
-        Quantity { descriptor: Some(Descriptor { formal, ..Default::default() }), ..Default::default() }
+        Quantity { descriptor: Some(Descriptor { parts: formal }), ..Default::default() }
     }
 
     fn text_of(q: &Quantity) -> Option<Vec<u8>> {
-        authoring(&q.descriptor.as_ref().unwrap().formal)
+        authoring(&q.descriptor.as_ref().unwrap().parts)
     }
 
     /// A state whose bibliography has its entries in an order that is not the order of any list of files.
@@ -369,7 +368,7 @@ mod tests {
 
     #[test]
     fn a_state_is_read_through_its_own_bibliography() {
-        let leaf = |text: &[u8]| Descriptor { formal: vec![formal::text(text)], ..Default::default() };
+        let leaf = |text: &[u8]| Descriptor { parts: vec![formal::text(text)] };
         let mut read = state(
             vec![leaf(b"second"), leaf(b"first")],
             vec![vec![formal::text(b"a="), formal::reference(1)], vec![formal::reference(0)], vec![formal::reference(2)]],
@@ -385,7 +384,7 @@ mod tests {
 
     #[test]
     fn a_bibliography_with_a_cycle_reads_no_formal() {
-        let circle = Descriptor { formal: vec![formal::reference(0)], ..Default::default() };
+        let circle = Descriptor { parts: vec![formal::reference(0)] };
         let mut read = state(vec![circle], vec![vec![formal::reference(0)]]);
         instance_state(&mut read);
         assert_eq!(text_of(&read.resources[0]), None);

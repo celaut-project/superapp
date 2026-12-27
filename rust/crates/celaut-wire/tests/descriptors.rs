@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use celaut_balancer::descriptors::{CPU, DEVICE_MEMORY, DISK, MEMORY};
-use celaut_proto::celaut::{Descriptor, FormalPart};
+use celaut_proto::celaut::{Descriptor, descriptor::Part as FormalPart};
 use celaut_wire::catalog_files::FILES;
 use celaut_wire::descriptors;
 use celaut_wire::flat::write_bibliography;
@@ -58,7 +58,7 @@ fn the_bibliography_of_a_message_is_the_one_that_nodo_writes() {
         let bibliography = Bibliography::new(&entries).unwrap();
         for ((formal, authoring), nodo) in formals.iter().zip(&authorings).zip(expected["formals"].as_array().unwrap()) {
             let bytes = hex::decode(nodo.as_str().unwrap()).unwrap();
-            assert_eq!(*formal, Descriptor::decode(bytes.as_slice()).unwrap().formal, "{name}");
+            assert_eq!(*formal, Descriptor::decode(bytes.as_slice()).unwrap().parts, "{name}");
             assert_eq!(bibliography.authoring(formal).unwrap(), authoring.as_bytes(), "{name}");
         }
     }
@@ -69,7 +69,7 @@ fn the_local_hashes_are_the_hashes_of_the_descriptors_in_the_catalog() {
     let bibliography = Bibliography::new(common::universe()).unwrap();
     let hash_of = |authoring: &str| {
         let d = common::descriptor_of(authoring);
-        bibliography.local_hash(&d.formal).unwrap()
+        bibliography.local_hash(&d.parts).unwrap()
     };
     for (stem, authoring) in descriptors::MOVEMENT_KINDS {
         let (_, expected) = descriptors::MOVEMENT_KIND_HASHES.iter().find(|(s, _)| s == &stem).unwrap();

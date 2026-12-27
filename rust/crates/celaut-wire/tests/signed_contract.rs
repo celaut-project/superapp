@@ -71,8 +71,8 @@ fn the_local_hash_and_the_id_of_the_context_are_the_ones_of_nodo() {
         let signed = sign(name, &content);
         let body = Body::decode(signed.body.as_slice()).unwrap();
         let bibliography = Bibliography::new(&body.bibliography).unwrap();
-        let context = &body.context.as_ref().unwrap().formal;
-        let scheme = &body.scheme.as_ref().unwrap().formal;
+        let context = &body.context.as_ref().unwrap().parts;
+        let scheme = &body.scheme.as_ref().unwrap().parts;
         assert_eq!(bibliography.local_hash(context).unwrap(), case["context_hash"].as_str().unwrap(), "{name}");
         assert_eq!(bibliography.local_hash(scheme).unwrap(), case["scheme_hash"].as_str().unwrap(), "{name}");
         assert_eq!(bibliography.id(context).unwrap(), case["context_id"].as_str().unwrap(), "{name}");

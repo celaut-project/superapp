@@ -243,7 +243,7 @@ async fn ended(events: &Arc<Mutex<Vec<ReceiptEvent>>>) -> Vec<ReceiptEvent> {
 /// True if a setting of `request` is `receipts`, read through the bibliography of the request.
 fn asks_receipts(request: &TunnelRequest) -> bool {
     let bibliography = Bibliography::new(&request.bibliography).unwrap();
-    let mut formals = request.policies.iter().filter_map(|p| p.descriptor.as_ref()).map(|d| &d.formal);
+    let mut formals = request.policies.iter().filter_map(|p| p.descriptor.as_ref()).map(|d| &d.parts);
     formals.any(|f| bibliography.is_authoring(f, RECEIPTS.as_bytes()))
 }
 
