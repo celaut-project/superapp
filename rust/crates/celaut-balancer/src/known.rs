@@ -4,13 +4,16 @@
 //! formal is equal to the formal of a file (nodo `src/utils/architecture_match.py`). The client reads
 //! each formal in its flat form ([`crate::flat`]), so the comparison is between the flat text and the
 //! bytes of the file after `=== formal`. The name of a known descriptor is the first name of its file. An
-//! unknown descriptor is shown by the start of its hash, never by a name that its sender chose.
+//! unknown descriptor is shown by the start of its local hash, as nodo shows it (`descriptor_file.label`),
+//! never by a name that its sender chose. The local hash of a formal with references cannot be calculated
+//! from its flat text: the step that makes it flat gives it to [`keep_local_hash`].
 //!
 //! The contract has no file for the protocols of the services of this app (`http`, `chat`, `cards`,
 //! `reels`). Their formal is one line, `name=<protocol>` ([`APP_PROTOCOLS`]), which is what the packer of
 //! nodo writes for `{"formal": {"name": "<protocol>"}}` in a `service.json`.
 
-use std::sync::OnceLock;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use blake2::digest::consts::U32;
 use blake2::{Blake2b, Digest};
@@ -87,9 +90,67 @@ pub fn is(d: &Descriptor, directory: &str, name: &str) -> bool {
     file_of(d).is_some_and(|f| f.name == name && f.rel.starts_with(directory))
 }
 
+fn blake(pieces: &[&[u8]]) -> [u8; 32] {
+    let mut hasher = Blake2b::<U32>::new();
+    pieces.iter().for_each(|p| hasher.update(p));
+    hasher.finalize().into()
+}
+
+fn hex_of(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The hexadecimal digits of a local hash that a label shows (nodo `descriptor_file.SHOWN_HASH`).
+const SHOWN_HASH: usize = 12;
+
+/// The most local hashes that are kept: a sender cannot make this memory grow with no limit.
+const MAX_KEPT: usize = 1 << 16;
+
+/// The start of the local hash of each formal with references that was made flat, by the hash of its
+/// flat text.
+fn kept() -> &'static Mutex<HashMap<[u8; 32], String>> {
+    static KEPT: OnceLock<Mutex<HashMap<[u8; 32], String>>> = OnceLock::new();
+    KEPT.get_or_init(Default::default)
+}
+
+/// Keep `local_hash` (hexadecimal, nodo `formal_parts.local_hash`) of a formal with references whose
+/// flat text is `authoring`. A formal that this code knows needs none.
+pub fn keep_local_hash(authoring: &[u8], local_hash: &str) {
+    if files().iter().any(|f| f.formal == authoring) {
+        return;
+    }
+    let mut kept = kept().lock().unwrap_or_else(PoisonError::into_inner);
+    if kept.len() < MAX_KEPT {
+        kept.insert(blake(&[authoring]), local_hash.chars().take(SHOWN_HASH).collect());
+    }
+}
+
+/// True if `text` names another descriptor by its id, `<type>:<digest>`. The type of each id is the
+/// hash of no bytes.
+fn has_reference(text: &[u8]) -> bool {
+    static MARK: OnceLock<String> = OnceLock::new();
+    let mark = MARK.get_or_init(|| format!("{}:", hex_of(&blake(&[])))).as_bytes();
+    text.windows(mark.len()).any(|w| w == mark)
+}
+
+/// The start of the local hash of the flat formal `text`. A formal with no reference is one text part:
+/// `T`, the length in 8 bytes, big endian, and the bytes. `None` for a formal with references whose
+/// hash was not kept.
+fn shown_hash(text: &[u8]) -> Option<String> {
+    if let Some(hash) = kept().lock().unwrap_or_else(PoisonError::into_inner).get(&blake(&[text])) {
+        return Some(hash.clone());
+    }
+    if has_reference(text) {
+        return None;
+    }
+    let mut hash = hex_of(&blake(&[b"T", &(text.len() as u64).to_be_bytes(), text]));
+    hash.truncate(SHOWN_HASH);
+    Some(hash)
+}
+
 /// The text that names `d` to a person: [`known_name`], or `unknown <hash>`: the first 12 hexadecimal
-/// digits of the Blake2b-256 of the authoring text. An empty descriptor gives an empty text. A formal
-/// that is not flat could not be read: it gives `unknown`.
+/// digits of its local hash (nodo `formal_parts.local_hash`). An empty descriptor gives an empty text.
+/// A formal that is not flat could not be read: it gives `unknown`.
 pub fn label(d: &Descriptor) -> String {
     if let Some(name) = known_name(d) {
         return name.to_string();
@@ -97,14 +158,8 @@ pub fn label(d: &Descriptor) -> String {
     if d.parts.is_empty() {
         return String::new();
     }
-    match crate::flat::authoring(&d.parts) {
-        Some(text) => {
-            let mut hasher = Blake2b::<U32>::new();
-            hasher.update(&text);
-            let digest = hasher.finalize();
-            let start: String = digest.iter().take(6).map(|b| format!("{b:02x}")).collect();
-            format!("unknown {start}")
-        }
+    match crate::flat::authoring(&d.parts).and_then(|text| shown_hash(&text)) {
+        Some(hash) => format!("unknown {hash}"),
         None => "unknown".to_string(),
     }
 }
@@ -162,7 +217,11 @@ mod tests {
     fn a_name_comes_from_the_file_or_from_the_app() {
         assert_eq!(label(&file("protocols/address/tcp")), "tcp");
         assert_eq!(label(&d(b"name=chat")), "chat");
-        assert_eq!(label(&d(b"name=other")).len(), "unknown ".len() + 12);
+        // `formal_parts.local_hash` of nodo 370dcc2f.
+        assert_eq!(label(&d(b"name=other")), "unknown e347a3b0cb58");
+        // A text that names a descriptor, and whose hash nobody kept, has no hash to show.
+        let id = format!("{}:{}", hex_of(&blake(&[])), "0".repeat(64));
+        assert_eq!(label(&d(id.as_bytes())), "unknown");
         assert_eq!(ledger_chain(&file("ledgers/ergo-mainnet")), Some("ergo"));
         assert_eq!(ledger_chain(&file("protocols/address/tcp")), None);
     }
