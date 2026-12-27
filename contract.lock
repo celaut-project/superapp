@@ -4,10 +4,7 @@
 # The files stay committed: Android and iOS builds cannot download at build time.
 
 nodo   = celaut-project/nodo
-commit = ad575e8905ff6fbf9ac870adc8a8b1aecd2642c5
-# The fields bibliography of nodo#784, that nodo does not have yet. Delete this line and the
-# file when the pinned commit has them.
-patch  = nodo-784.patch ad575e8905ff6fbf9ac870adc8a8b1aecd2642c5
+commit = 370dcc2f2794dc792882610d804ec1da51d11f77
 
 # Protobuf files of the Gateway. The Rust code in rust/crates/celaut-proto/src/gen is generated from
 # them by "cargo run -p gen-protos".
@@ -47,10 +44,10 @@ contract/descriptors/documents/celaut-proto-bytes-key-value.descriptor -> rust/c
 contract/descriptors/documents/celaut-proto-client.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-client.descriptor
 contract/descriptors/documents/celaut-proto-contract-rate.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-contract-rate.descriptor
 contract/descriptors/documents/celaut-proto-contract.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-contract.descriptor
+contract/descriptors/documents/celaut-proto-descriptor-part.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-descriptor-part.descriptor
 contract/descriptors/documents/celaut-proto-descriptor.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-descriptor.descriptor
 contract/descriptors/documents/celaut-proto-estimated-cost.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-estimated-cost.descriptor
 contract/descriptors/documents/celaut-proto-event-chain.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-event-chain.descriptor
-contract/descriptors/documents/celaut-proto-formal-part.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-formal-part.descriptor
 contract/descriptors/documents/celaut-proto-hash.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-hash.descriptor
 contract/descriptors/documents/celaut-proto-layer.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-layer.descriptor
 contract/descriptors/documents/celaut-proto-limit.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-limit.descriptor
@@ -129,6 +126,29 @@ contract/descriptors/classes/movement-kind.descriptor -> rust/crates/celaut-wire
 contract/descriptors/classes/rate.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/classes/rate.descriptor
 contract/descriptors/documents/rfc-7693.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-7693.descriptor
 contract/descriptors/documents/rfc-8259.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/documents/rfc-8259.descriptor
+contract/descriptors/documents/celaut-proto-descriptor-key-value.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-descriptor-key-value.descriptor
+contract/descriptors/documents/celaut-proto-device.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-device.descriptor
+contract/descriptors/documents/celaut-proto-service-api-slot.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-service-api-slot.descriptor
+contract/descriptors/documents/celaut-proto-service-api.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-service-api.descriptor
+contract/descriptors/documents/celaut-proto-service-container-init.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-service-container-init.descriptor
+contract/descriptors/documents/celaut-proto-service-container-resources.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-service-container-resources.descriptor
+contract/descriptors/documents/celaut-proto-service-container.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-service-container.descriptor
+contract/descriptors/documents/celaut-proto-service-network.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-service-network.descriptor
+contract/descriptors/documents/celaut-proto-service.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/celaut-proto-service.descriptor
+contract/descriptors/documents/succession-proto-succession-succession-statement.descriptor -> rust/crates/celaut-wire/contract/descriptors/documents/succession-proto-succession-succession-statement.descriptor
 contract/descriptors/prices/node/statement-query.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/prices/node/statement-query.descriptor
 contract/descriptors/prices/node/statement-row.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/prices/node/statement-row.descriptor
 contract/descriptors/prices/node/tunnel-open.descriptor -> rust/crates/celaut-wire/tests/contract/descriptors/prices/node/tunnel-open.descriptor
+
+# The descriptors that the app knows by name (rust/crates/celaut-balancer/src/known.rs). The wire has no
+# names: the app knows a descriptor only when it is equal to one of these files. The folders are mirrors,
+# and build.rs of celaut-balancer embeds each .descriptor file below them.
+contract/descriptors/architectures/ -> rust/crates/celaut-balancer/contract/architectures/
+contract/descriptors/contracts/ -> rust/crates/celaut-balancer/contract/contracts/
+contract/descriptors/environment_formats/ -> rust/crates/celaut-balancer/contract/environment_formats/
+contract/descriptors/ledgers/ -> rust/crates/celaut-balancer/contract/ledgers/
+contract/descriptors/limits/ -> rust/crates/celaut-balancer/contract/limits/
+contract/descriptors/networks/ -> rust/crates/celaut-balancer/contract/networks/
+contract/descriptors/prices/ -> rust/crates/celaut-balancer/contract/prices/
+contract/descriptors/protocols/ -> rust/crates/celaut-balancer/contract/protocols/
+contract/descriptors/quantities/ -> rust/crates/celaut-balancer/contract/quantities/

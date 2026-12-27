@@ -1,0 +1,19 @@
+tags: descendant-depth
+
+A limit of the node: the most levels below one account that the node looks through to find a descendant by its instance_ref.
+
+The value is an integer in levels. Example: 8. The node does not find a descendant deeper than the value: it answers as for an account that is not below.
+
+The limit has no scope.
+
+An absent limit is not a promise of no limit. The node is bound.
+
+=== formal
+class=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:703020954c544e666b511ee01c6feb939e99eb6a65ed0f2ac06055b41316574e
+example=with the value 8, the node finds a descendant 8 levels below the account of the caller, and answers for a descendant 9 levels below as for an account that is not below
+name=descendant-depth
+per=one lookup of a descendant by its instance_ref (GetBalanceStatement, ServiceTunnel)
+refs=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:48d32b7890f788cf6043451c2bdc3d03a323e1ebc3174d7263ad30fbdc82dfcf
+rule=The node does not find a descendant deeper than the value: it answers as for an account that is not below.
+scope=none
+unit=levels

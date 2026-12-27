@@ -1,0 +1,21 @@
+tags: network-bytes, net_mu_per_gib
+
+A rate of the node: the price of the traffic that the node relays for an instance
+through ServiceTunnel, for each GiB.
+
+The value is MU for one GiB (2^30 bytes). Example: 50000. The bytes of the two
+directions add. The node charges in proportion, and rounds each charge down to a whole
+MU.
+
+The rate has no scope. A reader that does not know the rate ignores it.
+
+=== formal
+base=1073741824 bytes
+charge=the node charges floor(Rate.value*bytes/1073741824) MU for the bytes that it relays; the load of the node does not change it
+class=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:f54531c12539edc58709f54da27778f487ad684b8dfceeb593fcf20ab3217eb6
+example=with Rate.value 10, the node relays 1610612736 bytes for an instance and charges floor(10*1610612736/1073741824) = 15 MU
+name=network-bytes
+of=the bytes that the node relays through ServiceTunnel for an instance, the two directions added
+refs=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:48d32b7890f788cf6043451c2bdc3d03a323e1ebc3174d7263ad30fbdc82dfcf
+rounding=the node computes each charge in proportion and rounds it down to a whole MU
+scope=none

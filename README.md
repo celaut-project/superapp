@@ -44,8 +44,7 @@ because the Android and iOS builds cannot download at build time.
 
 A line `patch = file commit` of `contract.lock` names a diff that the script applies to the copied files, for a
 change that Superapp needs before nodo has it. The diff is for that commit of nodo: after a new pin the script
-refuses it. Now `nodo-784.patch` adds the `bibliography` fields of nodo#784: delete
-the line and the file when the pinned commit has them.
+refuses it.
 
 After a new pin, run `cargo run -p gen-protos` in `rust/` and commit the generated code. CI runs
 the check.

@@ -1,0 +1,23 @@
+tags: call, mu_per_call
+
+A rate of a service: the price of one call to a method of a layer of the slot. The service
+charges it to the caller, not the node.
+
+The value is MU for one call. Example: 10. A call is one request of the protocol of the
+layer that the target of the rate gives (for example one gRPC call). The same rate is
+valid for any protocol: the target selects the layer, and the formal of that layer says
+how it names a method.
+
+The scope is the name of the method, as UTF-8, as the layer of the target names it. An
+empty scope is the general rate for each call of the layer, and of the layers above it.
+An empty target is each call of the slot.
+
+=== formal
+base=one call
+charged_by=the service charges it to the caller, not the node; the node does not read this rate
+class=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:f54531c12539edc58709f54da27778f487ad684b8dfceeb593fcf20ab3217eb6
+example=a rate with the value 5 and the method name of the layer in Rate.scope: the service charges the caller 5 MU for each call of that method; with Rate.scope empty, 5 MU for each call of the layer and of the layers above it
+name=call
+of=one call: one request of the protocol of the layer that the target gives
+scope=the name of the method, as text of the concept 0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:f395b883f128b87f2291668a24b36ce95c6ef0f48311fd45f1e5544742fab5e8, as the layer that the target gives names it; empty: every call of the layer and of the layers above it
+target=the layers from a root to the layer where the rate applies, in Rate.target; empty: every call of the slot

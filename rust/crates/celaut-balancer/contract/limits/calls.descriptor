@@ -1,0 +1,19 @@
+tags: calls, rate limit
+
+A limit of the node: the most calls of one client in a window of time.
+
+The value is an integer in calls. Example: 120. When a client passes the limit, the node refuses its calls for a time that the node selects.
+
+The scope is the window in seconds, as text. Example: 60. It is not empty.
+
+An absent limit is not a promise of no limit. The node is bound.
+
+=== formal
+class=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:703020954c544e666b511ee01c6feb939e99eb6a65ed0f2ac06055b41316574e
+example=with the value 120 and the scope 60, a client makes 120 calls in 50 seconds and the node lets them pass; the next call 5 seconds later finds 120 calls in the last 60 seconds, so the node refuses it, and refuses each call of the client for the time that the node selects (300 seconds by default)
+name=calls
+per=one client: the client_id of the caller; all the RPCs with client authentication count together
+refs=0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:fe8279a52856c4c948af33454b4a5eb4b160481e35f2e6d4ceb566ca97e3a88c; 0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:48d32b7890f788cf6043451c2bdc3d03a323e1ebc3174d7263ad30fbdc82dfcf
+rule=The node counts the calls of the client that it let pass in the last scope seconds. A call that finds value calls in that count is refused, and then the node refuses each call of the client for a time that the node selects, and after that time it counts from 0.
+scope=the window, in seconds, base 10, in the characters of the concept 0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:f395b883f128b87f2291668a24b36ce95c6ef0f48311fd45f1e5544742fab5e8; not empty
+unit=calls
