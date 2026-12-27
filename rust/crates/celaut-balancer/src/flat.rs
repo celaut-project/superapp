@@ -1,13 +1,13 @@
 //! The flat form of a formal: one text part that holds the authoring text.
 //!
 //! On the wire a formal is a list of parts, and a reference part names an entry of the bibliography of
-//! the artifact (`celaut.FormalPart`). The balancer has no bibliography. The client reads each formal
+//! the artifact (`celaut.Descriptor.Part`). The balancer has no bibliography. The client reads each formal
 //! through the bibliography of its artifact one time, when it takes the message in, and writes the
 //! authoring text back as one text part (`celaut_wire::formal::Bibliography::flatten`). The balancer reads
 //! this flat form. The authoring text of a known descriptor is one of the constants of
-//! [`crate::descriptors`].
+//! [`crate::descriptors`], or the formal of a file of [`crate::known`].
 
-use celaut_proto::celaut::{formal_part::Part, FormalPart};
+use celaut_proto::celaut::{descriptor::part::Part, descriptor::Part as FormalPart};
 
 /// The authoring text of a flat formal. A formal with a reference part is not flat: it gives `None`, so
 /// it is never equal to a known descriptor.

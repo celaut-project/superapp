@@ -45,11 +45,12 @@ pub mod filter;
 pub mod flat;
 pub mod funding;
 pub mod integer_text;
+pub mod known;
 pub mod quantities;
 pub mod terms;
 
 pub use closing::{interruption_class, next_open, on_close, schedule_closed, Interruption};
-pub use filter::{arch_from_tags, ask_of, request_misfit, Misfit, ServiceAsk};
+pub use filter::{ask_of, request_misfit, Misfit, ServiceAsk};
 pub use funding::{balance_for_periods, funded_life_seconds, funding_sum_mu, PriceBound};
 pub use quantities::{Score, Sysresources};
 
@@ -123,11 +124,7 @@ pub fn erg_rate(peer: &Peer) -> Result<u128, BalancerError> {
         let Some(contract) = &rate.contract else {
             continue;
         };
-        let on_ergo = contract
-            .ledger
-            .as_ref()
-            .and_then(|l| l.tags.first())
-            .is_some_and(|t| ledger_chain(t) == "ergo");
+        let on_ergo = contract.ledger.as_ref().and_then(known::ledger_chain) == Some("ergo");
         let erg = contract
             .xattrs
             .iter()

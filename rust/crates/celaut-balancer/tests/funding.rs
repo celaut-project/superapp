@@ -21,8 +21,7 @@ fn mu(v: &Value) -> Option<u128> {
 fn term(formal: &str, value: &[u8]) -> Policy {
     Policy {
         descriptor: Some(Descriptor {
-            formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
-            ..Default::default()
+            parts: celaut_balancer::flat::from_authoring(formal.as_bytes()),
         }),
         value: value.to_vec(),
     }
