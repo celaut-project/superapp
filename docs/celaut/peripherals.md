@@ -185,8 +185,7 @@ sensitive.
 
 | Condition | Part | Colour | Buttons |
 |---|---|---|---|
-| The service has a network of egress (`*`, `pow:`, a host name) | "The service can send what it hears or sees out of the node", with the exits | Red | **Deny** (filled, focused); "Allow" in red text |
-| The service has a network on the node | "The service shares networks on the node", with the networks | Text colour | Allow |
+| The service has a network. Each kind is egress, also a network of celaut instances ([env-variables.md](env-variables.md) section 3.1) | "The service can send what it hears or sees out of the node", with the exits | Red | **Deny** (filled, focused); "Allow" in red text |
 | The node is not fully trusted | "This node can read the stream", with its address | Text colour (or red, decision 2) | Allow |
 | Always | The peripheral, the format and the rate, the estimate of MU per hour, the purpose that the service gave | Text colour | |
 
@@ -251,8 +250,7 @@ upload of the phone (section 2.2).
 | Risk | Reduction |
 |---|---|
 | The node that runs the instance reads all the media. TLS ends at the node; the instance is in a VM of the node, so the operator can read its memory too. Encryption from end to end does not help here | Trusted nodes only for camera and microphone (decision 2), and the review card of section 3.2 |
-| The service sends the media out of the node (egress) | The red part of the review, **Deny** first. The app reads `Service.network` before a grant |
-| The service shares the media with other instances on the node (on-node networks) | The grey part of the review, with the network names |
+| The service sends the media out of the node (egress), also to other instances of its networks | The red part of the review, **Deny** first. The app reads `Service.network` before a grant |
 | The service is not the program that its hash says | Not solved: nodo has no attestation. The receipts give evidence of the bytes, not of the program. The reputation of the service in the catalog is the only signal |
 | The stream goes on after the user forgets it | Short lifetimes (section 3.1), the bar, the notification with Stop all, the end with the conversation |
 | An instance starts the camera or the microphone in the background | Not possible on Android 14 and later (while-in-use), and the app opens a stream only after a grant |
