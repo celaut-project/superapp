@@ -11423,17 +11423,11 @@ abstract class AppLocalizations {
   /// **'any address'**
   String get celautEnvEgressAnyAddress;
 
-  /// No description provided for @celautEnvNetworksTitle.
+  /// No description provided for @celautEnvEgressInstances.
   ///
   /// In en, this message translates to:
-  /// **'The service shares networks on the node'**
-  String get celautEnvNetworksTitle;
-
-  /// No description provided for @celautEnvNetworksBody.
-  ///
-  /// In en, this message translates to:
-  /// **'This service can connect to other services on the node, in the networks: {networks}. It can give them your sensitive values.'**
-  String celautEnvNetworksBody(String networks);
+  /// **'instances of the network {name}, also outside the node'**
+  String celautEnvEgressInstances(String name);
 
   /// No description provided for @celautEnvNodesTitle.
   ///

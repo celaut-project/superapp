@@ -406,11 +406,11 @@ void main() {
       expect(find.byKey(const Key('env-warn-egress')), findsNothing);
     });
 
-    testWidgets('a service with a network on the node warns for a sensitive value', (tester) async {
+    testWidgets('a service with a network of celaut instances warns of egress for a sensitive value', (tester) async {
       store.values['API_KEY'] = 'sk-live';
       await open(tester, networks: [_net('celaut-instances', 'name=postgres')]);
       await pickApiKey(tester);
-      expect(find.byKey(const Key('env-warn-networks')), findsOneWidget);
+      expect(find.byKey(const Key('env-warn-egress')), findsOneWidget);
     });
 
     testWidgets('a value that is not sensitive gets no warning', (tester) async {

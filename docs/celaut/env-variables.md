@@ -85,18 +85,20 @@ A value that the user gives is read by the node, and by the service. If the serv
 networks, it can send the value to the peers of those networks. The app cannot see what a
 service does with a value, but it knows where the service may connect, from `Service.network`
 (`app/lib/celaut/egress.dart`, `egressOf`; the first version is from PR #50). The rule of each
-kind of network (the file of nodo that the domain is, `networks/`) is the rule of the node (nodo `network_policy.direct_egress_reason`):
+kind of network (the file of nodo that the domain is, `networks/`) follows the sources that the node resolves it from (nodo
+`networks.resolve_network`):
 
 | Kind | Where the traffic goes | Warning |
 |---|---|---|
 | `all-addresses` | Every address | Egress |
 | `proof-of-work` | The peers of that chain | Egress |
 | `host-name` | The host of the line `host=` | Egress |
-| `celaut-instances` (the line `name=`) | The instances of this node and of the peers that it knows | Normal |
+| `celaut-instances` (the line `name=`) | The instances of this node and of the peers that it knows, and the addresses that the operator configured | Egress |
 | A kind that the app does not know | Unknown | Egress |
 
-A node operator can also give a network addresses of its own (seeds); the app cannot see that, so
-a network of celaut instances with seeds still shows the normal warning.
+A network of celaut instances is egress because its members can be outside the node: the node
+asks the peers that it knows and reads the addresses of its configuration. The app cannot see
+which members there will be, so each such network shows the egress warning, with its name.
 
 A variable that a network parameter takes by `${NAME}` (section 1) shows one more line on its
 question: "This variable sets where the service connects", because its value chooses the
@@ -140,7 +142,6 @@ one card, with one part for each condition that applies:
 | Condition | Part | Colour | Buttons |
 |---|---|---|---|
 | A network of egress | "Your sensitive values can leave the node", with the exits (`any address` for `*`) | Red card | **Deny** (filled, focused) cancels the launch; "Send the values and run" (red text) |
-| A network on the node | "The service shares networks on the node", with the networks | Text colour, grey border | Run |
 | A node that can start the service and is not trusted | "Nodes that you do not fully trust", with their addresses | Text colour, grey border | Run |
 
 Only egress is red: the accent of the Celaut palettes is close to red, so the other parts use the colour of the text. The parts are on one page: there is no chain of dialogs. With egress, the other parts are red
@@ -234,8 +235,8 @@ The checks are in `celaut-client` (`env.rs`, `db.rs`, `service_info.rs`), `walle
 - Cancel on a question sends no request. The values are not in an error message or a log.
 - Section 3.2: an old variable is sensitive and an old node is not trusted; a value that is not
   sensitive gives no warning, also with egress and an untrusted node; egress is a red card and
-  Deny is the filled, focused button and gives null; a network on the node is a normal
-  warning that names it; a trusted node gets no node warning; all the conditions are one page
+  Deny is the filled, focused button and gives null; a network of celaut instances is egress
+  and the card names it; a trusted node gets no node warning; all the conditions are one page
   (`celaut_egress_test.dart`, `celaut_env_test.dart`, `celaut_known_nodes_test.dart`,
   `celaut_run_section_test.dart`).
 - The declaration is read after a filesystem of 300 000 bytes, with chunks of 1 byte to 1 MiB
@@ -257,8 +258,7 @@ The checks are in `celaut-client` (`env.rs`, `db.rs`, `service_info.rs`), `walle
 - Save a typed value into the container from the question (section 3). Decided 2026-11-01,
   built in 0.1.30 (`EnvTyped.save`, the switch `env-typed-save`).
 - Section 3.2, for Josemi: the defaults (container sensitive, typed not); Deny ends the launch
-  (an alternative: Deny goes back to the questions, so the user can skip the value); a network with
-  operator seeds shows as a network of instances; "Run only on trusted nodes" for a launch with
-  sensitive values is not built.
+  (an alternative: Deny goes back to the questions, so the user can skip the value); "Run only on
+  trusted nodes" for a launch with sensitive values is not built.
 - A service of more than 128 MiB that is on a node that does not skip blocks, and not in the library, cannot be read for
   its declaration. The user can load the file, or run with no variables.

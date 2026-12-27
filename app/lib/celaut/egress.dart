@@ -4,13 +4,13 @@ import 'launcher.dart' show wouldAskToStart;
 
 /// Where a service can send what it is given, by the networks that it declares
 /// (`Service.network`, `docs/celaut/env-variables.md`, section 3.1). The first version is
-/// from PR #50 (`egressOf`); the rule of each kind of network follows the node (nodo
-/// `network_policy.direct_egress_reason`).
+/// from PR #50 (`egressOf`). The rule of each kind of network follows the sources that the
+/// node resolves it from (nodo `networks.resolve_network`).
 class EgressReport {
   const EgressReport({
     this.anyAddress = false,
     this.hosts = const [],
-    this.local = const [],
+    this.instances = const [],
     this.steered = const {},
   });
 
@@ -21,19 +21,18 @@ class EgressReport {
   /// not know: what the service can connect to, outside the node. Without repeats, in order.
   final List<String> hosts;
 
-  /// The networks of celaut instances (`celaut-instances`), by their name: the instances
-  /// of this node and of the peers that it knows. Without repeats, in order.
-  final List<String> local;
+  /// The networks of celaut instances (`celaut-instances`), by their name. Their members
+  /// are instances of this node, instances of the peers that it knows and the addresses
+  /// that its operator configured, so they are outside the node too. Without repeats, in
+  /// order.
+  final List<String> instances;
 
   /// The variables that a network parameter takes by `${NAME}` (the node uses their value
   /// to resolve the domain), by name: the destination that the value chooses.
   final Map<String, List<String>> steered;
 
   /// True if what the service is given can leave the node.
-  bool get egress => anyAddress || hosts.isNotEmpty;
-
-  /// True if the service declares any network.
-  bool get exposed => egress || local.isNotEmpty;
+  bool get egress => anyAddress || hosts.isNotEmpty || instances.isNotEmpty;
 }
 
 final _variableRef = RegExp(r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}');
@@ -46,13 +45,12 @@ String _valueOf(String value, String key) {
   return '';
 }
 
-/// Read the exits of a service from its networks, by the kind of each one. A kind that the
-/// app does not know counts as an exit. A node operator can give a network of celaut
-/// instances addresses of its own (seeds); the app cannot see that.
+/// Read the exits of a service from its networks, by the kind of each one. Each network is
+/// an exit, also one of a kind that the app does not know.
 EgressReport egressOf(List<NetworkView> networks) {
   var anyAddress = false;
   final hosts = <String>[];
-  final local = <String>[];
+  final instances = <String>[];
   final steered = <String, List<String>>{};
   void add(List<String> list, String name) {
     if (!list.contains(name)) list.add(name);
@@ -70,7 +68,7 @@ EgressReport egressOf(List<NetworkView> networks) {
       case 'celaut-instances':
         final name = _valueOf(n.value, 'name');
         if (name.isNotEmpty) label = name;
-        add(local, label);
+        add(instances, label);
       default:
         add(hosts, label);
     }
@@ -79,7 +77,7 @@ EgressReport egressOf(List<NetworkView> networks) {
       add(steered.putIfAbsent(m.group(1)!, () => []), label);
     }
   }
-  return EgressReport(anyAddress: anyAddress, hosts: hosts, local: local, steered: steered);
+  return EgressReport(anyAddress: anyAddress, hosts: hosts, instances: instances, steered: steered);
 }
 
 /// A node that can get the start request, and so the values (`launchService`).
@@ -116,7 +114,7 @@ class EnvWarnings {
     this.egress = false,
     this.anyAddress = false,
     this.hosts = const [],
-    this.local = const [],
+    this.instances = const [],
     this.untrusted = const [],
   });
 
@@ -132,7 +130,7 @@ class EnvWarnings {
       egress: report.egress,
       anyAddress: report.anyAddress,
       hosts: report.hosts,
-      local: report.local,
+      instances: report.instances,
       untrusted: [for (final n in nodes) if (!n.trusted) n],
     );
   }
@@ -143,11 +141,11 @@ class EnvWarnings {
   final bool anyAddress;
   final List<String> hosts;
 
-  /// Networks that stay on the node: a normal warning.
-  final List<String> local;
+  /// The networks of celaut instances ([EgressReport.instances]).
+  final List<String> instances;
 
   /// The nodes that can start the service and that the user did not mark as trusted.
   final List<EnvTargetNode> untrusted;
 
-  bool get any => egress || local.isNotEmpty || untrusted.isNotEmpty;
+  bool get any => egress || untrusted.isNotEmpty;
 }

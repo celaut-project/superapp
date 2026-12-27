@@ -27,10 +27,8 @@ QuoteView _quote(String peer, {String credit = '', String cost = '10'}) => Quote
 
 void main() {
   group('egressOf', () {
-    test('no network: nothing leaves and nothing is shared', () {
-      final r = egressOf(const []);
-      expect(r.egress, isFalse);
-      expect(r.exposed, isFalse);
+    test('no network: nothing leaves', () {
+      expect(egressOf(const []).egress, isFalse);
     });
 
     test('the exits and the groups, each once, in order', () {
@@ -44,20 +42,22 @@ void main() {
       ]);
       expect(r.anyAddress, isTrue);
       expect(r.hosts, ['api.example.com', 'proof-of-work']);
-      expect(r.local, ['postgres']);
+      expect(r.instances, ['postgres']);
       expect(r.egress, isTrue);
     });
 
-    test('a group with the name of a host stays on the node: the kind decides, not the name', () {
+    test('a network of celaut instances is an exit: its members can be outside the node', () {
       final r = egressOf([_group('db.example.org')]);
+      expect(r.egress, isTrue);
+      expect(r.anyAddress, isFalse);
       expect(r.hosts, isEmpty);
-      expect(r.local, ['db.example.org']);
+      expect(r.instances, ['db.example.org']);
     });
 
     test('a kind that the app does not know counts as an exit', () {
       final r = egressOf([_net('unknown 0123456789ab', 'name=postgres'), _net('')]);
       expect(r.hosts, ['unknown 0123456789ab', 'unknown']);
-      expect(r.local, isEmpty);
+      expect(r.instances, isEmpty);
     });
 
     test('a variable that a network takes by name steers that network', () {
@@ -97,7 +97,7 @@ void main() {
       final w = EnvWarnings.of(sensitive: true, report: report, nodes: [trusted, untrusted]);
       expect(w.egress, isTrue);
       expect(w.anyAddress, isTrue);
-      expect(w.local, ['postgres']);
+      expect(w.instances, ['postgres']);
       expect(w.untrusted.map((n) => n.address), ['a:1']);
     });
 

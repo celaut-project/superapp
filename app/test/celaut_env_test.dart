@@ -464,7 +464,7 @@ void main() {
       NetworkView(kind: 'all-addresses', value: '', protocol: []),
       NetworkView(kind: 'host-name', value: 'host=api.example.com\nport=443', protocol: []),
     ];
-    const local = [NetworkView(kind: 'celaut-instances', value: 'name=postgres', protocol: [])];
+    const group = [NetworkView(kind: 'celaut-instances', value: 'name=postgres', protocol: [])];
     const untrusted = [EnvTargetNode(peerId: 'aa', address: 'other.example:1', trusted: false)];
     const trusted = [EnvTargetNode(peerId: 'bb', address: 'mine.example:1', trusted: true)];
 
@@ -555,21 +555,19 @@ void main() {
       expect(result!.single.text, 'x');
     });
 
-    testWidgets('networks on the node only: a normal warning that names them, and Run as usual', (tester) async {
+    testWidgets('a network of celaut instances only: the red warning names it, and Deny is the default', (tester) async {
       final c = _Container()..values['OPENAI_KEY'] = 'sk';
-      await ask(tester, () async {
+      final result = await ask(tester, () async {
         await pickContainer(tester);
-        expect(find.byKey(const Key('env-warning-egress')), findsNothing);
-        expect(find.byKey(const Key('env-warning')), findsOneWidget);
-        final box = tester.widget<Container>(find.byKey(const Key('env-warning'))).decoration! as BoxDecoration;
-        expect((box.border! as Border).top.color, isNot(rust), reason: 'only egress is red');
-        expect(find.byKey(const Key('env-warn-networks')), findsOneWidget);
-        expect(find.textContaining('in the networks: postgres.'), findsOneWidget);
+        final card = find.byKey(const Key('env-warning-egress'));
+        expect(card, findsOneWidget);
+        expect(find.byKey(const Key('env-warn-egress')), findsOneWidget);
+        expect(find.textContaining('instances of the network postgres, also outside the node'), findsOneWidget);
         expect(find.byKey(const Key('env-warn-nodes')), findsNothing, reason: 'the node is trusted');
-        expect(find.byKey(const Key('env-deny')), findsNothing);
-        expect(tester.widget(find.byKey(const Key('env-run'))), isA<FilledButton>());
-        await run(tester);
-      }, c: c, variables: declared, networks: local, nodes: trusted);
+        await tester.tap(find.byKey(const Key('env-deny')));
+        await tester.pumpAndSettle();
+      }, c: c, variables: declared, networks: group, nodes: trusted);
+      expect(result, isNull);
     });
 
     testWidgets('an untrusted node: a warning that names it; a trusted node gets none', (tester) async {
@@ -596,14 +594,14 @@ void main() {
         await pickContainer(tester);
         expect(find.byType(AlertDialog), findsNothing);
         expect(find.byKey(const Key('env-warn-egress')), findsOneWidget);
-        expect(find.byKey(const Key('env-warn-networks')), findsOneWidget);
+        expect(find.textContaining('instances of the network postgres'), findsOneWidget);
         expect(find.byKey(const Key('env-warn-nodes')), findsOneWidget);
-        // Three warnings make a long page: the button can be under the fold.
+        // Two warnings make a long page: the button can be under the fold.
         await tester.ensureVisible(find.byKey(const Key('env-deny')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('env-deny')));
         await tester.pumpAndSettle();
-      }, c: c, variables: declared, networks: [...egress, ...local], nodes: untrusted);
+      }, c: c, variables: declared, networks: [...egress, ...group], nodes: untrusted);
     });
 
     testWidgets('a variable that a network takes by name says that it sets where the service connects', (tester) async {
