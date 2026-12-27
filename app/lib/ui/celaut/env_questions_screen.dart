@@ -426,7 +426,7 @@ class _EnvQuestionsScreenState extends State<EnvQuestionsScreen> {
     final colors = ArgusColors.of(context);
     final v = widget.declared[i];
     final usable = envNameProblem(v.name) == null;
-    final text = v.prose.isNotEmpty ? v.prose : (v.tags.isNotEmpty ? v.tags.join(', ') : l.celautEnvAskNoText);
+    final text = v.description.isNotEmpty ? v.description : (v.format.isNotEmpty ? v.format : l.celautEnvAskNoText);
     final chosen = _answers[i];
     return [
       Text(
@@ -599,7 +599,11 @@ class _EnvQuestionsScreenState extends State<EnvQuestionsScreen> {
     // so that red keeps its meaning. The accent of the Celaut palettes is close to red.
     final normal = Theme.of(context).colorScheme.onSurface;
     final border = w.egress ? rust : Theme.of(context).colorScheme.outline;
-    final exits = [if (w.anyAddress) l.celautEnvEgressAnyAddress, ...w.hosts].join(', ');
+    final exits = [
+      if (w.anyAddress) l.celautEnvEgressAnyAddress,
+      ...w.hosts,
+      ...w.instances.map(l.celautEnvEgressInstances),
+    ].join(', ');
     return Container(
       key: Key(w.egress ? 'env-warning-egress' : 'env-warning'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -619,14 +623,6 @@ class _EnvQuestionsScreenState extends State<EnvQuestionsScreen> {
               color: red,
               title: l.celautEnvEgressTitle,
               body: l.celautEnvEgressBody(exits),
-            ),
-          if (w.local.isNotEmpty)
-            _warningBlock(
-              key: const Key('env-warn-networks'),
-              icon: Icons.hub_outlined,
-              color: w.egress ? red : normal,
-              title: l.celautEnvNetworksTitle,
-              body: l.celautEnvNetworksBody(w.local.join(', ')),
             ),
           if (w.untrusted.isNotEmpty)
             _warningBlock(

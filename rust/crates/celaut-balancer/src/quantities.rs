@@ -38,7 +38,7 @@ pub struct QuantityError(pub String);
 
 /// The authoring text of the formal of `q`, or `None` for a formal that is not flat (it has a reference).
 fn formal_of(q: &Quantity) -> Option<Vec<u8>> {
-    q.descriptor.as_ref().map_or_else(|| Some(Vec::new()), |d| crate::flat::authoring(&d.formal))
+    q.descriptor.as_ref().map_or_else(|| Some(Vec::new()), |d| crate::flat::authoring(&d.parts))
 }
 
 /// `quantities._check_formal`.
@@ -159,12 +159,11 @@ pub fn cpu_millis(sys: &Sysresources) -> Option<u64> {
 
 /// `quantities.resource`: a quantity of the resource of `formal`.
 /// The formal is flat. The wire crate writes it with the bibliography of the message when it sends it. A reader
-/// compares the structure of the formal only (`quantities._check_formal`), so tags and prose are not set.
+/// compares the structure of the formal only (`quantities._check_formal`), so it is enough.
 fn resource(formal: &str, value: u64) -> Quantity {
     Quantity {
         descriptor: Some(Descriptor {
-            formal: crate::flat::from_authoring(formal.as_bytes()),
-            ..Default::default()
+            parts: crate::flat::from_authoring(formal.as_bytes()),
         }),
         value: Some(value),
     }

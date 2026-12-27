@@ -7110,12 +7110,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get celautEnvEgressAnyAddress => 'any address';
 
   @override
-  String get celautEnvNetworksTitle =>
-      'The service shares networks on the node';
-
-  @override
-  String celautEnvNetworksBody(String networks) {
-    return 'This service can connect to other services on the node, in the networks: $networks. It can give them your sensitive values.';
+  String celautEnvEgressInstances(String name) {
+    return 'instances of the network $name, also outside the node';
   }
 
   @override

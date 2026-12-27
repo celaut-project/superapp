@@ -16,8 +16,7 @@ fn mu(n: &str) -> Option<Amount> {
 fn term(formal: &str, value: &[u8]) -> Policy {
     Policy {
         descriptor: Some(Descriptor {
-            formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
-            ..Default::default()
+            parts: celaut_balancer::flat::from_authoring(formal.as_bytes()),
         }),
         value: value.to_vec(),
     }
@@ -184,8 +183,9 @@ fn ergo_rate(token: &str, rate: &str) -> ContractRate {
     ContractRate {
         contract: Some(Contract {
             ledger: Some(Descriptor {
-                tags: vec!["ergo-mainnet".into()],
-                ..Default::default()
+                parts: celaut_balancer::flat::from_authoring(
+                    celaut_balancer::known::formal("ledgers/ergo-mainnet").unwrap(),
+                ),
             }),
             xattrs: vec![BytesKeyValue {
                 key: "token_id".into(),
@@ -454,9 +454,7 @@ fn a_contract_with_a_protocol_still_gives_the_erg_rate() {
     // read from the xattrs, and the protocol does not change the rate.
     let mut rate = ergo_rate("ERG", "4");
     rate.contract.as_mut().unwrap().protocol = Some(Descriptor {
-        tags: vec!["ergo-p2pk".into()],
-        prose: String::new(),
-        formal: celaut_balancer::flat::from_authoring(b"payment.kind=p2pk"),
+        parts: celaut_balancer::flat::from_authoring(b"payment.kind=p2pk"),
     });
     let peer = Peer {
         payment_contracts: vec![rate],
@@ -474,9 +472,7 @@ fn a_service_with_policies_is_ranked_like_any_other() {
     let filesystem = Filesystem {
         policies: vec![Policy {
             descriptor: Some(Descriptor {
-                tags: vec!["read_mode".into()],
-                prose: String::new(),
-                formal: celaut_balancer::flat::from_authoring(b"read_mode"),
+                parts: celaut_balancer::flat::from_authoring(b"read_mode"),
             }),
             value: b"ro".to_vec(),
         }],

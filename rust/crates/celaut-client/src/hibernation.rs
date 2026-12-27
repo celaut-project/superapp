@@ -220,7 +220,7 @@ fn rate(peer: &Peer, formal: &str) -> Option<u128> {
                 && r.target.is_empty()
                 && r.descriptor
                     .as_ref()
-                    .is_some_and(|d| celaut_balancer::flat::text_bytes(&d.formal) == formal.as_bytes())
+                    .is_some_and(|d| celaut_balancer::flat::text_bytes(&d.parts) == formal.as_bytes())
         })
         .and_then(|r| r.value.as_ref())
         .and_then(|a| celaut_wire::integer_text::integer_of(a.n.trim()))
@@ -233,7 +233,7 @@ fn scarcity_max(peer: &Peer) -> Option<u128> {
     let promise = peer.promises.iter().rev().find(|p| {
         p.descriptor
             .as_ref()
-            .is_some_and(|d| celaut_balancer::flat::text_bytes(&d.formal) == SCARCITY_MAX.as_bytes())
+            .is_some_and(|d| celaut_balancer::flat::text_bytes(&d.parts) == SCARCITY_MAX.as_bytes())
     })?;
     let text = std::str::from_utf8(&promise.value).ok()?;
     celaut_wire::integer_text::integer_of(text).filter(|n| *n >= 1)
@@ -342,8 +342,7 @@ mod tests {
         Peer {
             promises: vec![Policy {
                 descriptor: Some(Descriptor {
-                    formal: celaut_balancer::flat::from_authoring(SCARCITY_MAX.as_bytes()),
-                    ..Default::default()
+                    parts: celaut_balancer::flat::from_authoring(SCARCITY_MAX.as_bytes()),
                 }),
                 value: value.as_bytes().to_vec(),
             }],
@@ -358,8 +357,7 @@ mod tests {
         let with = |n: &str| Peer {
             rates: vec![Rate {
                 descriptor: Some(Descriptor {
-                    formal: celaut_balancer::flat::from_authoring(DISK_TIME.as_bytes()),
-                    ..Default::default()
+                    parts: celaut_balancer::flat::from_authoring(DISK_TIME.as_bytes()),
                 }),
                 value: Some(Amount { n: n.into() }),
                 ..Default::default()

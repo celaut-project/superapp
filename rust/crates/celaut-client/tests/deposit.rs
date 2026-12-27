@@ -7,6 +7,7 @@ use celaut_client::deposit::{
     check_deposit_token, find_deposit_box, unspent_boxes_url, DepositBox, DepositError, ErgPayment,
     NODO_DEFAULT_EXPLORER,
 };
+use celaut_client::payment_descriptors::{ERGO_P2PK, LEDGERS};
 use celaut_client::{ClientError, MemoryPeerStore, NodeSession};
 use celaut_proto::celaut::{
     Amount, BytesKeyValue, Client, Contract, ContractRate, Descriptor, Payment, Peer, TokenMessage,
@@ -19,33 +20,18 @@ const TOKEN: &str = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
 /// A P2PK ErgoTree: `0008cd` and a compressed public key.
 const SCRIPT_HEX: &str = "0008cd03a0f4d3b1c2e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f";
 
-/// The ledger declaration of an Ergo payment contract, as nodo makes it
-/// (`ledger_descriptors.py`, sorted `key=value` lines). Only some of the keys.
-fn ergo_formal(network: &str, binding: &str) -> Vec<u8> {
-    let mut pairs = [
-        ("asset.native".to_string(), "ERG".to_string()),
-        ("chain".to_string(), "ergo".to_string()),
-        ("network".to_string(), network.to_string()),
-        (
-            "payment.accepted".to_string(),
-            "that box exists and is unspent, in a block or in the mempool".to_string(),
-        ),
-        ("payment.deposit_token".to_string(), binding.to_string()),
-        (
-            "payment.xattr.script".to_string(),
-            "ErgoTree bytes (propositionBytes) that receive the payment".to_string(),
-        ),
-    ];
-    pairs.sort();
-    pairs
+/// The declaration of the ledger file `ledgers/<name>` of nodo; any other name is a ledger that nodo lacks.
+fn ledger(name: &str) -> Descriptor {
+    let formal = LEDGERS
         .iter()
-        .map(|(k, v)| format!("{k}={v}"))
-        .collect::<Vec<_>>()
-        .join("\n")
-        .into_bytes()
+        .find(|(n, _)| *n == name)
+        .map_or_else(|| format!("name={name}"), |(_, f)| f.to_string());
+    descriptor(formal.as_bytes())
 }
 
-const R4_BINDING: &str = "R4 of that box: Coll[Byte], UTF-8 of the deposit token";
+fn descriptor(formal: &[u8]) -> Descriptor {
+    Descriptor { parts: celaut_balancer::flat::from_authoring(formal) }
+}
 
 fn kv(key: &str, value: &[u8]) -> BytesKeyValue {
     BytesKeyValue {
@@ -54,7 +40,7 @@ fn kv(key: &str, value: &[u8]) -> BytesKeyValue {
     }
 }
 
-fn contract(tag: &str, token_id: &str, formal: Vec<u8>, script: Option<&[u8]>) -> Contract {
+fn contract(name: &str, token_id: &str, script: Option<&[u8]>) -> Contract {
     let mut xattrs = vec![
         kv("token_id", token_id.as_bytes()),
     ];
@@ -62,16 +48,8 @@ fn contract(tag: &str, token_id: &str, formal: Vec<u8>, script: Option<&[u8]>) -
         xattrs.push(kv("script", s));
     }
     Contract {
-        ledger: Some(Descriptor {
-            tags: vec![tag.into()],
-            prose: "Ergo mainnet.".into(),
-            formal: celaut_balancer::flat::from_authoring(&formal),
-        }),
-        protocol: Some(Descriptor {
-            tags: vec!["ergo-p2pk".into()],
-            prose: "Pay to a public key.".into(),
-            formal: celaut_balancer::flat::from_authoring(b"payment.kind=p2pk: proveDlog(decodePoint())"),
-        }),
+        ledger: Some(ledger(name)),
+        protocol: Some(descriptor(ERGO_P2PK.as_bytes())),
         xattrs,
     }
 }
@@ -90,12 +68,7 @@ fn script() -> Vec<u8> {
 }
 
 fn erg_contract() -> Contract {
-    contract(
-        "ergo-mainnet",
-        "ERG",
-        ergo_formal("mainnet", R4_BINDING),
-        Some(&script()),
-    )
+    contract("ergo-mainnet", "ERG", Some(&script()))
 }
 
 fn peer_with(rates: Vec<ContractRate>) -> Peer {
@@ -110,12 +83,11 @@ fn the_erg_contract_is_kept_without_a_change() {
     let token_contract = contract(
         "ergo-mainnet",
         "03faf2cb329f2e90d6d23b58d91bbb6c046aa143261cc21f52fbe2824bfcbf04",
-        ergo_formal("mainnet", R4_BINDING),
         Some(&script()),
     );
     let peer = peer_with(vec![
         rate(
-            contract("bitcoin-mainnet", "BTC", Vec::new(), Some(b"\x00\x14")),
+            contract("bitcoin-mainnet", "BTC", Some(b"\x00\x14")),
             "1400000",
         ),
         rate(token_contract, "5"),
@@ -136,12 +108,12 @@ fn a_node_without_a_usable_erg_contract_is_refused() {
         ErgPayment::of(&peer_with(vec![])).unwrap_err(),
         DepositError::NoErgContract
     );
-    let no_script = contract("ergo-mainnet", "ERG", ergo_formal("mainnet", R4_BINDING), None);
+    let no_script = contract("ergo-mainnet", "ERG", None);
     assert_eq!(
         ErgPayment::of(&peer_with(vec![rate(no_script, "1")])).unwrap_err(),
         DepositError::NoScript
     );
-    let empty_script = contract("ergo-mainnet", "ERG", ergo_formal("mainnet", R4_BINDING), Some(b""));
+    let empty_script = contract("ergo-mainnet", "ERG", Some(b""));
     assert_eq!(
         ErgPayment::of(&peer_with(vec![rate(empty_script, "1")])).unwrap_err(),
         DepositError::NoScript
@@ -154,34 +126,23 @@ fn a_node_without_a_usable_erg_contract_is_refused() {
 }
 
 #[test]
-fn only_ergo_mainnet_with_the_token_in_r4_is_paid() {
-    let cases = [
-        (ergo_formal("genesis 0123", R4_BINDING), "network"),
-        (Vec::new(), "chain"),
-        (b"chain=ergo".to_vec(), "network"),
-        (ergo_formal("mainnet", "an OP_RETURN output"), "OP_RETURN"),
-    ];
-    for (formal, what) in cases {
-        let c = contract("ergo-mainnet", "ERG", formal, Some(&script()));
-        let err = ErgPayment::of(&peer_with(vec![rate(c, "1")])).unwrap_err();
-        assert!(
-            matches!(
-                err,
-                DepositError::NotMainnet(_) | DepositError::UnknownBinding(_)
-            ),
-            "{what}: {err}"
+fn only_the_ledger_of_ergo_mainnet_is_paid() {
+    // A ledger is known by the bytes of nodo's file, not by a line of its formal.
+    for name in ["ergo-testnet", "bitcoin-mainnet"] {
+        let c = contract(name, "ERG", Some(&script()));
+        assert_eq!(
+            ErgPayment::of(&peer_with(vec![rate(c, "1")])).unwrap_err(),
+            DepositError::NoErgContract
         );
-        assert!(err.to_string().contains(what), "{what}: {err}");
     }
-    // A declaration that does not name the binding is accepted (R4 is the rule of
-    // `docs/celaut/wire.md`).
-    let unnamed = contract(
-        "ergo-mainnet",
-        "ERG",
-        b"chain=ergo\nnetwork=mainnet".to_vec(),
-        Some(&script()),
+    let mut changed = erg_contract();
+    let mut text = celaut_balancer::flat::text_bytes(&ledger("ergo-mainnet").parts);
+    text.push(b'x');
+    changed.ledger = Some(descriptor(&text));
+    assert_eq!(
+        ErgPayment::of(&peer_with(vec![rate(changed, "1")])).unwrap_err(),
+        DepositError::NoErgContract
     );
-    assert!(ErgPayment::of(&peer_with(vec![rate(unnamed, "1")])).is_ok());
 }
 
 #[test]
@@ -397,16 +358,10 @@ async fn a_refused_payment_is_an_error() {
 
 #[test]
 fn the_binding_of_the_protocol_is_checked() {
-    // nodo puts payment.deposit_token in the formal of the protocol.
     let mut bad = erg_contract();
-    bad.protocol.as_mut().unwrap().formal =
-        celaut_balancer::flat::from_authoring(b"payment.deposit_token=R5 of that box");
+    bad.protocol = Some(descriptor(b"payment.deposit_token=R5 of that box"));
     assert!(matches!(
         ErgPayment::of(&peer_with(vec![rate(bad, "1")])).unwrap_err(),
         DepositError::UnknownBinding(_)
     ));
-    let mut good = erg_contract();
-    good.protocol.as_mut().unwrap().formal =
-        celaut_balancer::flat::from_authoring(format!("payment.deposit_token={R4_BINDING}").as_bytes());
-    assert!(ErgPayment::of(&peer_with(vec![rate(good, "1")])).is_ok());
 }

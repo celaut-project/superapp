@@ -2234,11 +2234,10 @@
     }
   },
   "celautEnvEgressAnyAddress": "cualquier dirección",
-  "celautEnvNetworksTitle": "El servicio comparte redes en el nodo",
-  "celautEnvNetworksBody": "Este servicio puede conectarse a otros servicios del nodo, en las redes: {networks}. Puede darles tus valores sensibles.",
-  "@celautEnvNetworksBody": {
+  "celautEnvEgressInstances": "instancias de la red {name}, también fuera del nodo",
+  "@celautEnvEgressInstances": {
     "placeholders": {
-      "networks": {
+      "name": {
         "type": "String"
       }
     }

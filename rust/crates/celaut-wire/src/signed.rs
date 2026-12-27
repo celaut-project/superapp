@@ -149,17 +149,17 @@ pub struct Verified<M> {
 /// `body` must be the decoded `signed.body`.
 fn open_body<'a>(signed: &Signed, body: &'a Body) -> Result<Bibliography<'a>, SignedError> {
     let scheme = body.scheme.as_ref().ok_or(SignedError::EmptyScheme)?;
-    if scheme.formal.is_empty() {
+    if scheme.parts.is_empty() {
         return Err(SignedError::EmptyScheme);
     }
     let bibliography =
         Bibliography::new(&body.bibliography).map_err(|e| SignedError::BadBibliography(e.to_string()))?;
     // A reference of the scheme that no entry answers: the bibliography that the body needs is not
     // there. If it was taken out after the signing, the signature did not cover these bytes.
-    if matches!(bibliography.check_place(&scheme.formal), Err(crate::formal::FormalError::OutOfRange { .. })) {
+    if matches!(bibliography.check_place(&scheme.parts), Err(crate::formal::FormalError::OutOfRange { .. })) {
         return Err(SignedError::BadSignature);
     }
-    let is_ed25519 = crate::schema::known_scheme().is_some_and(|known| known.is_equal(&bibliography, &scheme.formal));
+    let is_ed25519 = crate::schema::known_scheme().is_some_and(|known| known.is_equal(&bibliography, &scheme.parts));
     if !is_ed25519 {
         return Err(SignedError::UnknownScheme);
     }
@@ -198,7 +198,7 @@ pub fn open(signed: &Signed) -> Result<Opened, SignedError> {
 }
 
 /// True if `context`, in the bibliography `bibliography` of its artifact, is the schema of
-/// `type_name` (nodo `src/identity/schemas.py:is_schema_of`): the structure, never the tags.
+/// `type_name` (nodo `src/identity/schemas.py:is_schema_of`): the structure.
 pub fn context_is(context: &Descriptor, bibliography: &[Descriptor], type_name: &str) -> bool {
     Bibliography::new(bibliography)
         .is_ok_and(|bibliography| crate::schema::is_schema_of(Some(context), &bibliography, type_name))
@@ -259,10 +259,12 @@ pub fn verified_body_digest(signed: &Signed) -> Result<String, SignedError> {
 /// it to choose what to read, and then calls [`verify`].
 pub fn context_type(signed: &Signed) -> Option<String> {
     let body = Body::decode(signed.body.as_slice()).ok()?;
-    body.context?
-        .tags
-        .into_iter()
-        .find(|t| t.starts_with("celaut"))
+    let context = body.context?;
+    let bibliography = Bibliography::new(&body.bibliography).ok()?;
+    // A schema names its types in the line `type=`; the first one is the root of its component.
+    let text = bibliography.authoring(&context.parts).ok()?;
+    let name = crate::schema::formal_value(&text, "type")?.split(',').next()?;
+    crate::schema::is_schema_of(Some(&context), &bibliography, name).then(|| name.to_string())
 }
 
 /// The id of a signed message: the hash of the bytes of its `Signed`, with the algorithm of
@@ -329,15 +331,15 @@ fn context_and_scheme(type_name: &str) -> Result<(Descriptor, Descriptor, Vec<De
 fn body_parts(
     catalog: &Catalog,
     type_name: &str,
-    places: Vec<&mut Vec<celaut_proto::celaut::FormalPart>>,
+    places: Vec<&mut Vec<celaut_proto::celaut::descriptor::Part>>,
 ) -> Result<(Descriptor, Descriptor, Vec<Descriptor>), String> {
     let form = crate::schema::schema_in(catalog, type_name).ok_or("unknown schema type")?;
     let mut context = form.context;
     let mut scheme = catalog.descriptor(ED25519_FILE).ok_or("no scheme ed25519")?;
     let bibliography = {
-        let mut all: Vec<&mut Vec<celaut_proto::celaut::FormalPart>> = Vec::new();
-        all.push(&mut context.formal);
-        all.push(&mut scheme.formal);
+        let mut all: Vec<&mut Vec<celaut_proto::celaut::descriptor::Part>> = Vec::new();
+        all.push(&mut context.parts);
+        all.push(&mut scheme.parts);
         for place in places {
             all.push(place);
         }
@@ -353,7 +355,7 @@ fn body_parts(
 pub fn sign_with_places<M: Message>(
     catalog: &Catalog,
     message: &mut M,
-    places: fn(&mut M) -> Vec<&mut Vec<celaut_proto::celaut::FormalPart>>,
+    places: fn(&mut M) -> Vec<&mut Vec<celaut_proto::celaut::descriptor::Part>>,
     type_name: &str,
     seed: &[u8; 32],
 ) -> Result<(Signed, String), String> {
@@ -399,16 +401,16 @@ mod tests {
         // `signatures/schemes/ed25519.descriptor`.
         assert_eq!(
             crate::formal::authoring_id(ed25519_formal()),
-            "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:5266fe4679fadcbb81a3477f1df90585a7e1285d1c2235e0e4ff7ba8554f4a09"
+            "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:663c2b95028dd326cfb14ffa9e6194b28b858e7bbc0ee5671a1587d64bdf79cc"
         );
     }
 
     #[test]
     fn a_bad_descriptor_in_the_content_is_skipped_not_refused() {
-        use celaut_proto::celaut::{formal_part::Part, FormalPart, Peer, Rate};
+        use celaut_proto::celaut::{descriptor::part::Part, descriptor::Part as FormalPart, Peer, Rate};
         // A rate whose formal names an entry that the bibliography does not have.
         let bad = Descriptor {
-            formal: vec![FormalPart { part: Some(Part::Ref(9999)) }],
+            parts: vec![FormalPart { part: Some(Part::Ref(9999)) }],
             ..Default::default()
         };
         let rate = Rate { descriptor: Some(bad.clone()), ..Default::default() };
@@ -417,7 +419,7 @@ mod tests {
         // Nodo refuses this Peer. This code reads it, and the descriptor cannot give a hash.
         let read = verify::<Peer>(&signed, "celaut.Peer", Some(&id)).unwrap();
         let bibliography = Bibliography::new(&read.bibliography).unwrap();
-        assert!(bibliography.local_hash(&bad.formal).is_err());
+        assert!(bibliography.local_hash(&bad.parts).is_err());
     }
 
     #[test]
@@ -442,22 +444,22 @@ mod tests {
         let (signed, _) = sign(&SEED);
         let mut body = Body::decode(signed.body.as_slice()).unwrap();
         let last = u32::try_from(body.bibliography.len() - 1).unwrap();
-        let remap = |parts: &mut Vec<celaut_proto::celaut::FormalPart>| {
+        let remap = |parts: &mut Vec<celaut_proto::celaut::descriptor::Part>| {
             for part in parts {
-                if let Some(celaut_proto::celaut::formal_part::Part::Ref(r)) = &mut part.part {
+                if let Some(celaut_proto::celaut::descriptor::part::Part::Ref(r)) = &mut part.part {
                     *r = last - *r;
                 }
             }
         };
         body.bibliography.reverse();
         for entry in &mut body.bibliography {
-            remap(&mut entry.formal);
+            remap(&mut entry.parts);
         }
-        remap(&mut body.scheme.as_mut().unwrap().formal);
-        remap(&mut body.context.as_mut().unwrap().formal);
+        remap(&mut body.scheme.as_mut().unwrap().parts);
+        remap(&mut body.context.as_mut().unwrap().parts);
         let bibliography = Bibliography::new(&body.bibliography).unwrap();
         let scheme = crate::schema::known_scheme().unwrap();
-        assert!(scheme.is_equal(&bibliography, &body.scheme.as_ref().unwrap().formal));
+        assert!(scheme.is_equal(&bibliography, &body.scheme.as_ref().unwrap().parts));
         assert!(crate::schema::is_schema_of(body.context.as_ref(), &bibliography, TYPE));
     }
 
@@ -535,11 +537,9 @@ mod tests {
         let (signed, _) = sign(&SEED);
         let mut body = Body::decode(signed.body.as_slice()).unwrap();
         let bibliography = Bibliography::new(&body.bibliography).unwrap();
-        let text = bibliography.authoring(&body.context.as_ref().unwrap().formal).unwrap();
+        let text = bibliography.authoring(&body.context.as_ref().unwrap().parts).unwrap();
         body.context = Some(Descriptor {
-            tags: vec![TYPE.into()],
-            prose: String::new(),
-            formal: crate::formal::normalize([crate::formal::text(&text)]),
+            parts: crate::formal::normalize([crate::formal::text(&text)]),
         });
         let body_bytes = body.encode_to_vec();
         let pair = Ed25519KeyPair::from_seed_unchecked(&SEED).unwrap();
@@ -555,9 +555,7 @@ mod tests {
         let (signed, _) = sign(&SEED);
         let mut body = Body::decode(signed.body.as_slice()).unwrap();
         body.scheme = Some(Descriptor {
-            tags: vec!["ed25519".into()],
-            prose: String::new(),
-            formal: crate::formal::normalize([crate::formal::text(b"name=other")]),
+            parts: crate::formal::normalize([crate::formal::text(b"name=other")]),
         });
         let forged = Signed {
             body: body.encode_to_vec(),
@@ -579,7 +577,7 @@ mod tests {
         // A cycle: the last entry names itself.
         let last = u32::try_from(body.bibliography.len() - 1).unwrap();
         body.bibliography.push(Descriptor {
-            formal: vec![crate::formal::text(b"x="), crate::formal::reference(last + 1)],
+            parts: vec![crate::formal::text(b"x="), crate::formal::reference(last + 1)],
             ..Default::default()
         });
         let forged = Signed { body: body.encode_to_vec(), signature: signed.signature.clone() };
@@ -587,7 +585,7 @@ mod tests {
         // A reference out of range, in an entry.
         body.bibliography.pop();
         body.bibliography.push(Descriptor {
-            formal: vec![crate::formal::reference(1000)],
+            parts: vec![crate::formal::reference(1000)],
             ..Default::default()
         });
         let forged = Signed { body: body.encode_to_vec(), signature: signed.signature };

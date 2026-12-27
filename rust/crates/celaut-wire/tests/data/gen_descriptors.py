@@ -1,4 +1,4 @@
-"""Write `src/descriptors.rs` and `tests/data/policy_vectors.json` from nodo ad575e89.
+"""Write `src/descriptors.rs` and `tests/data/policy_vectors.json` from nodo 370dcc2f.
 
 Run it from a checkout of nodo at the commit of `contract.lock`, with its python and protobuf below 7:
 
@@ -77,12 +77,12 @@ def main(rust_out, json_out):
 
     lines = []
     lines.append('''//! Descriptors of the contract that celaut-wire compares or writes. Each one is the formal of a file of
-//! `contract/descriptors/` of nodo ad575e89 (`src/utils/descriptor_file.py`: `parse`).
+//! `contract/descriptors/` of nodo 370dcc2f (`src/utils/descriptor_file.py`: `parse`).
 //!
 //! This file is written by `tests/data/gen_descriptors.py`, from the files of nodo. Do not edit it by hand.
 //!
 //! A formal on the wire is a list of parts: text, and references into a bibliography
-//! ([`crate::formal`]). A node knows a descriptor only by its structure: the tags and the prose never
+//! ([`crate::formal`]). A node knows a descriptor only by its structure: a descriptor has no names, and only its parts
 //! decide. This module gives two things for each descriptor:
 //!
 //! - the authoring text (`NAME`): the formal as text, where each reference is the id of a file. A writer
@@ -122,7 +122,7 @@ def main(rust_out, json_out):
             digest.update(entry.SerializeToString())
         vectors[name] = {
             "formals": [
-                celaut.Descriptor(formal=p.descriptor.formal).SerializeToString().hex() for p in message.policies
+                celaut.Descriptor(parts=p.descriptor.parts).SerializeToString().hex() for p in message.policies
             ],
             "entries": len(bibliography),
             "bibliography_sha3_256": digest.hexdigest(),

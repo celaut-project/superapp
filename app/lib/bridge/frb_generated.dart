@@ -7076,8 +7076,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return DeclaredVariableView(
       name: dco_decode_String(arr[0]),
-      tags: dco_decode_list_String(arr[1]),
-      prose: dco_decode_String(arr[2]),
+      format: dco_decode_String(arr[1]),
+      description: dco_decode_String(arr[2]),
     );
   }
 
@@ -7934,13 +7934,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NetworkView dco_decode_network_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return NetworkView(
-      tags: dco_decode_list_String(arr[0]),
-      prose: dco_decode_String(arr[1]),
-      formal: dco_decode_String(arr[2]),
-      protocol: dco_decode_list_layer_view(arr[3]),
+      kind: dco_decode_String(arr[0]),
+      value: dco_decode_String(arr[1]),
+      protocol: dco_decode_list_layer_view(arr[2]),
     );
   }
 
@@ -8320,12 +8319,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProtocolView dco_decode_protocol_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return ProtocolView(
-      tags: dco_decode_list_String(arr[0]),
-      prose: dco_decode_String(arr[1]),
-    );
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return ProtocolView(name: dco_decode_String(arr[0]));
   }
 
   @protected
@@ -8479,7 +8475,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return ServiceInfoView(
       prose: dco_decode_String(arr[0]),
-      architecture: dco_decode_list_String(arr[1]),
+      architecture: dco_decode_String(arr[1]),
       filesystemBytes: dco_decode_u_64(arr[2]),
       entryPath: dco_decode_list_String(arr[3]),
       resourcesAtInit: dco_decode_opt_box_autoadd_sysresources_view(arr[4]),
@@ -9372,12 +9368,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_name = sse_decode_String(deserializer);
-    var var_tags = sse_decode_list_String(deserializer);
-    var var_prose = sse_decode_String(deserializer);
+    var var_format = sse_decode_String(deserializer);
+    var var_description = sse_decode_String(deserializer);
     return DeclaredVariableView(
       name: var_name,
-      tags: var_tags,
-      prose: var_prose,
+      format: var_format,
+      description: var_description,
     );
   }
 
@@ -10643,14 +10639,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   NetworkView sse_decode_network_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_tags = sse_decode_list_String(deserializer);
-    var var_prose = sse_decode_String(deserializer);
-    var var_formal = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_value = sse_decode_String(deserializer);
     var var_protocol = sse_decode_list_layer_view(deserializer);
     return NetworkView(
-      tags: var_tags,
-      prose: var_prose,
-      formal: var_formal,
+      kind: var_kind,
+      value: var_value,
       protocol: var_protocol,
     );
   }
@@ -11182,9 +11176,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   ProtocolView sse_decode_protocol_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_tags = sse_decode_list_String(deserializer);
-    var var_prose = sse_decode_String(deserializer);
-    return ProtocolView(tags: var_tags, prose: var_prose);
+    var var_name = sse_decode_String(deserializer);
+    return ProtocolView(name: var_name);
   }
 
   @protected
@@ -11358,7 +11351,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ServiceInfoView sse_decode_service_info_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_prose = sse_decode_String(deserializer);
-    var var_architecture = sse_decode_list_String(deserializer);
+    var var_architecture = sse_decode_String(deserializer);
     var var_filesystemBytes = sse_decode_u_64(deserializer);
     var var_entryPath = sse_decode_list_String(deserializer);
     var var_resourcesAtInit = sse_decode_opt_box_autoadd_sysresources_view(
@@ -12157,8 +12150,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.name, serializer);
-    sse_encode_list_String(self.tags, serializer);
-    sse_encode_String(self.prose, serializer);
+    sse_encode_String(self.format, serializer);
+    sse_encode_String(self.description, serializer);
   }
 
   @protected
@@ -13195,9 +13188,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_network_view(NetworkView self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_String(self.tags, serializer);
-    sse_encode_String(self.prose, serializer);
-    sse_encode_String(self.formal, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.value, serializer);
     sse_encode_list_layer_view(self.protocol, serializer);
   }
 
@@ -13641,8 +13633,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_protocol_view(ProtocolView self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_String(self.tags, serializer);
-    sse_encode_String(self.prose, serializer);
+    sse_encode_String(self.name, serializer);
   }
 
   @protected
@@ -13776,7 +13767,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.prose, serializer);
-    sse_encode_list_String(self.architecture, serializer);
+    sse_encode_String(self.architecture, serializer);
     sse_encode_u_64(self.filesystemBytes, serializer);
     sse_encode_list_String(self.entryPath, serializer);
     sse_encode_opt_box_autoadd_sysresources_view(

@@ -1,0 +1,131 @@
+tags: celaut-proto-service, celaut.Service
+
+The extract of the file contract/celaut.proto for the schema of celaut.Service, celaut.Service.Clause, celaut.Service.Group, celaut.Service.Workload, celaut.Service.Workload.Dependency: the header of the file and the definition of these messages, as the file has them, with the comments, in the order of the file.
+
+The script contract/scripts/schemas.py writes this file from the source. Do not edit it. After a change to the source, run the script again.
+
+The formal is the exact bytes of the extract: 7009 bytes.
+
+License notice: the source of nodo gives no license for this file.
+
+=== formal
+syntax = "proto3";
+package celaut;
+
+// The specification of a service: its container, its API, its networks and the
+// workloads that it can start. The hash of the serialized Service is the id of the
+// service. The Service holds its own schema (field 1). Field 1 is the schema in every
+// variant of this contract.
+//
+// A Service is a requirement. A node that runs a service refuses a service with a field
+// number that it does not know, at any level of the message. A node that only stores or
+// forwards a Service keeps all its bytes, also the fields that it does not know.
+message Service {
+    // One group of identical instances that run at the same time.
+    message Workload {
+        // The service of the workload.
+        message Dependency {
+            // Known content hashes of the service, one for each hash type. They name
+            // the service of the workload. A dependency with no hash names no service:
+            // the workload accepts any service that agrees with the service field. The
+            // order has no meaning for a reader. A sender sorts the list by the type of
+            // the hash (bytes, ascending). A reader does not refuse a list for its order.
+            repeated Hash hash = 1;
+            // The full or a partial specification of the service. The resources of the
+            // workload are in service.container.resources: at_init for the start,
+            // at_most for the limit, and benchmarks for the minimum scores. A partial
+            // service can have only the resources, the architecture and the devices.
+            // The service is complete only if its hash, with the algorithm of a type in
+            // the hash field, is equal to the value of that type. A reader that knows
+            // none of these types reads the service as partial.
+            //
+            // The field has explicit presence, so a reader tells a service that is not
+            // there from a service with no fields: the second one is a partial service
+            // with no requirement.
+            optional Service service = 2;
+            // Where a party can get the full service: a list of Policy in an
+            // announcement. The descriptor of each entry defines a kind of source, and
+            // the value gives the location. For example: a file in the filesystem of
+            // this service, or a registry. A node that does not know a source ignores
+            // it, and it can get the service from a source that is not in the list. A
+            // source never changes the service that the hash field names.
+            repeated Policy sources = 3;
+        }
+
+        // The number of instances that run at the same time.
+        uint32 count = 1;
+        // The service of the instances: a hash, a service, or both. A workload with no
+        // resources in its service is always satisfiable.
+        Dependency dependency = 2;
+    }
+
+    // AND: all the workloads of the group run at the same time.
+    message Group {
+        // The workloads of the group. The order has no meaning. A reader does not refuse a
+        // list for its order.
+        repeated Workload workloads = 1;
+    }
+
+    // OR: one group of the clause is sufficient. The service chooses the group at run
+    // time.
+    message Clause {
+        // The groups of the clause. The order has no meaning. A reader does not refuse a
+        // list for its order.
+        repeated Group any_of = 1;
+    }
+
+    // The schema of this message: a requirement. It gives the full name of the type. It
+    // refers to the document of the definition of the type. That document holds the text
+    // of the messages of this schema only, with their comments. The schema also refers to
+    // the schemas of the other messages. It refers to the language of that text and of
+    // the encoding of the messages, and to the stone. The stone is the document that
+    // teaches a reader with no other knowledge to read the bytes. A reader reads this
+    // field first. It reads the other fields only if it knows the schema, or if it reads
+    // it and decides that the two schemas agree. Otherwise it does not run the service
+    // and gives the schema in the error. It has at least one part. A Service that a
+    // Dependency holds has its own schema too.
+    Descriptor schema = 1;
+    // A text that explains the service to a reader.
+    string prose = 2;
+    // The container of the service.
+    Container container = 3;
+    // The interface of the service.
+    Api api = 4;
+    // The domains where the instances of the service find their peers. The order of the
+    // list has a meaning: the position of an entry, from 0, is its number, and a setting
+    // of the service names a network by it (for example a directory that the members of
+    // a network share). A reader does not sort the list.
+    repeated Network network = 5;
+    // The descendants that the service can start later, while it runs: instances that
+    // are not this instance, unlike Container.resources. The list is an AND of clauses.
+    // A clause is an OR of groups, and a group is an AND of workloads that run at the
+    // same time. Each clause must fit on the node or on a peer that it knows. If not,
+    // the node can refuse to start the service. It is in the admission only. It has no
+    // cost. The order of the clauses has no meaning. A reader does not refuse a list for
+    // its order.
+    repeated Clause possible_environment_workload = 6;
+    // The descendants that the service needs to start, with the form of
+    // possible_environment_workload. It is in the admission, and in the cost:
+    // EstimatedCost.cost includes the builds of these children. Each child gets its
+    // balance in its own start. The order of the clauses has no meaning. A reader does
+    // not refuse a list for its order.
+    repeated Clause initial_environment_workload = 7;
+    // The bibliography of the service: the descriptors that the reference parts of the
+    // descriptors of the service point to , at any depth, also documents. The descriptors
+    // of the entries can have references too: they point into this same list. The writer
+    // selects the entries and their order. The order has no meaning for a reader. The
+    // list is a part of the bytes of the service, so the id of the service covers it, as
+    // it covers each other field. A node that stores or forwards a Service keeps the list
+    // with no change.
+    //
+    // A reader validates the list: each reference is an index in range, the graph of the
+    // references has no cycle, and each descriptor is in normal form. It refuses a
+    // service that fails this check. An entry that no reference points to has no effect.
+    //
+    // A service is self-contained: each reference of each descriptor points to an entry,
+    // so a reader with no other knowledge can read it.
+    //
+    // The rules of each bibliography are in the comment of Descriptor.
+    repeated Descriptor bibliography = 8;
+}
+0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8:48d32b7890f788cf6043451c2bdc3d03a323e1ebc3174d7263ad30fbdc82dfcf

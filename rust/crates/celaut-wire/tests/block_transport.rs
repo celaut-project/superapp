@@ -17,8 +17,8 @@ use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, BlockStore, ParseOptions, Parser, Part};
 use bee_rpc::hash::HashAlgorithm;
 use bee_rpc::skip::{SkipFilter, StreamControl};
-use celaut_proto::celaut::formal_part::Part as FormalKind;
-use celaut_proto::celaut::{Amount, Client, Descriptor, FormalPart, Payment, Peer, Signed};
+use celaut_proto::celaut::descriptor::part::Part as FormalKind;
+use celaut_proto::celaut::{Amount, Client, Descriptor, descriptor::Part as FormalPart, Payment, Peer, Signed};
 use celaut_wire::blocks::{message_buffers, payment_nodes, HeldBlocks, Node};
 use celaut_wire::catalog::Catalog;
 use celaut_wire::channel::call_on;
@@ -322,8 +322,8 @@ fn payment_with_big_text(size: usize) -> Payment {
         deposit_token: "token".into(),
         amount: Some(Amount { n: "5".into() }),
         bibliography: vec![
-            Descriptor { formal: vec![text(big)], ..Default::default() },
-            Descriptor { formal: vec![text(b"small".to_vec())], ..Default::default() },
+            Descriptor { parts: vec![text(big)] },
+            Descriptor { parts: vec![text(b"small".to_vec())] },
         ],
         ..Default::default()
     }
@@ -352,7 +352,7 @@ async fn payable_with_a_held_bibliography_sends_fewer_bytes() {
         vec![Part::new(1, payment.encode_to_vec()), Part::new(2, client.encode_to_vec())]
     };
     let mut big_text = HeldBlocks::empty();
-    if let Some(FormalKind::Text(text)) = &payment.bibliography[0].formal[0].part {
+    if let Some(FormalKind::Text(text)) = &payment.bibliography[0].parts[0].part {
         big_text.insert(text);
     }
     for (held, name) in [(HeldBlocks::empty(), "nothing"), (big_text, "the text")] {

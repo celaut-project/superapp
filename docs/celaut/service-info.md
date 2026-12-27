@@ -84,14 +84,23 @@ one, and the field counts as read.
 |---|---|
 | Follows the chat convention | a slot has `tcp`, then `http2`, then `grpc`, and `chat` above them ([chat.md](chat.md), section 3) |
 | Celaut does not support its interface | the interface is known and no port follows the convention, or there is no interface |
-| The interface could not be read | the service was too large to read from a node, or its interface was too large to decode |
+| The interface could not be read | the service was too large to read from a node, its interface was too large to decode, or no port follows the convention and a protocol kept its references, because the bibliography could not be read |
+
+A `Descriptor` has no name. The screen shows the name of the file of nodo that has the same formal
+(`celaut_balancer::known`), or `http`, `chat`, `cards` or `reels` for the formal `name=<x>`, or
+`unknown <hash>`: the first 12 hexadecimal digits of the local hash of nodo
+(`formal_parts.local_hash`), so the app and the node show the same text. This is only for a formal
+with no reference and no literal id in its text. For a formal that holds an id, the screen shows
+`unknown` alone, and the node shows a hash: the client keeps only the flat text
+(`celaut-wire/src/flat.rs`), where a reference and a literal id are the same, and they have
+different local hashes.
 
 Then, in cards: **About** (prose, architecture, the executable that the node starts, the
 configuration file, the size of the filesystem), **Resources** (at the start and at most: cores,
 memory, disk, the speed of one core), **Interface** (each slot, numbered, with its stack from bottom to top,
 `tcp → http2 → grpc → chat`, a mark on the chat slot, the prices per call), **Networks** (the domains that
-the service declares to connect to: the names, the prose, the parameters, the protocols of the
-peers, and `*` as every address), **Environment variables**, and **Other** (the protocols that it
+the service declares to connect to: the kind of each one, its parameters and the protocols of the
+peers; `all-addresses` shows as every address), **Environment variables**, and **Other** (the protocols that it
 expects from the node, and the instances that it can start).
 
 It opens from the confirmation of a launch ("Service details"), from the info page of an

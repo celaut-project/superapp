@@ -2,10 +2,10 @@
 
 use bdk_wallet::bitcoin::Network;
 
-/// A Bitcoin network. The names are the ones of nodo's ledger declaration (`network=`
-/// in `Contract.ledger.formal`) and of `ledgers.bitcoin.NETWORK`. nodo's `testnet` is
-/// testnet4 (BIP-94): its ledger `bitcoin-testnet` names the first block of
-/// `CTestNet4Params`.
+/// A Bitcoin network. The names are the ends of the names of nodo's ledger files
+/// (`ledgers/bitcoin-<name>.descriptor`) and the values of `ledgers.bitcoin.NETWORK`.
+/// nodo's `testnet` is testnet4 (BIP-94): the file `bitcoin-testnet` names the first block
+/// of `CTestNet4Params`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BtcNetwork {
     Mainnet,

@@ -13,7 +13,7 @@ import 'package:argus_wallet/ui/celaut/service_info_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-ProtocolView _p(List<String> tags, [String prose = '']) => ProtocolView(tags: tags, prose: prose);
+ProtocolView _p(String name) => ProtocolView(name: name);
 LayerView _layer(List<ProtocolView> path) => LayerView(protocol: path.first,
     above: path.length == 1 ? [] : [_layer(path.sublist(1))]);
 
@@ -32,7 +32,7 @@ ServiceInfoView _full({
   List<WorkloadView>? workloads,
 }) => ServiceInfoView(
   prose: 'An echo service for the tests',
-  architecture: const ['linux/arm64'],
+  architecture: 'linux/arm64',
   filesystemBytes: BigInt.from(536 * 1024 * 1024),
   entryPath: const ['usr', 'bin', 'echo'],
   resourcesAtInit: _res(
@@ -42,24 +42,24 @@ ServiceInfoView _full({
     bench: const [NamedValueView(key: 'int_ops_per_sec', value: '1000000')],
   ),
   resourcesAtMost: _res(mem: 512 * 1024 * 1024),
-  nodeProtocols: [_layer([_p(['grpc'])])],
+  nodeProtocols: [_layer([_p('grpc')])],
   environment: const [
-    DeclaredVariableView(name: 'API_KEY', tags: ['text'], prose: 'The key of the API'),
-    DeclaredVariableView(name: 'MODE', tags: ['text'], prose: ''),
+    DeclaredVariableView(name: 'API_KEY', format: 'text', description: 'The key of the API'),
+    DeclaredVariableView(name: 'MODE', format: 'text', description: ''),
   ],
   slots: [
     ApiSlotView(
       port: 8080,
-      protocol: [_layer([_p(['tcp']), _p(['http2']), _p(['grpc']), _p(['chat'], 'A chat service')])],
-      rates: [RateView(descriptor: _p(['per-call']), target: [_p(['tcp']), _p(['http2']), _p(['grpc'])],
+      protocol: [_layer([_p('tcp'), _p('http2'), _p('grpc'), _p('chat')])],
+      rates: [RateView(descriptor: _p('per-call'), target: [_p('tcp'), _p('http2'), _p('grpc')],
           scope: 'send', value: '5')],
       chat: chatSlot,
     ),
-    ApiSlotView(port: 53, protocol: [_layer([_p(['udp'])])], rates: [], chat: false),
+    ApiSlotView(port: 53, protocol: [_layer([_p('udp')])], rates: [], chat: false),
   ],
   networks: [
-    NetworkView(tags: const ['api.example.org'], prose: 'The API', formal: 'pow.chain=ergo', protocol: [_layer([_p(['https'])])]),
-    const NetworkView(tags: ['*'], prose: '', formal: '', protocol: []),
+    NetworkView(kind: 'host-name', value: 'host=api.example.org', protocol: [_layer([_p('https')])]),
+    const NetworkView(kind: 'all-addresses', value: '', protocol: []),
   ],
   workloads: workloads ??
       [WorkloadView(initial: false, clause: 0, group: 0, groups: 1, count: 3, resources: _res(cores: 2), hasDependency: true)],
@@ -73,7 +73,7 @@ ServiceInfoView _full({
 
 ServiceInfoView _empty() => ServiceInfoView(
   prose: '',
-  architecture: const [],
+  architecture: '',
   filesystemBytes: BigInt.zero,
   entryPath: const [],
   nodeProtocols: const [],
@@ -120,12 +120,10 @@ void main() {
     expect(find.byKey(const Key('service-info-chat-8080')), findsOneWidget);
     expect(find.byKey(const Key('service-info-chat-53')), findsNothing);
     expect(find.text('tcp → http2 → grpc → chat'), findsOneWidget);
-    expect(find.text('A chat service'), findsOneWidget);
     expect(find.text('per-call: tcp → http2 → grpc / send = 5'), findsOneWidget);
     // The networks that the service declares.
-    expect(find.text('api.example.org'), findsOneWidget);
-    expect(find.text('The API'), findsOneWidget);
-    expect(find.text('pow.chain=ergo'), findsOneWidget);
+    expect(find.text('host-name'), findsOneWidget);
+    expect(find.text('host=api.example.org'), findsOneWidget);
     expect(find.text(l.serviceInfoPeersSpeak('https')), findsOneWidget);
     expect(find.text(l.serviceInfoAnyAddress), findsOneWidget);
     // The environment variables.
@@ -197,7 +195,7 @@ void main() {
   testWidgets('a service that was too large to read shows only what came first, and no "none"', (tester) async {
     final info = ServiceInfoView(
       prose: 'Big',
-      architecture: const ['linux/arm64'],
+      architecture: 'linux/arm64',
       filesystemBytes: BigInt.zero,
       entryPath: const [],
       nodeProtocols: const [],

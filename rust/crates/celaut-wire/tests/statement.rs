@@ -695,11 +695,10 @@ fn the_rates_come_from_the_peer_by_their_formal() {
         Rates::from_peer(&peer(vec![rate(RATE_STATEMENT_QUERY, "100")]), common::universe()),
         None
     );
-    // The tags do not name a rate: only the formal does.
-    let mut by_tag = rate("name=other", "100");
-    by_tag.descriptor.as_mut().unwrap().tags = vec!["statement-query".into()];
+    // A formal that says the name is not the rate: only the formal of the file is.
+    let by_name = rate("name=statement-query", "100");
     assert_eq!(
-        Rates::from_peer(&peer(vec![by_tag, rate(RATE_STATEMENT_ROW, "1")]), common::universe()),
+        Rates::from_peer(&peer(vec![by_name, rate(RATE_STATEMENT_ROW, "1")]), common::universe()),
         None
     );
     // A rate that is not a decimal integer, or that has a leading zero (rule 5.2).
@@ -761,9 +760,8 @@ fn the_request_is_built_with_all_the_fields() {
     let entries = std::mem::take(&mut m.bibliography);
     let bibliography = Bibliography::new(&entries).unwrap();
     let wire = m.policies[0].descriptor.as_mut().unwrap();
-    wire.formal = flatten(&bibliography, &wire.formal).unwrap();
-    let mut hops = statement::remaining_hops(16);
-    hops.descriptor.as_mut().unwrap().tags = wire.tags.clone();
+    wire.parts = flatten(&bibliography, &wire.parts).unwrap();
+    let hops = statement::remaining_hops(16);
     assert_eq!(
         m,
         BalanceStatementRequest {

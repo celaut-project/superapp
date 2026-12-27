@@ -127,7 +127,7 @@ void main() {
           onPressed: () async {
             result = await Navigator.of(context).push<List<EnvChoice>>(MaterialPageRoute(
               builder: (_) => EnvQuestionsScreen(
-                declared: const [DeclaredVariableView(name: 'API_KEY', tags: [], prose: '')],
+                declared: const [DeclaredVariableView(name: 'API_KEY', format: '', description: '')],
                 store: box.store,
                 scanner: (_) async => const EnvShare(name: 'FRIEND_KEY', value: 'sk-9', sensitive: true),
               ),

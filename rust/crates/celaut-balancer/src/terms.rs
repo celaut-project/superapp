@@ -13,7 +13,7 @@ fn find<'a>(policies: &'a [Policy], formal: &str) -> Option<&'a Policy> {
     policies.iter().rev().find(|p| {
         p.descriptor
             .as_ref()
-            .is_some_and(|d| crate::flat::authoring(&d.formal).is_some_and(|f| f == formal.as_bytes()))
+            .is_some_and(|d| crate::flat::authoring(&d.parts).is_some_and(|f| f == formal.as_bytes()))
     })
 }
 
@@ -164,8 +164,7 @@ mod tests {
     fn term(formal: &str, value: &str) -> Policy {
         Policy {
             descriptor: Some(Descriptor {
-                formal: crate::flat::from_authoring(formal.as_bytes()),
-                ..Default::default()
+                parts: crate::flat::from_authoring(formal.as_bytes()),
             }),
             value: value.as_bytes().to_vec(),
         }

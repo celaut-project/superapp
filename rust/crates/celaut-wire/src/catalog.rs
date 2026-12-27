@@ -1,7 +1,8 @@
 //! The files of `contract/descriptors/` of nodo as a catalog, and the bibliography that a writer
 //! of a `Signed` puts in the body (nodo `src/utils/descriptor_file.py`).
 //!
-//! A descriptor file has the tags, the prose and the formal of one `Descriptor`. Its formal is
+//! A descriptor file has tags, prose and a formal. A `Descriptor` on the wire has only the parts of
+//! the formal: the tags and the prose stay in the file. The formal of a file is
 //! the authoring text: each reference is the id `<type>:<digest>` of another file. The id is the
 //! handle of the author. On the wire a reference is an index into the bibliography of the
 //! artifact (see [`crate::formal`]).
@@ -21,7 +22,7 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
-use celaut_proto::celaut::{formal_part::Part, Descriptor, FormalPart};
+use celaut_proto::celaut::{descriptor::part::Part, Descriptor, descriptor::Part as FormalPart};
 use prost::Message;
 
 use crate::formal;
@@ -227,12 +228,7 @@ impl Catalog {
     /// The file `rel` as a `Descriptor` in catalog form (`descriptor_file.load_message`).
     pub fn descriptor(&self, rel: &str) -> Option<Descriptor> {
         let i = self.index_of_rel(rel)?;
-        let file = &self.files[i];
-        Some(Descriptor {
-            tags: file.tags.clone(),
-            prose: file.prose.clone(),
-            formal: self.parts[i].clone(),
-        })
+        Some(Descriptor { parts: self.parts[i].clone() })
     }
 
     /// The parts of an authoring formal in catalog form (`_Catalog.convert`): each id of a file
@@ -281,7 +277,7 @@ impl Catalog {
         fn own<'a>(catalog: &'a Catalog, extras: &'a [Descriptor], node: Node) -> &'a [FormalPart] {
             match node {
                 Node::File(i) => catalog.parts_of(i),
-                Node::Extra(k) => extras.get(k).map_or(&[][..], |e| e.formal.as_slice()),
+                Node::Extra(k) => extras.get(k).map_or(&[][..], |e| e.parts.as_slice()),
             }
         }
         let refs_of = |parts: &[FormalPart]| -> Result<Vec<Node>, CatalogError> {
@@ -300,7 +296,7 @@ impl Catalog {
         let mut keyed: Vec<(Vec<u8>, usize)> = places
             .iter()
             .enumerate()
-            .map(|(i, p)| (Descriptor { formal: (**p).clone(), ..Default::default() }.encode_to_vec(), i))
+            .map(|(i, p)| (Descriptor { parts: (**p).clone() }.encode_to_vec(), i))
             .collect();
         keyed.sort();
         keyed.dedup_by(|a, b| a.0 == b.0);
@@ -348,13 +344,7 @@ impl Catalog {
         };
         let entries = order
             .iter()
-            .map(|node| {
-                let (tags, prose) = match node {
-                    Node::File(i) => (self.files[*i].tags.clone(), self.files[*i].prose.clone()),
-                    Node::Extra(k) => (extras[*k].tags.clone(), extras[*k].prose.clone()),
-                };
-                Ok(Descriptor { tags, prose, formal: remap(own(self, extras, *node))? })
-            })
+            .map(|node| Ok(Descriptor { parts: remap(own(self, extras, *node))? }))
             .collect::<Result<Vec<_>, CatalogError>>()?;
         for place in places.iter_mut() {
             let rewritten = remap(place)?;
@@ -436,18 +426,17 @@ mod tests {
     #[test]
     fn the_bibliography_holds_what_the_places_reach_children_first() {
         let c = small();
-        let mut place = c.descriptor("a/top.descriptor").unwrap().formal;
+        let mut place = c.descriptor("a/top.descriptor").unwrap().parts;
         let entries = c.bibliography(&mut [&mut place], &[]).unwrap();
         // leaf, mid: a file comes after each file that it names. The place is a use, not an entry.
-        let tags: Vec<_> = entries.iter().map(|e| e.tags[0].as_str()).collect();
-        assert_eq!(tags, vec!["leaf", "mid"]);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].parts, [formal::text(b"leaf=1")]);
         // The place now holds the index of the entry.
         assert_eq!(place, [formal::text(b"top="), formal::reference(1), formal::text(b";leaf="), formal::reference(0)]);
         // The bibliography reads back to the authoring text of the file.
         let bib = formal::Bibliography::new(&entries).unwrap();
         let top = c.files()[c.index_of_rel("a/top.descriptor").unwrap()].formal.clone();
         assert_eq!(bib.authoring(&place).unwrap(), top.to_vec());
-        assert_eq!(entries[1].prose, "Mid.");
     }
 
     #[test]
@@ -455,14 +444,12 @@ mod tests {
         let c = small();
         let leaf = c.index_of_rel("a/leaf.descriptor").unwrap();
         let extra = Descriptor {
-            tags: vec!["doc".into()],
-            prose: String::new(),
-            formal: vec![formal::text(b"text"), formal::reference(u32::try_from(leaf).unwrap())],
+            parts: vec![formal::text(b"text"), formal::reference(u32::try_from(leaf).unwrap())],
         };
         let mut place = vec![formal::text(b"p="), formal::reference(u32::try_from(c.files().len()).unwrap())];
         let entries = c.bibliography(&mut [&mut place], &[extra]).unwrap();
         assert_eq!(entries.len(), 2);
-        assert_eq!(entries[1].tags, vec!["doc"]);
+        assert_eq!(entries[1].parts, [formal::text(b"text"), formal::reference(0)]);
         assert_eq!(place[1], formal::reference(1));
         let mut bad = vec![formal::reference(99)];
         assert_eq!(c.bibliography(&mut [&mut bad], &[]).unwrap_err(), CatalogError::BadRef(99));
@@ -485,10 +472,10 @@ mod tests {
         assert!(c.files().len() > 80);
         let rel = "signatures/schemes/ed25519.descriptor";
         let mut scheme = c.descriptor(rel).unwrap();
-        let entries = c.bibliography(&mut [&mut scheme.formal], &[]).unwrap();
+        let entries = c.bibliography(&mut [&mut scheme.parts], &[]).unwrap();
         let bib = formal::Bibliography::new(&entries).unwrap();
         let file = &c.files()[c.index_of_rel(rel).unwrap()];
         // The scheme, read back from the bibliography, is the authoring text of the file.
-        assert_eq!(bib.authoring(&scheme.formal).unwrap(), file.formal.to_vec());
+        assert_eq!(bib.authoring(&scheme.parts).unwrap(), file.formal.to_vec());
     }
 }

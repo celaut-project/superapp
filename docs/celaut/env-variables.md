@@ -8,7 +8,7 @@ follows [ui.md](ui.md) (section "Run a service") and [package.md](package.md).
 ## 1. What the protocol gives
 
 - A service declares its variables in `Service.Container.environment_variables`: a list of
-  name and `DataFormat` (tags, prose, formal). The proto says that senders do not set it
+  name, format (a `Descriptor`) and description. The proto says that senders do not set it
   yet, so a service in the wild may use variables and not declare them. Then the app has
   nothing to ask, and the launch is as it is today (the open item in section 7).
 - The caller gives values in `Configuration.environment_variables`: name and bytes. A
@@ -56,7 +56,7 @@ A list of named values that the user keeps in the app and uses in any launch.
 The question exists only if the declaration has at least one variable. For each variable,
 in the order of the declaration, a page shows "Variable 2 of 3":
 
-- the name, and the prose of its format (the tags if there is no prose);
+- the name, and its description (the name of its format if there is no description);
 - three choices:
   1. **Choose from my variables.** A list of the container. The entries with the same name
      as the variable come first, but any entry can be chosen. The values are not shown.
@@ -84,19 +84,21 @@ chat for a service that asks for a secret (`chat.md`, section 5.6).
 A value that the user gives is read by the node, and by the service. If the service declares
 networks, it can send the value to the peers of those networks. The app cannot see what a
 service does with a value, but it knows where the service may connect, from `Service.network`
-(`app/lib/celaut/egress.dart`, `egressOf`; the first version is from PR #50). The rule of a tag
-is the rule of the node (nodo `network_policy.direct_egress_reason`):
+(`app/lib/celaut/egress.dart`, `egressOf`; the first version is from PR #50). The rule of each
+kind of network (the file of nodo that the domain is, `networks/`) follows the sources that the node resolves it from (nodo
+`networks.resolve_network`):
 
-| Tag | Where the traffic goes | Kind |
+| Kind | Where the traffic goes | Warning |
 |---|---|---|
-| `*` | Every address | Egress |
-| `pow:` and a chain (`pow:ergo`) | The peers of that chain | Egress |
-| Lower case, with a dot (`api.example.com`) | That host | Egress |
-| Any other tag (`postgres`) | The instances on the same node that answer it | On the node |
+| `all-addresses` | Every address | Egress |
+| `proof-of-work` | The peers of that chain | Egress |
+| `host-name` | The host of the line `host=` | Egress |
+| `celaut-instances` (the line `name=`) | The instances of this node and of the peers that it knows, and the addresses that the operator configured | Egress |
+| A kind that the app does not know | Unknown | Egress |
 
-The tags of one network are names of one domain: a network with one tag of egress is egress.
-A node operator can also give a tag addresses of its own (seeds); the app cannot see that, so
-such a tag shows as "on the node".
+A network of celaut instances is egress because its members can be outside the node: the node
+asks the peers that it knows and reads the addresses of its configuration. The app cannot see
+which members there will be, so each such network shows the egress warning, with its name.
 
 A variable that a network parameter takes by `${NAME}` (section 1) shows one more line on its
 question: "This variable sets where the service connects", because its value chooses the
@@ -140,7 +142,6 @@ one card, with one part for each condition that applies:
 | Condition | Part | Colour | Buttons |
 |---|---|---|---|
 | A network of egress | "Your sensitive values can leave the node", with the exits (`any address` for `*`) | Red card | **Deny** (filled, focused) cancels the launch; "Send the values and run" (red text) |
-| A network on the node | "The service shares networks on the node", with the networks | Text colour, grey border | Run |
 | A node that can start the service and is not trusted | "Nodes that you do not fully trust", with their addresses | Text colour, grey border | Run |
 
 Only egress is red: the accent of the Celaut palettes is close to red, so the other parts use the colour of the text. The parts are on one page: there is no chain of dialogs. With egress, the other parts are red
@@ -163,7 +164,7 @@ A quote asks every node. A value must not go to nodes that only price the servic
    with `GetService` from the best node of the quotes (`GetService` needs a client id, which
    the app has for a node that quoted). New call: `celaut_service_info(service_id, node)`,
    which gives what the service says about itself, the declared variables among it (name,
-   tags and prose). No declaration means no question and no change to the flow. The same read
+   format and description). No declaration means no question and no change to the flow. The same read
    checks the interface of the service for the chat convention
    ([service-info.md](service-info.md)).
 
@@ -234,8 +235,8 @@ The checks are in `celaut-client` (`env.rs`, `db.rs`, `service_info.rs`), `walle
 - Cancel on a question sends no request. The values are not in an error message or a log.
 - Section 3.2: an old variable is sensitive and an old node is not trusted; a value that is not
   sensitive gives no warning, also with egress and an untrusted node; egress is a red card and
-  Deny is the filled, focused button and gives null; a network on the node is a normal
-  warning that names it; a trusted node gets no node warning; all the conditions are one page
+  Deny is the filled, focused button and gives null; a network of celaut instances is egress
+  and the card names it; a trusted node gets no node warning; all the conditions are one page
   (`celaut_egress_test.dart`, `celaut_env_test.dart`, `celaut_known_nodes_test.dart`,
   `celaut_run_section_test.dart`).
 - The declaration is read after a filesystem of 300 000 bytes, with chunks of 1 byte to 1 MiB
@@ -257,8 +258,7 @@ The checks are in `celaut-client` (`env.rs`, `db.rs`, `service_info.rs`), `walle
 - Save a typed value into the container from the question (section 3). Decided 2026-11-01,
   built in 0.1.30 (`EnvTyped.save`, the switch `env-typed-save`).
 - Section 3.2, for Josemi: the defaults (container sensitive, typed not); Deny ends the launch
-  (an alternative: Deny goes back to the questions, so the user can skip the value); a tag with
-  operator seeds shows as "on the node"; "Run only on trusted nodes" for a launch with
-  sensitive values is not built.
+  (an alternative: Deny goes back to the questions, so the user can skip the value); "Run only on
+  trusted nodes" for a launch with sensitive values is not built.
 - A service of more than 128 MiB that is on a node that does not skip blocks, and not in the library, cannot be read for
   its declaration. The user can load the file, or run with no variables.

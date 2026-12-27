@@ -6815,12 +6815,12 @@ impl SseDecode for crate::api::celaut_env::DeclaredVariableView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_name = <String>::sse_decode(deserializer);
-        let mut var_tags = <Vec<String>>::sse_decode(deserializer);
-        let mut var_prose = <String>::sse_decode(deserializer);
+        let mut var_format = <String>::sse_decode(deserializer);
+        let mut var_description = <String>::sse_decode(deserializer);
         return crate::api::celaut_env::DeclaredVariableView {
             name: var_name,
-            tags: var_tags,
-            prose: var_prose,
+            format: var_format,
+            description: var_description,
         };
     }
 }
@@ -8169,15 +8169,13 @@ impl SseDecode for crate::api::celaut_network::NetworkStatusView {
 impl SseDecode for crate::api::celaut_service_info::NetworkView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_tags = <Vec<String>>::sse_decode(deserializer);
-        let mut var_prose = <String>::sse_decode(deserializer);
-        let mut var_formal = <String>::sse_decode(deserializer);
+        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_value = <String>::sse_decode(deserializer);
         let mut var_protocol =
             <Vec<crate::api::celaut_service_info::LayerView>>::sse_decode(deserializer);
         return crate::api::celaut_service_info::NetworkView {
-            tags: var_tags,
-            prose: var_prose,
-            formal: var_formal,
+            kind: var_kind,
+            value: var_value,
             protocol: var_protocol,
         };
     }
@@ -8737,12 +8735,8 @@ impl SseDecode for crate::api::celaut_package::PendingLinkView {
 impl SseDecode for crate::api::celaut_service_info::ProtocolView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_tags = <Vec<String>>::sse_decode(deserializer);
-        let mut var_prose = <String>::sse_decode(deserializer);
-        return crate::api::celaut_service_info::ProtocolView {
-            tags: var_tags,
-            prose: var_prose,
-        };
+        let mut var_name = <String>::sse_decode(deserializer);
+        return crate::api::celaut_service_info::ProtocolView { name: var_name };
     }
 }
 
@@ -8959,7 +8953,7 @@ impl SseDecode for crate::api::celaut_service_info::ServiceInfoView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_prose = <String>::sse_decode(deserializer);
-        let mut var_architecture = <Vec<String>>::sse_decode(deserializer);
+        let mut var_architecture = <String>::sse_decode(deserializer);
         let mut var_filesystemBytes = <u64>::sse_decode(deserializer);
         let mut var_entryPath = <Vec<String>>::sse_decode(deserializer);
         let mut var_resourcesAtInit =
@@ -10594,8 +10588,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::celaut_env::DeclaredVariableV
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.name.into_into_dart().into_dart(),
-            self.tags.into_into_dart().into_dart(),
-            self.prose.into_into_dart().into_dart(),
+            self.format.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11560,9 +11554,8 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::celaut_network::NetworkStatus
 impl flutter_rust_bridge::IntoDart for crate::api::celaut_service_info::NetworkView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.tags.into_into_dart().into_dart(),
-            self.prose.into_into_dart().into_dart(),
-            self.formal.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
             self.protocol.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -11973,11 +11966,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::celaut_package::PendingLinkVi
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::celaut_service_info::ProtocolView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.tags.into_into_dart().into_dart(),
-            self.prose.into_into_dart().into_dart(),
-        ]
-        .into_dart()
+        [self.name.into_into_dart().into_dart()].into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
@@ -13014,8 +13003,8 @@ impl SseEncode for crate::api::celaut_env::DeclaredVariableView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.name, serializer);
-        <Vec<String>>::sse_encode(self.tags, serializer);
-        <String>::sse_encode(self.prose, serializer);
+        <String>::sse_encode(self.format, serializer);
+        <String>::sse_encode(self.description, serializer);
     }
 }
 
@@ -14015,9 +14004,8 @@ impl SseEncode for crate::api::celaut_network::NetworkStatusView {
 impl SseEncode for crate::api::celaut_service_info::NetworkView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<String>>::sse_encode(self.tags, serializer);
-        <String>::sse_encode(self.prose, serializer);
-        <String>::sse_encode(self.formal, serializer);
+        <String>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.value, serializer);
         <Vec<crate::api::celaut_service_info::LayerView>>::sse_encode(self.protocol, serializer);
     }
 }
@@ -14430,8 +14418,7 @@ impl SseEncode for crate::api::celaut_package::PendingLinkView {
 impl SseEncode for crate::api::celaut_service_info::ProtocolView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Vec<String>>::sse_encode(self.tags, serializer);
-        <String>::sse_encode(self.prose, serializer);
+        <String>::sse_encode(self.name, serializer);
     }
 }
 
@@ -14596,7 +14583,7 @@ impl SseEncode for crate::api::celaut_service_info::ServiceInfoView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.prose, serializer);
-        <Vec<String>>::sse_encode(self.architecture, serializer);
+        <String>::sse_encode(self.architecture, serializer);
         <u64>::sse_encode(self.filesystem_bytes, serializer);
         <Vec<String>>::sse_encode(self.entry_path, serializer);
         <Option<crate::api::celaut_service_info::SysresourcesView>>::sse_encode(

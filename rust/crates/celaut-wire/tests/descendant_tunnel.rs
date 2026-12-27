@@ -241,7 +241,7 @@ fn settings(request: &TunnelRequest) -> Vec<String> {
     let mut texts: Vec<String> = request
         .policies
         .iter()
-        .map(|p| bibliography.authoring(&p.descriptor.as_ref().unwrap().formal).unwrap())
+        .map(|p| bibliography.authoring(&p.descriptor.as_ref().unwrap().parts).unwrap())
         .map(|t| String::from_utf8(t).unwrap())
         .collect();
     texts.sort();

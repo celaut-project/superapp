@@ -12,6 +12,8 @@ use celaut_balancer::descriptors::ADDRESS_EXPIRY;
 use celaut_proto::celaut::{Peer, Uri};
 use data_encoding::BASE32_NOPAD;
 
+use celaut_balancer::known::is_protocol;
+
 use crate::invite::{onion_text, Via, TAG_ONION};
 
 /// True for a `host:port` text (or a host) whose host is a `.onion` name.
@@ -46,7 +48,7 @@ pub fn expiry_of(uri: &Uri) -> u64 {
     let Some(fact) = uri.facts.iter().find(|f| {
         f.descriptor
             .as_ref()
-            .is_some_and(|d| celaut_balancer::flat::text_bytes(&d.formal) == ADDRESS_EXPIRY.as_bytes())
+            .is_some_and(|d| celaut_balancer::flat::text_bytes(&d.parts) == ADDRESS_EXPIRY.as_bytes())
     }) else {
         return 0;
     };
@@ -72,14 +74,11 @@ pub fn expiry_of(uri: &Uri) -> u64 {
 pub fn advertised_onions(peer: &Peer, now_unix: i64) -> Vec<String> {
     let mut onions: Vec<String> = Vec::new();
     for uri in &peer.uri {
-        // nodo `transport_stack.transport_tags`: the tags of the roots of the tree.
-        let onion_transport = uri.protocol.iter().any(|root| {
-            root.protocol.as_ref().is_some_and(|t| {
-                t.tags
-                    .iter()
-                    .any(|tag| tag.trim().eq_ignore_ascii_case(TAG_ONION))
-            })
-        });
+        // The transport is the root of a tree of layers.
+        let onion_transport = uri
+            .protocol
+            .iter()
+            .any(|root| root.protocol.as_ref().is_some_and(|t| is_protocol(t, TAG_ONION)));
         let host = uri.ip.trim().to_ascii_lowercase();
         let expiry = expiry_of(uri);
         let expired = expiry != 0 && i128::from(expiry) <= i128::from(now_unix);
@@ -133,8 +132,10 @@ mod tests {
             port,
             protocol: vec![Layer {
                 protocol: Some(Descriptor {
-                    tags: vec![tag.into()],
-                    ..Default::default()
+                    parts: celaut_balancer::flat::from_authoring(
+                        &celaut_balancer::known::formal(&format!("protocols/address/{tag}"))
+                            .map_or_else(|| format!("name={tag}").into_bytes(), <[u8]>::to_vec),
+                    ),
                 }),
                 above: Vec::new(),
             }],
@@ -146,8 +147,7 @@ mod tests {
     fn expires(uri: &mut Uri, value: &str) {
         uri.facts.push(Policy {
             descriptor: Some(Descriptor {
-                formal: celaut_balancer::flat::from_authoring(ADDRESS_EXPIRY.as_bytes()),
-                ..Default::default()
+                parts: celaut_balancer::flat::from_authoring(ADDRESS_EXPIRY.as_bytes()),
             }),
             value: value.as_bytes().to_vec(),
         });

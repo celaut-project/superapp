@@ -69,14 +69,11 @@ app shows it while a Bitcoin page is open (`bitcoinThemeActive`, which wins over
 
 nodo takes BTC on-chain (issue nodo#340):
 
-- The node advertises a `ContractRate` with `ledger.tags[0] = "bitcoin-<network>"` (older nodes: `"bitcoin"`), `token_id =
-  BTC`, `protocol.tags` with `bitcoin-p2wpkh`, and `script` = the P2WPKH scriptPubKey of one fixed
-  receiving address. `mu_per_unit` is MU per satoshi (`MU_PER_SATOSHI`). Since nodo
-  c2a61f6f the ledger is the formal of `contract/descriptors/ledgers/bitcoin-<network>.descriptor`
-  and the protocol the formal of `contract/descriptors/contracts/payment/bitcoin-p2wpkh.descriptor`: the app takes
-  the network from the tag when the authoring text of both is the text of those files (since nodo `ad575e89` the
-  formal is a list of parts, see `wire.md`) (`celaut-client/src/payment_descriptors.rs`),
-  and reads `chain=bitcoin` and `network=mainnet|testnet|signet|regtest` only for older nodes.
+- The node advertises a `ContractRate` with a ledger, a protocol, `token_id = BTC` and `script` = the P2WPKH
+  scriptPubKey of one fixed receiving address. `mu_per_unit` is MU per satoshi (`MU_PER_SATOSHI`). The ledger is
+  the formal of `contract/descriptors/ledgers/bitcoin-<network>.descriptor` and the protocol the formal of
+  `contract/descriptors/contracts/payment/bitcoin-p2wpkh.descriptor` (`celaut-client/src/payment_descriptors.rs`):
+  the app pays only when both are those bytes, and takes the network from the name of the ledger file.
 - To pay: one transaction with an output of the amount or more to `script`, and an
   `OP_RETURN` output whose data is the UTF-8 deposit token (80 bytes or less).
 - Then `Payable` once. The node accepts it only if a transaction with the token has

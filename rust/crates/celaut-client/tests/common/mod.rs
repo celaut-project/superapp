@@ -8,7 +8,7 @@ use std::sync::{Mutex, OnceLock};
 use bee_rpc::buffer::buffer::Head;
 use bee_rpc::buffer::Buffer;
 use bee_rpc::frame::{serialize_part, ParseOptions, Parser, Part};
-use celaut_proto::celaut::{BalanceMovement, BalanceStatement, Descriptor, FormalPart, Hash, Peer, Signed};
+use celaut_proto::celaut::{BalanceMovement, BalanceStatement, Descriptor, descriptor::Part as FormalPart, Hash, Peer, Signed};
 use celaut_wire::catalog::Catalog;
 use celaut_wire::formal::Bibliography;
 use celaut_wire::signed::sign_with_places;
@@ -198,7 +198,7 @@ thread_local! {
 
 /// The descriptor with this authoring text (the text of a file after `=== formal`), in catalog form.
 pub fn descriptor_of(authoring: &str) -> Descriptor {
-    Descriptor { tags: vec![], prose: String::new(), formal: catalog().convert(authoring.as_bytes(), false) }
+    Descriptor { parts: catalog().convert(authoring.as_bytes(), false) }
 }
 
 /// The hash of a movement whose kind is in catalog form.
@@ -209,7 +209,7 @@ pub fn movement_hash(m: &BalanceMovement) -> Option<Hash> {
 fn statement_places(s: &mut BalanceStatement) -> Vec<&mut Vec<FormalPart>> {
     s.movements
         .iter_mut()
-        .filter_map(|m| m.kind.as_mut().and_then(|k| k.descriptor.as_mut()).map(|d| &mut d.formal))
+        .filter_map(|m| m.kind.as_mut().and_then(|k| k.descriptor.as_mut()).map(|d| &mut d.parts))
         .collect()
 }
 

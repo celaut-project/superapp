@@ -6,6 +6,7 @@
 //! advertisement go into the database of the app (`celaut_db`). The answer is plain
 //! data for the debug screen.
 
+use celaut_balancer::known;
 use celaut_client::{
     connect_and_fetch, ClientError, DepositError, FilePeerStore, NodeInfo, PeerError, Refusal,
 };
@@ -224,13 +225,12 @@ fn hex_text(bytes: &[u8]) -> String {
 }
 
 fn uri_view(uri: &Uri) -> NodeUriView {
-    let first_tag = |tags: &[String]| tags.first().cloned().unwrap_or_default();
     NodeUriView {
         ip: uri.ip.clone(),
         port: u32::try_from(uri.port).unwrap_or_default(),
         expiry_unix_timestamp: i64::try_from(celaut_client::node_addresses::expiry_of(uri)).unwrap_or(i64::MAX),
-        transport: uri.protocol.iter().filter_map(|l| l.protocol.as_ref()).map(|d| first_tag(&d.tags)).collect::<Vec<_>>().join("/"),
-        protocols: uri.protocol.iter().flat_map(|l| &l.above).filter_map(|l| l.protocol.as_ref()).map(|d| first_tag(&d.tags)).collect(),
+        transport: uri.protocol.iter().filter_map(|l| l.protocol.as_ref()).map(known::label).collect::<Vec<_>>().join("/"),
+        protocols: uri.protocol.iter().flat_map(|l| &l.above).filter_map(|l| l.protocol.as_ref()).map(known::label).collect(),
     }
 }
 
@@ -247,7 +247,7 @@ fn contract_view(rate: &ContractRate) -> PaymentContractView {
         .collect();
     details.sort_by(|a, b| a.key.cmp(&b.key));
     PaymentContractView {
-        ledger: ledger.tags.join(", "),
+        ledger: known::label(&ledger),
         mu_per_unit: rate.mu_per_unit.clone().unwrap_or_default().n,
         details,
     }
@@ -258,11 +258,11 @@ fn to_i64(value: Option<u64>) -> Option<i64> {
 }
 
 fn resources_view(entry: &ArchitectureResources) -> NodeResourcesView {
-    let architecture = entry.architecture.clone().unwrap_or_default().tags;
+    let architecture = entry.architecture.as_ref().map(known::architecture_label);
     let r = celaut_balancer::quantities::announcement_of(entry).unwrap_or_default();
     let period = r.cpu_period.filter(|p| *p > 0).unwrap_or(100_000);
     NodeResourcesView {
-        architecture: architecture.first().cloned().unwrap_or_default(),
+        architecture: architecture.unwrap_or_default(),
         cpu_cores: r.cpu_quota.map(|q| q as f64 / period as f64),
         mem_limit_bytes: to_i64(r.mem_limit),
         disk_space_bytes: to_i64(r.disk_space),
@@ -283,7 +283,7 @@ fn view_of(info: &NodeInfo) -> PeerInfoView {
         .rates
         .iter()
         .map(|e| KeyValueView {
-            key: e.descriptor.as_ref().map(|d| d.tags.join(", ")).unwrap_or_default(),
+            key: e.descriptor.as_ref().map(known::label).unwrap_or_default(),
             value: e.value.clone().unwrap_or_default().n,
         })
         .collect();

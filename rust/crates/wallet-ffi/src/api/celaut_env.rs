@@ -87,10 +87,10 @@ pub fn celaut_env_delete(name: String) -> Result<(), CelautError> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeclaredVariableView {
     pub name: String,
-    /// The names of its format.
-    pub tags: Vec<String>,
+    /// The name of its format (`celaut_balancer::known::label`), empty if it declares none.
+    pub format: String,
     /// The text that explains it (empty if the service gives none).
-    pub prose: String,
+    pub description: String,
 }
 
 /// The value for one declared variable, as the user chose it. A variable that the user

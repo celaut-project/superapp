@@ -48,7 +48,7 @@ fn the_bitcoin_contract_of_nodo_is_read() {
     // (`contract_xattrs.set_min_confirmations`), not in a line of the formal.
     assert_eq!(payment.min_confirmations, Some(1));
     let contract = rate(&v, "bitcoin_mainnet_btc").contract.unwrap();
-    let formal = |d: &Option<celaut_proto::celaut::Descriptor>| d.as_ref().unwrap().formal.clone();
+    let formal = |d: &Option<celaut_proto::celaut::Descriptor>| d.as_ref().unwrap().parts.clone();
     for f in [formal(&contract.ledger), formal(&contract.protocol)] {
         let text = String::from_utf8_lossy(&celaut_balancer::flat::text_bytes(&f)).into_owned();
         let line = |l: &str| l.starts_with("payment.min_confirmations=");
@@ -105,7 +105,7 @@ fn only_the_ledger_and_protocol_of_nodo_are_taken_as_nodo_s() {
     for key in ["ergo_mainnet_erg", "bitcoin_mainnet_btc"] {
         let mut r = rate(&v, key);
         let contract = r.contract.as_mut().unwrap();
-        let formal = &mut contract.protocol.as_mut().unwrap().formal;
+        let formal = &mut contract.protocol.as_mut().unwrap().parts;
         let mut text = celaut_balancer::flat::text_bytes(formal);
         text.push(b'x');
         *formal = celaut_balancer::flat::from_authoring(&text);
@@ -121,7 +121,7 @@ fn only_the_ledger_and_protocol_of_nodo_are_taken_as_nodo_s() {
         assert!(unknown, "{key}: {err}");
         let mut r = rate(&v, key);
         let contract = r.contract.as_mut().unwrap();
-        let formal = &mut contract.ledger.as_mut().unwrap().formal;
+        let formal = &mut contract.ledger.as_mut().unwrap().parts;
         let mut text = celaut_balancer::flat::text_bytes(formal);
         text.push(b'x');
         *formal = celaut_balancer::flat::from_authoring(&text);
@@ -132,7 +132,7 @@ fn only_the_ledger_and_protocol_of_nodo_are_taken_as_nodo_s() {
         match key {
             "ergo_mainnet_erg" => assert!(matches!(
                 ErgPayment::of(&peer),
-                Err(DepositError::NotMainnet(_))
+                Err(DepositError::NoErgContract)
             )),
             _ => assert!(BtcPayment::networks(&peer).is_empty()),
         }

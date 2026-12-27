@@ -1095,7 +1095,7 @@ class _ChatScreenState extends State<ChatScreen>
 
   /// A network that stands for the networks of a service that the app cannot read: the
   /// warnings count it as egress to any address, so a value never goes with no warning.
-  static const _unknownNetworks = [NetworkView(tags: ['*'], prose: '', formal: '', protocol: [])];
+  static const _unknownNetworks = [NetworkView(kind: 'all-addresses', value: '', protocol: [])];
 
   /// The networks that the service of the instance declares (`docs/celaut/env-variables.md`,
   /// section 3.1), read from the library file or from the node of the instance.
@@ -1280,7 +1280,7 @@ class _ChatScreenState extends State<ChatScreen>
       final choices = await Navigator.of(context).push<List<EnvChoice>>(
         MaterialPageRoute(
           builder: (_) => EnvQuestionsScreen(
-            declared: [DeclaredVariableView(name: r.name, tags: const [], prose: r.prose)],
+            declared: [DeclaredVariableView(name: r.name, format: '', description: r.prose)],
             networks: networks,
             nodes: [EnvTargetNode(peerId: i.peerId, address: i.address, trusted: _nodeTrusted())],
             purpose: EnvQuestionsPurpose.chat,

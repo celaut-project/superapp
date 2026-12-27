@@ -759,15 +759,14 @@ fn signed_peer(rates: &[(&str, &str)]) -> Signed {
         .iter()
         .map(|(formal, v)| Rate {
             descriptor: Some(Descriptor {
-                formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
-                ..Default::default()
+                parts: celaut_balancer::flat::from_authoring(formal.as_bytes()),
             }),
             value: amount(v),
             ..Default::default()
         })
         .collect();
     peer.rates.sort_by(|a, b| {
-        let f = |r: &Rate| r.descriptor.as_ref().map(|d| celaut_balancer::flat::text_bytes(&d.formal));
+        let f = |r: &Rate| r.descriptor.as_ref().map(|d| celaut_balancer::flat::text_bytes(&d.parts));
         f(a).cmp(&f(b))
     });
     let (signed, id) = celaut_wire::signed::sign_with_seed(

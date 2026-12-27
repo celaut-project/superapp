@@ -28,11 +28,11 @@ fn a_rate_in_a_signed_peer_is_flat_after_the_read_and_equal_to_the_file() {
     let bibliography = Bibliography::new(&read.bibliography).unwrap();
     let mut flat = read.message;
     // On the wire the formal holds references. Its authoring text is the text of the file.
-    let wire = flat.rates[0].descriptor.clone().unwrap().formal;
+    let wire = flat.rates[0].descriptor.clone().unwrap().parts;
     assert!(celaut_wire::flat::authoring(&wire).is_none());
     assert_eq!(bibliography.authoring(&wire).unwrap(), RATE_STATEMENT_QUERY.as_bytes());
     celaut_wire::flat::peer(&mut flat, &bibliography).unwrap();
-    let text = celaut_wire::flat::authoring(&flat.rates[0].descriptor.as_ref().unwrap().formal).unwrap();
+    let text = celaut_wire::flat::authoring(&flat.rates[0].descriptor.as_ref().unwrap().parts).unwrap();
     assert_eq!(text, RATE_STATEMENT_QUERY.as_bytes());
     // A flat peer needs no bibliography to be read.
     assert_eq!(peer_rate(&flat, &[], RATE_STATEMENT_QUERY), Some(100));

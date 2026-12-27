@@ -13,6 +13,7 @@ use celaut_client::service_info::{read_service_info, read_service_info_of_file, 
 use celaut_proto::celaut::service::api::Slot;
 use celaut_proto::celaut::service::{Clause, Network};
 use celaut_proto::celaut::{Descriptor, Layer, Rate};
+use celaut_balancer::known;
 use celaut_balancer::quantities::{self, Score, Sysresources};
 
 use super::celaut::{error_of, invalid, CelautError};
@@ -31,10 +32,9 @@ pub(crate) const NODE_READ_LIMIT: u64 = 128 * 1024 * 1024;
 /// A protocol of an interface or of a network.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProtocolView {
-    /// The names of the protocol, for example `http`.
-    pub tags: Vec<String>,
-    /// The text that explains it (empty if the service gives none).
-    pub prose: String,
+    /// The name of the protocol, for example `http`, or `unknown <hash>`
+    /// (`celaut_balancer::known::label`).
+    pub name: String,
 }
 
 /// A name and a value, as text.
@@ -87,11 +87,11 @@ pub struct ApiSlotView {
 /// A domain where the instances of the service find their peers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NetworkView {
-    /// The names of the domain: a host name, `pow:ergo`, or `*` for every address.
-    pub tags: Vec<String>,
-    pub prose: String,
+    /// The kind of the domain: `all-addresses`, `host-name`, `proof-of-work`, `celaut-instances`,
+    /// or `unknown <hash>`.
+    pub kind: String,
     /// The parameters, as `key=value` lines (empty if there are none).
-    pub formal: String,
+    pub value: String,
     /// The protocols that the peers of the domain must speak.
     pub protocol: Vec<LayerView>,
 }
@@ -160,8 +160,8 @@ pub enum ChatSupportView {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ServiceInfoView {
     pub prose: String,
-    /// The names of the architecture, for example `linux/arm64`.
-    pub architecture: Vec<String>,
+    /// The architecture, for example `linux/arm64`, or `unknown <hash>`; empty if the service says none.
+    pub architecture: String,
     /// The size of the filesystem of the container, in bytes. The app does not read it.
     pub filesystem_bytes: u64,
     /// The path of the executable that the node starts.
@@ -194,8 +194,7 @@ pub struct ServiceInfoView {
 
 fn protocol_view(p: &Descriptor) -> ProtocolView {
     ProtocolView {
-        tags: p.tags.clone(),
-        prose: p.prose.clone(),
+        name: known::label(p),
     }
 }
 
@@ -250,9 +249,8 @@ fn network_view(n: &Network) -> NetworkView {
     let domain = n.domain.as_ref();
     let descriptor = domain.and_then(|p| p.descriptor.as_ref());
     NetworkView {
-        tags: descriptor.map(|d| d.tags.clone()).unwrap_or_default(),
-        prose: descriptor.map(|d| d.prose.clone()).unwrap_or_default(),
-        formal: domain.map(|d| String::from_utf8_lossy(&d.value).trim().to_string()).unwrap_or_default(),
+        kind: descriptor.map(known::label).unwrap_or_default(),
+        value: domain.map(|d| String::from_utf8_lossy(&d.value).trim().to_string()).unwrap_or_default(),
         protocol: n.protocol.iter().map(layer_view).collect(),
     }
 }
@@ -273,7 +271,7 @@ pub(crate) fn view_of(info: ServiceInfo) -> ServiceInfoView {
         architecture: info
             .architecture
             .as_ref()
-            .map(|a| a.tags.clone())
+            .map(known::architecture_label)
             .unwrap_or_default(),
         filesystem_bytes: info.filesystem_bytes,
         entry_path: info
@@ -289,8 +287,8 @@ pub(crate) fn view_of(info: ServiceInfo) -> ServiceInfoView {
             .into_iter()
             .map(|d| DeclaredVariableView {
                 name: d.name,
-                tags: d.tags,
-                prose: d.prose,
+                format: known::label(&d.format),
+                description: d.description,
             })
             .collect(),
         slots: info
@@ -371,12 +369,16 @@ mod tests {
     use celaut_proto::celaut::service::Api;
     use celaut_proto::celaut::Amount;
 
+    fn flat_of(formal: &[u8]) -> Descriptor {
+        Descriptor { parts: celaut_balancer::flat::from_authoring(formal) }
+    }
+
+    /// The protocol of the file `protocols/address/<name>` of the contract, or the formal `name=<name>`.
     fn protocol(tags: &[&str]) -> Descriptor {
-        Descriptor {
-            tags: tags.iter().map(|t| t.to_string()).collect(),
-            prose: String::new(),
-            formal: Vec::new(),
-        }
+        let name = tags[0];
+        let formal = known::formal(&format!("protocols/address/{name}"))
+            .map_or_else(|| format!("name={name}").into_bytes(), <[u8]>::to_vec);
+        flat_of(&formal)
     }
 
     fn layer(tags: &[&str]) -> Layer {
@@ -404,10 +406,7 @@ mod tests {
     fn info() -> ServiceInfo {
         ServiceInfo {
             prose: "p".into(),
-            architecture: Some(Descriptor {
-                tags: vec!["linux/amd64".into()],
-                ..Default::default()
-            }),
+            architecture: Some(flat_of(known::formal("architectures/linux-amd64").unwrap())),
             filesystem_bytes: 123,
             init: Some(Init {
                 entry_path: vec!["bin".into(), "run".into()],
@@ -419,19 +418,14 @@ mod tests {
                 }),
                 at_most: Vec::new(),
                 benchmarks: vec![celaut_proto::celaut::Quantity {
-                    descriptor: Some(Descriptor {
-                        formal: celaut_balancer::flat::from_authoring(
-                            celaut_balancer::descriptors::BENCHMARKS[0].1.as_bytes(),
-                        ),
-                        ..Default::default()
-                    }),
+                    descriptor: Some(flat_of(celaut_balancer::descriptors::BENCHMARKS[0].1.as_bytes())),
                     value: Some(7),
                 }],
             }),
             environment: vec![Declared {
                 name: "KEY".into(),
-                tags: vec!["text".into()],
-                prose: "a key".into(),
+                format: flat_of(b"name=chat"),
+                description: "a key".into(),
             }],
             api: Some(Api {
                 slot: vec![
@@ -446,7 +440,7 @@ mod tests {
             }),
             networks: vec![Network {
                 domain: Some(celaut_proto::celaut::Policy {
-                    descriptor: Some(protocol(&["*"])), value: b"pow.chain=ergo\n".to_vec(),
+                    descriptor: Some(flat_of(b"name=other")), value: b"pow.chain=ergo\n".to_vec(),
                 }),
                 ..Default::default()
             }],
@@ -457,7 +451,7 @@ mod tests {
     #[test]
     fn the_view_has_every_part_and_the_chat_port() {
         let v = view_of(info());
-        assert_eq!(v.architecture, ["linux/amd64"]);
+        assert_eq!(v.architecture, "linux/amd64");
         assert_eq!(v.filesystem_bytes, 123);
         assert_eq!(v.entry_path, ["bin", "run"]);
         let at_init = v.resources_at_init.unwrap();
@@ -472,10 +466,12 @@ mod tests {
         );
         assert_eq!(v.resources_at_most.unwrap().cpu_cores, None);
         assert_eq!(v.environment[0].name, "KEY");
+        assert_eq!(v.environment[0].format, "chat");
         assert_eq!(v.slots.len(), 2);
         assert!(!v.slots[0].chat && v.slots[1].chat);
         assert_eq!(v.slots[1].rates[0].value, "5");
-        assert_eq!(v.networks[0].formal, "pow.chain=ergo");
+        assert!(v.networks[0].kind.starts_with("unknown "));
+        assert_eq!(v.networks[0].value, "pow.chain=ergo");
         assert_eq!(v.chat, ChatSupportView::Supported);
         assert_eq!(v.chat_port, Some(8080));
         assert!(!v.truncated);

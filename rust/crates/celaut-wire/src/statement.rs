@@ -136,7 +136,7 @@ fn amount_text(amount: &Option<Amount>) -> &str {
 /// The references of the descriptor of the kind index the bibliography of the artifact that holds the
 /// movement, and the writer chooses its order. So nodo does not hash the descriptor as it stands: it
 /// hashes the local hash of its structure ([`Bibliography::local_hash`]) as the text of the only part
-/// of the descriptor, with no tags and no prose. The hash of a movement is then the same in every
+/// of the descriptor. The hash of a movement is then the same in every
 /// bibliography. `bibliography` is the one of the artifact that holds the movement.
 ///
 /// nodo hashes the encoding of the movement that it parsed, with the fields that it does not
@@ -145,11 +145,11 @@ fn amount_text(amount: &Option<Amount>) -> &str {
 pub fn movement_hash(m: &BalanceMovement, bibliography: &Bibliography<'_>) -> Option<Hash> {
     m.prev_hash.as_ref()?;
     let kind = m.kind.clone().unwrap_or_default();
-    let digest = bibliography.local_hash(&kind.descriptor.unwrap_or_default().formal).ok()?;
+    let digest = bibliography.local_hash(&kind.descriptor.unwrap_or_default().parts).ok()?;
     let mut canonical = m.clone();
     canonical.kind = Some(Policy {
         descriptor: Some(Descriptor {
-            formal: vec![formal::text(digest.as_bytes())],
+            parts: vec![formal::text(digest.as_bytes())],
             ..Default::default()
         }),
         value: kind.value,
@@ -221,7 +221,7 @@ pub struct Rates {
 
 /// The general rate (the one with no scope) of the `Peer` whose rate is the descriptor with the authoring
 /// text `rate` (for example [`RATE_STATEMENT_QUERY`]), in MU. A rate is a `Descriptor`: nodes compare it by
-/// the structure of its formal, never by its tags. The ids of all the files of the contract are Blake2b-256,
+/// the structure of its formal, never by a name. The ids of all the files of the contract are Blake2b-256,
 /// so the authoring text of a formal is the same for the same structure ([`Bibliography::authoring`]).
 /// `bibliography` is the one of the `Signed` that held the `Peer`. A formal that is flat (one text part, see
 /// [`crate::flat`]) needs none. `None` if the `Peer` does not announce the rate, or not as an integer (rule
@@ -232,7 +232,7 @@ pub fn peer_rate(peer: &Peer, bibliography: &[Descriptor], rate: &str) -> Option
         e.scope.is_empty()
             && e.descriptor
                 .as_ref()
-                .is_some_and(|d| bibliography.is_authoring(&d.formal, rate.as_bytes()))
+                .is_some_and(|d| bibliography.is_authoring(&d.parts, rate.as_bytes()))
     })?;
     integer_of(&entry.value.as_ref()?.n)
 }
@@ -385,16 +385,13 @@ fn invalid<T>(text: impl Into<String>) -> Result<T, StatementError> {
 }
 
 /// The setting `remaining-hops` with the value `hops` (nodo `src/utils/policies.py`:
-/// `hops_policy`). nodo `make` also copies the prose of the file; a node compares only the
-/// formal (`policies.check_list`). TODO(phase3): carry the prose of the file as `make` does.
+/// `hops_policy`). A node compares the formal (`policies.check_list`).
 ///
 /// The formal is flat. The message that holds the policy writes it with [`policy_bibliography`].
 pub fn remaining_hops(hops: u32) -> Policy {
     Policy {
         descriptor: Some(Descriptor {
-            tags: vec!["remaining-hops".to_string(), "hops".to_string()],
-            prose: String::new(),
-            formal: vec![crate::formal::text(crate::descriptors::REMAINING_HOPS.as_bytes())],
+            parts: vec![crate::formal::text(crate::descriptors::REMAINING_HOPS.as_bytes())],
         }),
         value: hops.to_string().into_bytes(),
     }
@@ -403,7 +400,7 @@ pub fn remaining_hops(hops: u32) -> Policy {
 /// Write the flat formals of the settings of a message in the wire form, and give the `bibliography` of that
 /// message ([`crate::flat::write_bibliography`]). A formal that is not flat is an error.
 pub(crate) fn policy_bibliography(policies: &mut [Policy]) -> Result<Vec<Descriptor>, WireError> {
-    let mut places: Vec<_> = policies.iter_mut().filter_map(|p| p.descriptor.as_mut()).map(|d| &mut d.formal).collect();
+    let mut places: Vec<_> = policies.iter_mut().filter_map(|p| p.descriptor.as_mut()).map(|d| &mut d.parts).collect();
     crate::flat::write_bibliography(&mut places)
         .map_err(|e| WireError::Protocol(format!("the settings of the request: {e}")))
 }
@@ -511,7 +508,7 @@ fn parse_kind_value(value: &[u8]) -> BTreeMap<String, String> {
 /// `src/database/ledger.py`: `kind_of`, `_stems_by_hash`): they have the same local hash. `None` for a
 /// formal that this code does not know, or that cannot be read in `bibliography`.
 fn stem_of(kind: &Option<Policy>, bibliography: &Bibliography<'_>) -> Option<&'static str> {
-    let hash = bibliography.local_hash(&kind.as_ref()?.descriptor.as_ref()?.formal).ok()?;
+    let hash = bibliography.local_hash(&kind.as_ref()?.descriptor.as_ref()?.parts).ok()?;
     crate::descriptors::MOVEMENT_KIND_HASHES
         .iter()
         .find(|(_, known)| *known == hash)

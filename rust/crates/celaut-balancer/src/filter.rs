@@ -2,7 +2,7 @@
 //!
 //! It is the port of `nodo:src/utils/cost_functions/architecture_resources.py`
 //! (`ask_of` and `request_misfit`), `nodo:src/utils/benchmark.py` (`shortfalls`) and
-//! `nodo:src/utils/arch_guard.py` (`arch_from_tags`).
+//! `nodo:src/utils/architecture_match.py` (`canonical_of`).
 //!
 //! Before it asks a node for a quote, the balancer holds what the service asks against
 //! the last `Peer.resources` that the node announced. It skips only what can never fit:
@@ -21,6 +21,8 @@ use std::fmt;
 use celaut_proto::celaut::service::container::Resources;
 use celaut_proto::celaut::{ArchitectureResources, Descriptor};
 
+use crate::known;
+
 pub use crate::quantities::{QuantityError, Sysresources};
 
 /// The CFS period when `cpu_period` is absent or 0 (`host_limits.DEFAULT_CPU_PERIOD_US`).
@@ -36,30 +38,13 @@ const SCORE_KEYS: [&str; 6] = [
     "sha256_hashes_per_sec",
 ];
 
-/// The canonical tag of an architecture tag (`arch_guard.ARCH_ALIASES`), or `None`. The
-/// tag is trimmed and compared in lowercase.
-pub fn normalize_arch_tag(tag: &str) -> Option<&'static str> {
-    match tag.trim().to_lowercase().as_str() {
-        "linux/amd64" | "amd64" | "x86_64" => Some("linux/amd64"),
-        "linux/arm64" | "arm64" | "arm_64" | "aarch64" => Some("linux/arm64"),
-        _ => None,
-    }
-}
-
-/// The canonical tag that the first recognised entry of `tags` names, or `None`. It does
-/// not ask whether this device can run the architecture: it reads what a node announced
-/// or what a service needs.
-pub fn arch_from_tags(tags: &[String]) -> Option<&'static str> {
-    tags.iter().find_map(|t| normalize_arch_tag(t))
-}
-
 /// What a service asks of a node: its architecture and one [`Sysresources`]. The limits
 /// are the `at_most` of the service (the worst case, so a node that supports it supports
 /// any smaller start), and the benchmark is the `at_init` minimum for each core.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ServiceAsk {
-    /// The canonical architecture of the service. `None` if the service names none that
-    /// this client knows: then no node is skipped.
+    /// The canonical architecture of the service (`linux/amd64`, `linux/arm64`). `None` if its
+    /// formal is not the formal of one that this client knows: then no node is skipped.
     pub architecture: Option<&'static str>,
     /// The limits and the minimum scores.
     pub resources: Sysresources,
@@ -70,7 +55,7 @@ impl ServiceAsk {
     /// TODO(phase3): resources that nodo refuses (`QuantityError`) give an empty ask here.
     pub fn of(architecture: Option<&Descriptor>, resources: Option<&Resources>) -> Self {
         ServiceAsk {
-            architecture: architecture.and_then(|a| arch_from_tags(&a.tags)),
+            architecture: architecture.and_then(known::architecture),
             resources: resources.and_then(|r| ask_of(r).ok()).unwrap_or_default(),
         }
     }
@@ -267,24 +252,18 @@ pub fn request_misfit(
     if announced.is_empty() {
         return Vec::new();
     }
-    let tags_of = |e: &ArchitectureResources| {
-        e.architecture
-            .as_ref()
-            .and_then(|a| arch_from_tags(&a.tags))
-    };
-    let Some(entry) = announced
-        .iter()
-        .find(|e| tags_of(e) == Some(architecture))
-    else {
-        let mut tags: Vec<String> = announced
+    let canonical_of = |e: &ArchitectureResources| e.architecture.as_ref().and_then(known::architecture);
+    let Some(entry) = announced.iter().find(|e| canonical_of(e) == Some(architecture)) else {
+        let mut names: Vec<String> = announced
             .iter()
-            .map(|e| tags_of(e).unwrap_or("?").to_string())
+            .map(|e| e.architecture.as_ref().map(known::architecture_label).filter(|n| !n.is_empty()))
+            .map(|n| n.unwrap_or_else(|| "?".to_string()))
             .collect();
-        tags.sort();
-        tags.dedup();
+        names.sort();
+        names.dedup();
         return vec![Misfit::NotRun {
             architecture: architecture.to_string(),
-            announced: tags,
+            announced: names,
         }];
     };
 
@@ -345,11 +324,11 @@ mod tests {
 
     const GIB: u64 = 1 << 30;
 
-    fn tags(tags: &[&str]) -> Option<Descriptor> {
-        Some(Descriptor {
-            tags: tags.iter().map(|t| t.to_string()).collect(),
-            ..Default::default()
-        })
+    /// The architecture of the file `architectures/<file>`, or a formal that no file has.
+    fn arch(file: &str) -> Option<Descriptor> {
+        let formal = known::formal(&format!("architectures/{file}"))
+            .map_or_else(|| format!("name={file}").into_bytes(), <[u8]>::to_vec);
+        Some(Descriptor { parts: crate::flat::from_authoring(&formal) })
     }
 
     fn bench(entries: &[(&str, u64)]) -> Vec<Score> {
@@ -365,8 +344,7 @@ mod tests {
     fn quantity(formal: &str, value: Option<u64>) -> Quantity {
         Quantity {
             descriptor: Some(Descriptor {
-                formal: crate::flat::from_authoring(formal.as_bytes()),
-                ..Default::default()
+                parts: crate::flat::from_authoring(formal.as_bytes()),
             }),
             value,
         }
@@ -409,9 +387,9 @@ mod tests {
         out
     }
 
-    fn announced(arch: &[&str], resources: Sysresources) -> ArchitectureResources {
+    fn announced(file: &str, resources: Sysresources) -> ArchitectureResources {
         ArchitectureResources {
-            architecture: tags(arch),
+            architecture: arch(file),
             resources: resources_q(&resources),
             benchmarks: bench_q(&resources.benchmark),
             facts: Vec::new(),
@@ -419,7 +397,7 @@ mod tests {
     }
 
     fn amd64(resources: Sysresources) -> Vec<ArchitectureResources> {
-        vec![announced(&["linux/amd64"], resources)]
+        vec![announced("linux-amd64", resources)]
     }
 
     fn scores(entries: &[(&str, u64)]) -> Sysresources {
@@ -445,30 +423,6 @@ mod tests {
             cpu_period: Some(100_000),
             ..Default::default()
         }
-    }
-
-    #[test]
-    fn the_aliases_of_an_architecture_name_the_canonical_tag() {
-        for tag in ["linux/amd64", "amd64", "x86_64", " X86_64 ", "AMD64"] {
-            assert_eq!(normalize_arch_tag(tag), Some("linux/amd64"), "{tag}");
-        }
-        for tag in ["linux/arm64", "arm64", "arm_64", "aarch64", "Linux/ARM64"] {
-            assert_eq!(normalize_arch_tag(tag), Some("linux/arm64"), "{tag}");
-        }
-        for tag in ["", "riscv64", "linux/386"] {
-            assert_eq!(normalize_arch_tag(tag), None, "{tag}");
-        }
-    }
-
-    #[test]
-    fn the_first_recognised_tag_wins() {
-        let t = |tags: &[&str]| tags.iter().map(|t| t.to_string()).collect::<Vec<_>>();
-        assert_eq!(
-            arch_from_tags(&t(&["riscv", "aarch64", "x86_64"])),
-            Some("linux/arm64")
-        );
-        assert_eq!(arch_from_tags(&t(&["riscv"])), None);
-        assert_eq!(arch_from_tags(&[]), None);
     }
 
     #[test]
@@ -524,8 +478,8 @@ mod tests {
     }
 
     #[test]
-    fn a_service_ask_names_the_architecture_by_its_first_known_tag() {
-        let ask = ServiceAsk::of(tags(&["riscv", "aarch64"]).as_ref(), None);
+    fn a_service_ask_names_the_architecture_by_its_formal() {
+        let ask = ServiceAsk::of(arch("linux-arm64-any-page").as_ref(), None);
         assert_eq!(ask.architecture, Some("linux/arm64"));
         assert_eq!(ask.resources, Sysresources::default());
         assert_eq!(ServiceAsk::of(None, None).architecture, None);
@@ -551,7 +505,7 @@ mod tests {
 
     #[test]
     fn an_architecture_that_the_node_does_not_announce_is_skipped() {
-        let announced = vec![announced(&["linux/arm64"], Sysresources::default())];
+        let announced = vec![announced("linux-arm64", Sysresources::default())];
         let found = misfit(&announced, &Sysresources::default());
         assert_eq!(
             found,
@@ -566,25 +520,25 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_announced_architecture_is_named_with_a_question_mark_once() {
+    fn an_unknown_announced_architecture_is_named_by_its_hash_once() {
         let announced = vec![
-            announced(&["riscv"], Sysresources::default()),
-            announced(&["mips"], Sysresources::default()),
-            announced(&["arm64"], Sysresources::default()),
+            announced("riscv", Sysresources::default()),
+            announced("riscv", Sysresources::default()),
+            announced("linux-arm64", Sysresources::default()),
         ];
         let found = misfit(&announced, &Sysresources::default());
         assert_eq!(
             found,
             vec![Misfit::NotRun {
                 architecture: "linux/amd64".into(),
-                announced: vec!["?".into(), "linux/arm64".into()],
+                announced: vec!["linux/arm64".into(), known::label(&arch("riscv").unwrap_or_default())],
             }]
         );
     }
 
     #[test]
-    fn an_alias_in_the_announcement_still_matches() {
-        let announced = vec![announced(&["x86_64"], Sysresources::default())];
+    fn an_announcement_with_the_same_formal_matches() {
+        let announced = vec![announced("linux-amd64", Sysresources::default())];
         assert!(misfit(&announced, &Sysresources::default()).is_empty());
     }
 
@@ -592,7 +546,7 @@ mod tests {
     fn an_entry_with_no_architecture_never_matches() {
         let announced = vec![ArchitectureResources {
             architecture: None,
-            ..announced(&[], ceilings())
+            ..announced("", ceilings())
         }];
         let found = misfit(&announced, &Sysresources::default());
         assert!(matches!(found.as_slice(), [Misfit::NotRun { .. }]));
@@ -748,7 +702,7 @@ mod tests {
         };
         assert!(misfit(&amd64(Sysresources::default()), &ask).is_empty());
         let no_resources = vec![ArchitectureResources {
-            architecture: tags(&["amd64"]),
+            architecture: arch("linux-amd64"),
             ..Default::default()
         }];
         assert!(misfit(&no_resources, &ask).is_empty());
@@ -960,8 +914,8 @@ mod tests {
     #[test]
     fn the_emulated_architecture_is_judged_by_its_own_scores() {
         let announced = vec![
-            announced(&["linux/amd64"], scores(&[("int_ops_per_sec", 900_000)])),
-            announced(&["linux/arm64"], scores(&[("int_ops_per_sec", 20_000)])),
+            announced("linux-amd64", scores(&[("int_ops_per_sec", 900_000)])),
+            announced("linux-arm64", scores(&[("int_ops_per_sec", 20_000)])),
         ];
         let ask = required(&[("int_ops_per_sec", 500_000)]);
         assert!(request_misfit(&announced, Some("linux/amd64"), &ask).is_empty());
@@ -971,8 +925,8 @@ mod tests {
     #[test]
     fn the_first_entry_of_an_architecture_is_the_one_that_counts() {
         let announced = vec![
-            announced(&["amd64"], scores(&[("int_ops_per_sec", 1)])),
-            announced(&["x86_64"], scores(&[("int_ops_per_sec", 1_000_000)])),
+            announced("linux-amd64", scores(&[("int_ops_per_sec", 1)])),
+            announced("linux-amd64", scores(&[("int_ops_per_sec", 1_000_000)])),
         ];
         let ask = required(&[("int_ops_per_sec", 500_000)]);
         assert_eq!(misfit(&announced, &ask).len(), 1);
@@ -988,13 +942,13 @@ mod tests {
             }),
             benchmarks: bench_q(&bench(&[("int_ops_per_sec", 500_000)])),
         };
-        let ask = ServiceAsk::of(tags(&["linux/amd64"]).as_ref(), Some(&resources));
+        let ask = ServiceAsk::of(arch("linux-amd64").as_ref(), Some(&resources));
         let mut cap = ceilings();
         cap.benchmark = bench(&[("int_ops_per_sec", 900_000)]);
         let found = ask.misfits(&amd64(cap));
         assert!(matches!(found.as_slice(), [Misfit::MemLimit { .. }]));
         // A service that names no known architecture skips no node.
-        let unknown = ServiceAsk::of(tags(&["riscv"]).as_ref(), Some(&resources));
+        let unknown = ServiceAsk::of(arch("riscv").as_ref(), Some(&resources));
         assert!(unknown.misfits(&amd64(ceilings())).is_empty());
     }
 

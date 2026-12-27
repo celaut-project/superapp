@@ -20,7 +20,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use celaut_proto::celaut::{Descriptor, FormalPart};
+use celaut_proto::celaut::{Descriptor, descriptor::Part as FormalPart};
 
 use crate::catalog::Catalog;
 use crate::formal::{self, Bibliography};
@@ -63,7 +63,7 @@ impl Schema for celaut_proto::celaut::chat::ChatEntry {
 
 /// The value of the line `key` of a formal of lines `key=value` (`descriptor_file.formal_value`).
 /// `None` if the formal has no such line, or more than one.
-fn formal_value<'a>(formal_bytes: &'a [u8], key: &str) -> Option<&'a str> {
+pub(crate) fn formal_value<'a>(formal_bytes: &'a [u8], key: &str) -> Option<&'a str> {
     let prefix = format!("{key}=");
     let mut found = None;
     for line in formal_bytes.split(|b| *b == b'\n') {
@@ -135,7 +135,7 @@ fn known(name: &str, make: impl FnOnce() -> Option<Known>) -> Option<Arc<Known>>
 pub(crate) fn known_schema(type_name: &str) -> Option<Arc<Known>> {
     known(type_name, || {
         let form = schema(type_name)?;
-        let mut formal_parts = form.context.formal;
+        let mut formal_parts = form.context.parts;
         let bibliography = Catalog::embedded().bibliography(&mut [&mut formal_parts], &form.extras).ok()?;
         Some(Known { formal: formal_parts, bibliography })
     })
@@ -145,8 +145,8 @@ pub(crate) fn known_schema(type_name: &str) -> Option<Arc<Known>> {
 pub(crate) fn known_scheme() -> Option<Arc<Known>> {
     known("scheme:ed25519", || {
         let mut scheme = crate::signed::ed25519_scheme()?;
-        let bibliography = Catalog::embedded().bibliography(&mut [&mut scheme.formal], &[]).ok()?;
-        Some(Known { formal: scheme.formal, bibliography })
+        let bibliography = Catalog::embedded().bibliography(&mut [&mut scheme.parts], &[]).ok()?;
+        Some(Known { formal: scheme.parts, bibliography })
     })
 }
 
@@ -157,14 +157,14 @@ pub fn is_schema_of(context: Option<&Descriptor>, bibliography: &Bibliography<'_
     let (Some(context), Some(expected)) = (context, known_schema(type_name)) else {
         return false;
     };
-    !context.formal.is_empty() && expected.is_equal(bibliography, &context.formal)
+    !context.parts.is_empty() && expected.is_equal(bibliography, &context.parts)
 }
 
 /// The schema of a type, in catalog form, for a writer: the context, and the documents that
 /// it names. A reference past the last file of the catalog names `extras[k]`.
 #[derive(Debug, Clone)]
 pub struct SchemaForm {
-    /// The context: the parts of the schema, and the type name as its only tag.
+    /// The context: the parts of the schema.
     pub context: Descriptor,
     /// The documents of the component of the type: `[text(the text), ref(the stone)]`.
     pub extras: Vec<Descriptor>,
@@ -193,9 +193,7 @@ pub fn schema_in(catalog: &Catalog, type_name: &str) -> Option<SchemaForm> {
         // The formal of the document is its text, then the id of the stone.
         let text = document.formal.strip_suffix(stone_id.as_bytes())?;
         extras.push(Descriptor {
-            tags: vec![document.rel.clone()],
-            prose: String::new(),
-            formal: vec![formal::text(text), formal::reference(u32::try_from(stone).ok()?)],
+            parts: vec![formal::text(text), formal::reference(u32::try_from(stone).ok()?)],
         });
         extra_ids.push(id);
     }
@@ -215,7 +213,7 @@ pub fn schema_in(catalog: &Catalog, type_name: &str) -> Option<SchemaForm> {
         _ => part,
     }));
     Some(SchemaForm {
-        context: Descriptor { tags: vec![type_name.to_string()], prose: String::new(), formal: formal_parts },
+        context: Descriptor { parts: formal_parts },
         extras,
     })
 }
@@ -242,9 +240,6 @@ mod tests {
             assert!(schema(type_name).is_some(), "{type_name}");
             assert!(known_schema(type_name).is_some(), "{type_name}");
         }
-        // A type that the app does not sign has the file of its schema, and not its closure.
-        assert!(formal("celaut.Service").is_some());
-        assert!(schema("celaut.Service").is_none());
     }
 
     #[test]

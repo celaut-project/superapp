@@ -45,11 +45,12 @@ pub mod filter;
 pub mod flat;
 pub mod funding;
 pub mod integer_text;
+pub mod known;
 pub mod quantities;
 pub mod terms;
 
 pub use closing::{interruption_class, next_open, on_close, schedule_closed, Interruption};
-pub use filter::{arch_from_tags, ask_of, request_misfit, Misfit, ServiceAsk};
+pub use filter::{ask_of, request_misfit, Misfit, ServiceAsk};
 pub use funding::{balance_for_periods, funded_life_seconds, funding_sum_mu, PriceBound};
 pub use quantities::{Score, Sysresources};
 
@@ -110,10 +111,10 @@ pub fn amount(value: Option<&Amount>) -> Result<u128, BalancerError> {
     text.parse::<u128>().map_err(|_| BalancerError::TooLarge)
 }
 
-/// The chain of a ledger tag. A tag names the chain and the network (`ergo-mainnet`,
-/// `bitcoin-regtest`). A tag of an older node names only the chain (`ergo`). Both give the chain.
-pub fn ledger_chain(tag: &str) -> &str {
-    tag.split_once('-').map_or(tag, |(chain, _)| chain)
+/// The chain of the name of a ledger file of nodo (`ledgers/ergo-mainnet.descriptor`,
+/// `ledgers/bitcoin-regtest.descriptor`): the part before the first `-`.
+pub fn ledger_chain(name: &str) -> &str {
+    name.split_once('-').map_or(name, |(chain, _)| chain)
 }
 
 /// The MU per nanoERG of the node: the `mu_per_unit` of its first payment contract on
@@ -123,11 +124,7 @@ pub fn erg_rate(peer: &Peer) -> Result<u128, BalancerError> {
         let Some(contract) = &rate.contract else {
             continue;
         };
-        let on_ergo = contract
-            .ledger
-            .as_ref()
-            .and_then(|l| l.tags.first())
-            .is_some_and(|t| ledger_chain(t) == "ergo");
+        let on_ergo = contract.ledger.as_ref().and_then(known::ledger_chain) == Some("ergo");
         let erg = contract
             .xattrs
             .iter()

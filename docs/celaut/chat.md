@@ -118,13 +118,24 @@ if the text of the row is not in conflict with a newer row.
 A service follows this interface if its `Service.Api` has one `Slot` with these values
 (`nodo:protos/celaut.proto`, `Service.Api.Slot`):
 
-| Field | Value |
+| Layer of `Slot.protocol`, from bottom to top | The descriptor |
 |---|---|
-| `transport.tags` | contains `tcp` |
-| `protocol_stack` | from bottom to top: a `Protocol` with `tags` that contain `http2`, above it a `Protocol` with `tags` that contain `grpc`, and above it a `Protocol` with `tags` that contain `chat` |
+| 1 | the file `protocols/address/tcp` of nodo |
+| 2 | the file `protocols/address/http2` of nodo |
+| 3 | the file `protocols/address/grpc` of nodo |
+| 4 | the formal `name=chat` |
 
-The three protocols are three items of `protocol_stack`, in this order. A tag is a name in
-lower case. The `formal` field of the three protocols can be empty.
+A `Descriptor` has no name and no tags: the client knows a protocol by the bytes of its formal. nodo
+has no file for `chat`, so this document defines its formal: one line, `name=chat`. The slot
+of the `service.json` of the service is (the default transport is `tcp`; `8080` is an example):
+
+```json
+{"port": 8080, "protocol_stack": [["http2", "grpc"], {"formal": {"name": "chat"}}]}
+```
+
+A list of names gives one layer for each name of the catalogue of nodo, and an object with a
+`formal` gives one layer (nodo `_parse_protocol_descriptor`). A `protocol_stack` is one list
+for the slot, so `"protocol_stack"` replaces the key `"protocol"`.
 
 The client reads the interface in the answer of `StartService` (`Instance.api`). It uses
 the `port` of this slot for `ServiceTunnel`.
@@ -145,9 +156,6 @@ the interface.
 
 A service can declare two slots, with two ports: one for revision 6 and one for an older
 revision. A client of revision 6 uses the first slot that follows this section.
-
-The `prose` of the `chat` protocol can describe the service for the user. The client does
-not parse it.
 
 ## 4. Transport
 

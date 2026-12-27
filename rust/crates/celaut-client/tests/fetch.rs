@@ -52,9 +52,7 @@ fn pow_required(required: PoWRequired) -> Vec<bee_rpc::buffer::Buffer> {
 fn pow_message() -> PoWRequired {
     PoWRequired {
         descriptor: Some(Descriptor {
-            tags: vec!["blake2b".into()],
-            prose: "Find a solution.".into(),
-            formal: celaut_balancer::flat::from_authoring(
+            parts: celaut_balancer::flat::from_authoring(
                 b"Blake2b(challenge || solution).hexdigest().endswith(\"0\" * difficulty)",
             ),
         }),
@@ -275,7 +273,7 @@ async fn a_bibliography_that_is_not_valid_is_refused() {
         challenge: work.challenge.clone(),
         difficulty: 1,
         descriptor: Some(Descriptor {
-            formal: vec![celaut_wire::formal::reference(3)],
+            parts: vec![celaut_wire::formal::reference(3)],
             ..Default::default()
         }),
         bibliography: vec![],
@@ -285,7 +283,7 @@ async fn a_bibliography_that_is_not_valid_is_refused() {
     assert!(matches!(err, ClientError::Protocol(_)), "{err:?}");
     // A cycle in the bibliography.
     let looped = |to: u32| Descriptor {
-        formal: vec![celaut_wire::formal::reference(to)],
+        parts: vec![celaut_wire::formal::reference(to)],
         ..Default::default()
     };
     let transport = FixedStreams::new(vec![pow_required(PoWRequired {
@@ -304,7 +302,7 @@ async fn a_bibliography_that_is_not_valid_is_refused() {
 async fn a_valid_bibliography_is_accepted() {
     let work = &common::pow_vectors()[0];
     let text = |t: &[u8]| Descriptor {
-        formal: vec![celaut_wire::formal::text(t)],
+        parts: vec![celaut_wire::formal::text(t)],
         ..Default::default()
     };
     let transport = FixedStreams::new(vec![
@@ -312,7 +310,7 @@ async fn a_valid_bibliography_is_accepted() {
             challenge: work.challenge.clone(),
             difficulty: 1,
             descriptor: Some(Descriptor {
-                formal: vec![celaut_wire::formal::text(b"rule "), celaut_wire::formal::reference(1)],
+                parts: vec![celaut_wire::formal::text(b"rule "), celaut_wire::formal::reference(1)],
                 ..Default::default()
             }),
             bibliography: vec![text(b"leaf"), text(b"two ")],

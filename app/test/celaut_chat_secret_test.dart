@@ -51,7 +51,7 @@ class _Store {
 
 ServiceInfoView _info({List<NetworkView> networks = const []}) => ServiceInfoView(
       prose: '',
-      architecture: const [],
+      architecture: '',
       filesystemBytes: BigInt.zero,
       entryPath: const [],
       nodeProtocols: const [],
@@ -66,7 +66,7 @@ ServiceInfoView _info({List<NetworkView> networks = const []}) => ServiceInfoVie
       truncated: false,
     );
 
-NetworkView _net(String tag) => NetworkView(tags: [tag], prose: '', formal: '', protocol: const []);
+NetworkView _net(String kind, [String value = '']) => NetworkView(kind: kind, value: value, protocol: const []);
 
 final _instance = InstanceListView(
   instanceId: 'i1',
@@ -252,7 +252,7 @@ void main() {
             onPressed: () async {
               result = await Navigator.of(context).push<List<EnvChoice>>(MaterialPageRoute(
                 builder: (_) => EnvQuestionsScreen(
-                  declared: const [DeclaredVariableView(name: 'API_KEY', tags: [], prose: 'why')],
+                  declared: const [DeclaredVariableView(name: 'API_KEY', format: '', description: 'why')],
                   networks: networks,
                   nodes: [EnvTargetNode(peerId: 'p', address: 'n:1', trusted: trusted)],
                   purpose: purpose,
@@ -406,17 +406,17 @@ void main() {
       expect(find.byKey(const Key('env-warn-egress')), findsNothing);
     });
 
-    testWidgets('a service with a network on the node warns for a sensitive value', (tester) async {
+    testWidgets('a service with a network of celaut instances warns of egress for a sensitive value', (tester) async {
       store.values['API_KEY'] = 'sk-live';
-      await open(tester, networks: [_net('postgres')]);
+      await open(tester, networks: [_net('celaut-instances', 'name=postgres')]);
       await pickApiKey(tester);
-      expect(find.byKey(const Key('env-warn-networks')), findsOneWidget);
+      expect(find.byKey(const Key('env-warn-egress')), findsOneWidget);
     });
 
     testWidgets('a value that is not sensitive gets no warning', (tester) async {
       store.values['API_KEY'] = 'plain';
       store.notSensitive.add('API_KEY');
-      await open(tester, networks: [_net('*')], trusted: false);
+      await open(tester, networks: [_net('all-addresses')], trusted: false);
       await pickApiKey(tester);
       expect(find.byKey(const Key('env-warning')), findsNothing);
       expect(find.byKey(const Key('env-warning-egress')), findsNothing);

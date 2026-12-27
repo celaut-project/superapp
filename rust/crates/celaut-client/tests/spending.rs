@@ -49,8 +49,7 @@ fn peer(query: Option<&str>, row: Option<&str>) -> Peer {
         if let Some(v) = value {
             p.rates.push(Rate {
                 descriptor: Some(Descriptor {
-                    formal: celaut_balancer::flat::from_authoring(formal.as_bytes()),
-                    ..Default::default()
+                    parts: celaut_balancer::flat::from_authoring(formal.as_bytes()),
                 }),
                 value: Some(Amount { n: v.into() }),
                 ..Default::default()
@@ -494,7 +493,7 @@ async fn the_instance_tally_gives_each_kind_of_charge() {
     let bibliography = Bibliography::new(&sent.bibliography).unwrap();
     let wire = &sent.policies[0];
     assert_eq!((sent.policies.len(), wire.value.as_slice()), (1, b"1".as_slice()));
-    let formal = &wire.descriptor.as_ref().unwrap().formal;
+    let formal = &wire.descriptor.as_ref().unwrap().parts;
     assert!(bibliography.is_authoring(formal, REMAINING_HOPS.as_bytes()));
     assert_eq!(tally.owner, Owner::Instance);
     assert_eq!(tally.received_mu(), 1_200_000);

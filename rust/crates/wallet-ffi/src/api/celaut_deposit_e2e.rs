@@ -70,8 +70,8 @@ async fn node_read_only() {
     let erg = session.erg_payment().expect("ERG contract");
     println!("script             {}", hex::encode(&erg.script));
     let ledger = erg.contract.ledger.clone().unwrap_or_default();
-    println!("ledger tags        {:?}", ledger.tags);
-    println!("ledger formal\n{}", String::from_utf8_lossy(&celaut_balancer::flat::text_bytes(&ledger.formal)));
+    println!("ledger             {}", celaut_balancer::known::label(&ledger));
+    println!("ledger formal\n{}", String::from_utf8_lossy(&celaut_balancer::flat::text_bytes(&ledger.parts)));
     for kv in &erg.contract.xattrs {
         let value = kv.value.clone().unwrap_or_default();
         println!(

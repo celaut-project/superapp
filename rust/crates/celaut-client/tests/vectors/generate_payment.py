@@ -1,12 +1,12 @@
 """Known-answer vectors of the payment side, made with the nodo code.
 
-Run from a nodo checkout (nodo ad575e89):
+Run from a nodo checkout (nodo 370dcc2f):
 
     cd <nodo> && PYTHONPATH=. venv/bin/python <this file> > payment_vectors.json
 
 The part "contracts" holds each `ContractRate` in the flat form that the client reads
-(`celaut_wire::flat`): the formal of the ledger and of the protocol is one text part, the
-authoring text of the file of nodo (`descriptor_file.formal_text`). On the wire the formal is
+(`celaut_wire::flat`): the ledger and the protocol are one text part each, the
+authoring text of the file of nodo (`descriptor_file.formal_text`). On the wire a descriptor is
 a list of parts with references into the bibliography of the `Peer`. That bibliography holds
 the documents that the files name (23 MB or more), so it is not in the vectors.
 
@@ -97,11 +97,9 @@ def op_returns():
 
 
 def flat(descriptor):
-    """The descriptor with its formal as one text part: the authoring text of its file."""
+    """The descriptor as one text part: the authoring text of its file."""
     out = celaut_pb2.Descriptor()
-    out.tags.extend(descriptor.tags)
-    out.prose = descriptor.prose
-    out.formal.add().text = descriptor_file.formal_text(descriptor)
+    out.parts.add().text = descriptor_file.formal_text(descriptor)
     return out
 
 
