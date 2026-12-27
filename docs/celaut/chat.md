@@ -126,9 +126,16 @@ A service follows this interface if its `Service.Api` has one `Slot` with these 
 | 4 | the formal `name=chat` |
 
 A `Descriptor` has no name and no tags: the client knows a protocol by the bytes of its formal. nodo
-has no file for `chat`, so this document defines its formal: one line, `name=chat`. In the
-`service.json` of the service, write the first three layers by their names (`tcp`, `http2`, `grpc`)
-and the fourth one as `{"formal": {"name": "chat"}}`.
+has no file for `chat`, so this document defines its formal: one line, `name=chat`. The slot
+of the `service.json` of the service is (the default transport is `tcp`; `8080` is an example):
+
+```json
+{"port": 8080, "protocol_stack": [["http2", "grpc"], {"formal": {"name": "chat"}}]}
+```
+
+A list of names gives one layer for each name of the catalogue of nodo, and an object with a
+`formal` gives one layer (nodo `_parse_protocol_descriptor`). A `protocol_stack` is one list
+for the slot, so `"protocol_stack"` replaces the key `"protocol"`.
 
 The client reads the interface in the answer of `StartService` (`Instance.api`). It uses
 the `port` of this slot for `ServiceTunnel`.

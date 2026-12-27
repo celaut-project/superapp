@@ -117,6 +117,13 @@ that matter to Celaut:
 - Breaking (celaut-project/nodo#802): a `Descriptor` has only `parts`. It has no tags, no prose and no `formal`
   field. Celaut knows a descriptor by the bytes of its formal: `celaut-balancer/src/known.rs` holds the files of
   nodo and the formals `name=http|chat|cards|reels` of the protocols of the app, which nodo has no file for.
+  In the `service.json` of a service, a chat slot and a web slot are (`8080` and `8000` are examples; the
+  default transport is `tcp`):
+
+  ```json
+  {"port": 8080, "protocol_stack": [["http2", "grpc"], {"formal": {"name": "chat"}}]}
+  {"port": 8000, "protocol_stack": [{"formal": {"name": "http"}}]}
+  ```
 - Breaking: field numbers of `Service`, `Container` and other messages changed, and the bibliography fields
   are in nodo, so Celaut applies no patch to `celaut.proto`.
 - The `filesystem` references index `Service.bibliography` (celaut-project/nodo#874). Celaut does not keep the
