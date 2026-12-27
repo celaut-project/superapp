@@ -149,10 +149,6 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../contract/descriptors/documents/celaut-proto-event-chain.descriptor"),
     ),
     (
-        "documents/celaut-proto-formal-part.descriptor",
-        include_bytes!("../contract/descriptors/documents/celaut-proto-formal-part.descriptor"),
-    ),
-    (
         "documents/celaut-proto-hash.descriptor",
         include_bytes!("../contract/descriptors/documents/celaut-proto-hash.descriptor"),
     ),

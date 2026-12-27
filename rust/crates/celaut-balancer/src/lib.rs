@@ -111,10 +111,10 @@ pub fn amount(value: Option<&Amount>) -> Result<u128, BalancerError> {
     text.parse::<u128>().map_err(|_| BalancerError::TooLarge)
 }
 
-/// The chain of a ledger tag. A tag names the chain and the network (`ergo-mainnet`,
-/// `bitcoin-regtest`). A tag of an older node names only the chain (`ergo`). Both give the chain.
-pub fn ledger_chain(tag: &str) -> &str {
-    tag.split_once('-').map_or(tag, |(chain, _)| chain)
+/// The chain of the name of a ledger file of nodo (`ledgers/ergo-mainnet.descriptor`,
+/// `ledgers/bitcoin-regtest.descriptor`): the part before the first `-`.
+pub fn ledger_chain(name: &str) -> &str {
+    name.split_once('-').map_or(name, |(chain, _)| chain)
 }
 
 /// The MU per nanoERG of the node: the `mu_per_unit` of its first payment contract on
