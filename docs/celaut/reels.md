@@ -66,10 +66,9 @@ section 1. More terms:
 A service follows this interface if its `Service.Api` has one `Slot` with these values
 (`nodo:protos/celaut.proto`, `Service.Api.Slot`):
 
-| Field | Value |
-|---|---|
-| `transport.tags` | contains `tcp` |
-| `protocol_stack` | from bottom to top: a `Protocol` with the tag `http2`, above it a `Protocol` with the tag `grpc`, and above it a `Protocol` with the tag `reels` |
+The `Slot.protocol` of the slot is a stack of four layers, from bottom to top: the files
+`protocols/address/tcp`, `http2` and `grpc` of nodo, and the formal `name=reels`
+(in `service.json`: `{"formal": {"name": "reels"}}`).
 
 The rules of `cards.md`, section 3, apply, with `reels` in place of `cards`:
 
@@ -79,8 +78,6 @@ The rules of `cards.md`, section 3, apply, with `reels` in place of `cards`:
   protocols.
 - A service can have a `chat` slot, a `cards` slot and a `reels` slot in the same instance, on
   different ports.
-- The `prose` of the `reels` protocol can describe the feed for the user. The client does not
-  parse it.
 
 ## 4. Transport
 

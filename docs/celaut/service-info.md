@@ -86,12 +86,16 @@ one, and the field counts as read.
 | Celaut does not support its interface | the interface is known and no port follows the convention, or there is no interface |
 | The interface could not be read | the service was too large to read from a node, or its interface was too large to decode |
 
+A `Descriptor` has no name. The screen shows the name of the file of nodo that has the same formal
+(`celaut_balancer::known`), or `http`, `chat`, `cards` or `reels` for the formal `name=<x>`, or
+`unknown <hash>`: the first 12 hexadecimal digits of the Blake2b-256 of the authoring text.
+
 Then, in cards: **About** (prose, architecture, the executable that the node starts, the
 configuration file, the size of the filesystem), **Resources** (at the start and at most: cores,
 memory, disk, the speed of one core), **Interface** (each slot, numbered, with its stack from bottom to top,
 `tcp → http2 → grpc → chat`, a mark on the chat slot, the prices per call), **Networks** (the domains that
-the service declares to connect to: the names, the prose, the parameters, the protocols of the
-peers, and `*` as every address), **Environment variables**, and **Other** (the protocols that it
+the service declares to connect to: the kind of each one, its parameters and the protocols of the
+peers; `all-addresses` shows as every address), **Environment variables**, and **Other** (the protocols that it
 expects from the node, and the instances that it can start).
 
 It opens from the confirmation of a launch ("Service details"), from the info page of an

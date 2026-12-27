@@ -101,23 +101,6 @@ that matter to Celaut:
   and the rest of the client read the flat form with no bibliography. The messages that the client signs or
   sends back (the `Payment`, the `PoWRequired` bibliography) keep the wire form.
 - A message that travels on its own and holds descriptors has its own `bibliography` (celaut-project/nodo#784).
-  Nodo does not have these fields yet: `nodo-784.patch` adds them to the copied `celaut.proto`. **A current node
-  (`ad575e89`) does not work with this client.** It reads the references of a setting or of a quantity as catalog
-  indices, so it does not know the descriptor:
-  - No service can be quoted or started: each `RecursionGuard` holds `remaining-hops`, and the node refuses it.
-  - Every tunnel is refused (each `TunnelRequest` holds `receipts`), and every balance statement
-    (`remaining-hops`).
-  - A hibernation is charged and done by the node, but the client cannot read the resources of the answer (catalog
-    form, no bibliography). So the record stays "awake" and the app shows an error. With no resources from an
-    earlier read the hibernation stops before that, after the node charged the read (`current_resources`).
-  - A wake or a resize is refused. `GetMetrics` still gives the balance.
-
-  The client
-  writes the bibliography of `ModifyServiceSystemResourcesInput`, `TunnelRequest`, `BalanceStatementRequest` and
-  `RecursionGuard` (`celaut-wire/src/flat.rs`, `write_bibliography`), with the files that `celaut-wire` holds,
-  and reads the ones of `InstanceState` and `ServiceInstance`. The client sends no setting in a `Configuration`
-  and does not call `GetResourceAvailability`. A bibliography is the full closure, so it is large: about 13 MB
-  for the resources, 2.5 MB with `remaining-hops` and 250 KB for the receipts of a tunnel.
 - The schemas of the signed types are files of `contract/descriptors/schemas/` and `documents/`. The code of
   `celaut-wire/src/schema.rs` no longer builds them from the text of the proto.
 - A statement of the node that holds a movement kind, a rate or a setting compares it by the local hash
@@ -128,6 +111,16 @@ that matter to Celaut:
 - The app uses the transport with blocks of nodo (`nodo:src/utils/descriptor_blocks.py`). The documents of
   a bibliography and the large texts go as bee-rpc blocks. With `block_skip`, the receiver does not get
   the body of a block that it already has (section 2).
+
+`contract.lock` then moved to nodo dev `370dcc2f`. These changes matter to Celaut:
+
+- Breaking (celaut-project/nodo#802): a `Descriptor` has only `parts`. It has no tags, no prose and no `formal`
+  field. Celaut knows a descriptor by the bytes of its formal: `celaut-balancer/src/known.rs` holds the files of
+  nodo and the formals `name=http|chat|cards|reels` of the protocols of the app, which nodo has no file for.
+- Breaking: field numbers of `Service`, `Container` and other messages changed, and the bibliography fields
+  are in nodo, so Celaut applies no patch to `celaut.proto`.
+- The `filesystem` references index `Service.bibliography` (celaut-project/nodo#874). Celaut does not keep the
+  filesystem.
 
 ## 1. Transport
 
@@ -341,19 +334,13 @@ Notes:
 1. TLS channel; the peer_id comes from the certificate.
 2. `GenerateClient` → `client_id` (solve PoW if asked).
 3. `GetPeerInfo` → `Peer.payment_contracts`. Take the first `ContractRate` with
-   `contract.ledger.tags[0] == "ergo"`, xattr `token_id == "ERG"` and `mu_per_unit` more
+   the ledger file `ledgers/ergo-mainnet`, xattr `token_id == "ERG"` and `mu_per_unit` more
    than 0 (the balancer takes the same one for the price). Xattr `script` is the
-   ErgoTree of the node wallet (P2PK). The kind of contract is in `contract.protocol`
-   (tags, prose, formal), not in an xattr: the tag is `ergo-p2pk`. `mu_per_unit` is MU
+   ErgoTree of the node wallet (P2PK). The kind of contract is in `contract.protocol`. `mu_per_unit` is MU
    per nanoERG, an integer (default 1, `ledgers.ergo.payments.MU_PER_NANOERG`).
-   - `contract.ledger.formal` is the ledger declaration: `key=value` lines sorted by key
-     (`component_formal`, `nodo:src/utils/ledger_descriptors.py`). Since nodo c2a61f6f it is
-     the formal of `ledgers/ergo-mainnet.descriptor` and the protocol the formal of
-     `contracts/payment/ergo-p2pk.descriptor`; the client pays when both are those bytes
-     (`manager._accept_contract`). For an older node it pays only if the ledger has
-     `chain=ergo` and `network=mainnet` (a node on another chain declares
-     `network=genesis <id>`), and if `payment.deposit_token` starts with `R4`. nodo puts the `payment.*` lines in
-     the formal of `contract.protocol`. The client reads them there first, then in the ledger.
+   - `contract.ledger` is the formal of `ledgers/ergo-mainnet.descriptor` and `contract.protocol` the formal of
+     `contracts/payment/ergo-p2pk.descriptor`. The client pays only when both are those bytes
+     (`manager._accept_contract`). The protocol binds the deposit token to R4.
 4. `GenerateDepositToken` (`Client` at 1) → `TokenMessage.token` at 1: the text of a
    UUID4 with hyphens (36 characters, `str(uuid.uuid4())`). The node only writes it in its
    database as `pending` for the client. Nothing goes on a ledger. It expires after
@@ -376,7 +363,7 @@ Notes:
    - The deposit token is `pending` (not expired, not used) and belongs to a client
      that exists.
    - `contract.ledger` is the same declaration as the ledger of the node
-     (`same_declaration`), and the payment method is found by the ledger tag, the
+     (`same_declaration`), and the payment method is found by the ledger, the
      SHA3-256 of the formal of `contract.protocol` and xattr `token_id`. A changed `Contract` fails,
      so send the one from GetPeerInfo without a change.
    - The address of `script` is the wallet address of the node.

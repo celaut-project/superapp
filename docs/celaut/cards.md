@@ -53,10 +53,9 @@ section 1. More terms:
 A service follows this interface if its `Service.Api` has one `Slot` with these values
 (`nodo:protos/celaut.proto`, `Service.Api.Slot`):
 
-| Field | Value |
-|---|---|
-| `transport.tags` | contains `tcp` |
-| `protocol_stack` | from bottom to top: a `Protocol` with the tag `http2`, above it a `Protocol` with the tag `grpc`, and above it a `Protocol` with the tag `cards` |
+The `Slot.protocol` of the slot is a stack of four layers, from bottom to top: the files
+`protocols/address/tcp`, `http2` and `grpc` of nodo, and the formal `name=cards`
+(in `service.json`: `{"formal": {"name": "cards"}}`).
 
 The rules of `chat.md`, section 3, apply, with `cards` in place of `chat`:
 
@@ -65,8 +64,6 @@ The rules of `chat.md`, section 3, apply, with `cards` in place of `chat`:
 - The service must listen on the port of the slot, and must not use that port for other
   protocols.
 - A service can have a `chat` slot and a `cards` slot in the same instance, on two ports.
-- The `prose` of the `cards` protocol can describe the deck for the user. The client does not
-  parse it.
 
 ## 4. Transport
 

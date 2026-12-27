@@ -31,8 +31,8 @@ check of a node is its own answer to `GetServiceEstimatedCost`.
 What the port does, in the order of nodo (`request_misfit`):
 
 - The node announced nothing, or the architecture of the service is unknown: ask the node.
-- No entry for the architecture: skip (`NotRun`). The first entry whose tags name the
-  architecture is the one that counts.
+- No entry for the architecture: skip (`NotRun`). The first entry whose architecture is
+  that of the service is the one that counts.
 - `mem_limit` or `disk_space`: skip only if both sides have the value and the ask is more
   than the ceiling. An equal value fits.
 - Cores: skip if the ask has a quota, the ceiling has a quota, and the ask is more than the
@@ -53,8 +53,9 @@ What the port does, in the order of nodo (`request_misfit`):
   For a memory key with no own score, use the smallest measured working set that is at
   least the required size. Unknown or unmeasured keys are not enforced. Skip if
   score < minimum.
-- Architecture tags (`nodo:src/utils/arch_guard.py`): `linux/amd64|amd64|x86_64` →
-  `linux/amd64`; `linux/arm64|arm64|arm_64|aarch64` → `linux/arm64`. First known tag wins.
+- Architecture (`nodo:src/utils/architecture_match.py`): the formal of the descriptor is the formal of
+  `architectures/linux-amd64` (`linux/amd64`), or of `linux-arm64` or `linux-arm64-any-page`
+  (`linux/arm64`). Any other formal is an unknown architecture.
 
 ## Score
 
@@ -88,7 +89,7 @@ publisher cap 5 ERG, `W_d = 0.3`. A weight W can overcome a price ratio of e^W.
 
 ## MU conversion (`nodo:src/payment_system/mu_conversion.py`)
 
-- Payment method key: `(ledger tag, sha3_256(protocol.formal).hex, token_id)`. The first
+- Payment method key: `(ledger, sha3_256 of the formal of the protocol, token_id)`. The first
   method that both sides have is used.
 - `convert(amount, from, to)` = `amount * to / from`, integers of any size.
 - Configuration sent to a node: round down. Quote received: round up.

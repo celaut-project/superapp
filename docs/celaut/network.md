@@ -65,7 +65,7 @@ With Tor on, the app never falls back to a direct connection.
   client is built with `onion-service-client`), and a peer invitation tries the onion first
   on them ([invite.md](invite.md), sections 3 and 7).
 - The onion that a node announces in its signed advertisement (a `Peer.Uri` whose transport
-  has the tag `tor-onion-v3` and whose host is a valid v3 onion name) joins the addresses of
+  is the protocol `tor-onion-v3` and whose host is a valid v3 onion name) joins the addresses of
   the node when the app opens a session with it, so a node first added by its IP can be
   reached by its onion later ([invite.md](invite.md), section 8). The app never removes it.
 - The order in which the app tries the addresses of a node depends on the route

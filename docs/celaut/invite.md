@@ -325,8 +325,8 @@ checks the key of the node through the onion as on the clearnet.
 
 When the app opens a session with a node, it checks the signed advertisement (`Peer`). The
 onions in it join the addresses of the node (`CelautData::add_announced_addresses`), after
-the ones that the app knows. Only a `Peer.Uri` counts whose transport has the tag
-`tor-onion-v3`, whose host is a valid v3 onion name (the checksum and the version), whose
+the ones that the app knows. Only a `Peer.Uri` counts whose transport is the protocol
+`tor-onion-v3` (the file of nodo), whose host is a valid v3 onion name (the checksum and the version), whose
 port is from 1 to 65535 and that has not expired (`expiry_unix_timestamp`, 0 for none), as
 nodo reads it (`celaut_client::node_addresses::advertised_onions`). So a node first added
 by its IP gets its onion, and the app keeps it: nodo announces the onion only while its Tor
