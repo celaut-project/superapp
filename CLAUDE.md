@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # Rules for Claude Code in this project
 
 ## Do not format the code with `dart format`
