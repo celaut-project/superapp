@@ -672,7 +672,9 @@ pub struct Configuration {
     /// does not spend. If the build does not fit in the amount, or if the balance that
     /// is left is less than what the conditions of the offer need, the node rejects the
     /// start and charges nothing. If it is absent or zero, the node uses
-    /// EstimatedCost.cost plus a default balance that it calculates.
+    /// EstimatedCost.cost plus a default balance that it calculates. When a start fails,
+    /// the node can keep all of this amount although no instance started (the RPC
+    /// StartService).
     #[prost(message, optional, tag = "2")]
     pub initial_mu: ::core::option::Option<Amount>,
     /// Settings of the start, from the caller: a list of Policy in a requirement. A node
@@ -981,12 +983,12 @@ pub mod signed {
 /// signed by the identity key of that peer.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Client {
-    /// The identifier of the client: 64 lowercase hexadecimal characters. The node
-    /// makes it in GenerateClient, as the 32 characters of a UUID4 and a 32-character
-    /// tag that only the node can compute. The caller does not choose it: it uses the
-    /// one that the node returns. A node that gets a client_id of another node does not
-    /// read its parts. Every request but GenerateClient has this field. GenerateClient
-    /// does not read it.
+    /// The identifier of the client: 64 lowercase hexadecimal characters, after an
+    /// optional prefix that the node chose. The node makes the 64 characters as the 32
+    /// characters of a UUID4 and a 32-character tag that only the node can compute. The
+    /// caller does not choose the identifier: it uses the one that the node returns. A
+    /// node that gets a client_id of another node does not read its parts. Every request
+    /// but GenerateClient has this field. GenerateClient does not read it.
     #[prost(string, tag = "1")]
     pub client_id: ::prost::alloc::string::String,
     /// The challenge of a PoWRequired, without a change. Only in the GenerateClient
@@ -1110,6 +1112,11 @@ pub struct Peer {
 /// off when the term is absent, the term is a condition. If the caller is equal or worse
 /// off when the term is absent, the term is a promise. The node writes the conditions
 /// and the promises of the offer that it keeps in the start movement of the instance.
+///
+/// An instance keeps the conditions and the promises of the offer that it started with
+/// for all its life. If it started with no valid offer, they are those that the node
+/// offered at the time of the start. A later change of what the node offers applies only
+/// to later offers.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct EstimatedCost {
     /// The cost that the start spends, in MU. It is the cost to build the service, plus
@@ -1183,7 +1190,7 @@ pub struct EstimatedCost {
 ///    * after the first start failed, the node refuses with FAILED_PRECONDITION and the
 ///      error of that start.
 /// A request that the node answers from its reference needs no service: a Client and a
-/// StartReference are enough. The StartReference must come before the hashes of the
+/// StartReference are enough. The Client is first, as in each request. The StartReference must come before the hashes of the
 /// service: the node can begin the start at the first one, and a reference that comes
 /// after that is ignored.
 ///
@@ -1328,9 +1335,21 @@ pub struct ModifyDepositInput {
     #[prost(string, tag = "2")]
     pub service_token: ::prost::alloc::string::String,
 }
+/// The size of one shared directory of an instance.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ShareSize {
+    /// The path of the directory, which names the share: a path does not repeat in a
+    /// service.
+    #[prost(string, tag = "1")]
+    pub path: ::prost::alloc::string::String,
+    /// The size of the share, in bytes.
+    #[prost(uint64, tag = "2")]
+    pub size: u64,
+}
 /// The request of ModifyServiceSystemResources. A node that cannot change a resource of a
 /// running instance refuses the request, and its reason names the descriptor of that
-/// resource.
+/// resource. The disk is the exception: a node that does not resize a disk answers with
+/// the values that the instance has, with no error.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ModifyServiceSystemResourcesInput {
     /// The resources that the instance asks for, as a list of Quantity with only
@@ -1363,9 +1382,18 @@ pub struct ModifyServiceSystemResourcesInput {
     /// InstanceState.
     #[prost(bool, optional, tag = "4")]
     pub hibernated: ::core::option::Option<bool>,
+    /// New sizes of shared directories of the instance. A share that is not in the list
+    /// keeps its size. The disk in resources is the total, shares included: it is not
+    /// more than at_most, and the image is that total less the shares. No part can
+    /// become smaller than the data that it holds. The exporter, or its parent with the
+    /// token, can ask; a guest cannot. A network share does not change its size while it
+    /// exists. A node that does not resize a disk answers with the previous sizes, with
+    /// no error.
+    #[prost(message, repeated, tag = "5")]
+    pub shares: ::prost::alloc::vec::Vec<ShareSize>,
     /// The bibliography of the request: the descriptors that the reference parts of its
     /// descriptors point to, at any depth. It has the rules of Descriptor.
-    #[prost(message, repeated, tag = "5")]
+    #[prost(message, repeated, tag = "6")]
     pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// A change of the devices of an instance. The node never changes a device that the
@@ -1480,7 +1508,9 @@ pub struct AttachedDevice {
 ///
 /// The node charges a hibernated instance for the state that it keeps, at a Rate of
 /// Peer.rates. The descriptor of that rate defines the base of the charge, for example
-/// the size of the kept state. How long the node keeps a hibernated instance that cannot
+/// the size of the kept state. It charges it for each instance with no process, also one
+/// that it stopped on its own decision, except when the cause is a fault of the node:
+/// then it charges nothing. How long the node keeps a hibernated instance that cannot
 /// pay is a promise of the offer (EstimatedCost.promises). With no such promise, the
 /// caller assumes none: the node can stop the instance.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1503,9 +1533,13 @@ pub struct InstanceState {
     /// instance again.
     #[prost(message, optional, tag = "5")]
     pub instance: ::core::option::Option<Instance>,
+    /// The shared directories of the instance that are a part of its disk (the ones that
+    /// it exports, and the network shares that it is a member of), with their sizes now.
+    #[prost(message, repeated, tag = "6")]
+    pub shares: ::prost::alloc::vec::Vec<ShareSize>,
     /// The bibliography of the state: the descriptors that the reference parts of its
     /// descriptors point to, at any depth. It has the rules of Descriptor.
-    #[prost(message, repeated, tag = "6")]
+    #[prost(message, repeated, tag = "7")]
     pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// The answer of GetResourceAvailability.
@@ -1555,7 +1589,8 @@ pub struct NetworkResolutionRequest {
 }
 /// The request of LocateShare: a network share. Two network shares are the same only if
 /// the descriptors of their domains are equal (see Descriptor), and the values of their
-/// domains, their names, their env and their env_value have the same bytes.
+/// domains, their names, their env and their env_value have the same bytes, and their
+/// sizes are equal. A request with no size matches a share of any size.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ShareLocationRequest {
     /// The domain of the share: the descriptor and the value of Service.Network.domain,
@@ -1574,11 +1609,15 @@ pub struct ShareLocationRequest {
     /// variable has no value.
     #[prost(bytes = "vec", tag = "4")]
     pub env_value: ::prost::alloc::vec::Vec<u8>,
+    /// The size of the share, in bytes: it is a part of its identity. Absent: the caller
+    /// declares no size and asks for a share of any size.
+    #[prost(uint64, optional, tag = "5")]
+    pub size: ::core::option::Option<u64>,
     /// The descriptors that the reference parts of the descriptors of domain point to,
     /// at any depth. It has the rules of Service.bibliography: the caller chooses the
     /// order, and the order has no meaning. The node validates it and refuses a request
     /// whose bibliography is not valid. See Descriptor.
-    #[prost(message, repeated, tag = "5")]
+    #[prost(message, repeated, tag = "6")]
     pub bibliography: ::prost::alloc::vec::Vec<Descriptor>,
 }
 /// The answer of LocateShare.
@@ -1907,6 +1946,10 @@ pub struct DescriptorPair {
 /// descriptors. A reader takes the first descriptor of the object. It replaces each
 /// reference to the old descriptor of a pair by a reference to the new one. It does not
 /// replace any other part. It does this one time: it does not replace again in the result.
+/// Each pair must replace one reference or more in the parts of the first descriptor,
+/// also a pair of two equal descriptors. A reference in a bibliography entry that the
+/// first descriptor names does not count. If one pair replaces nothing, the reader
+/// refuses the derivation.
 /// The result must be equal to the second descriptor of the object by structure. The
 /// opinion does not affirm a pair. The reader must accept each pair as a synonym, by its
 /// own decision. One subset claim is not sufficient. A pair of two equal descriptors needs
