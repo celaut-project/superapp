@@ -332,16 +332,16 @@ async fn payable_sends_the_payment_and_the_client() {
     assert_eq!(method, "Payable");
     assert_eq!(
         parts.iter().map(|p| p.index).collect::<Vec<_>>(),
-        vec![1, 2]
+        vec![2, 1]
     );
-    let sent = Payment::decode(parts[0].data.as_slice()).unwrap();
+    let sent = Payment::decode(parts[1].data.as_slice()).unwrap();
     assert_eq!(sent, payment);
     // The contract goes back byte for byte.
     assert_eq!(
         sent.contract.unwrap().encode_to_vec(),
         erg_contract().encode_to_vec()
     );
-    let client = Client::decode(parts[1].data.as_slice()).unwrap();
+    let client = Client::decode(parts[0].data.as_slice()).unwrap();
     assert_eq!(client.client_id, s.client_id());
 }
 

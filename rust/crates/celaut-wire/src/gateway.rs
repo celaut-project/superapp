@@ -3,6 +3,9 @@
 //! Indices come from `nodo:protos/gateway_bee.py` (`GATEWAY_RPCS`). The `celaut-gateway` layer
 //! that is to give them in the contract is not written yet.
 //!
+//! The `Client` is the first message of each request that has one, whatever its index is
+//! (`Gateway` in `celaut.proto`). The node checks it before it reads the rest.
+//!
 //! A message that a node signs (a `Peer`, an offer, a balance statement) arrives as a
 //! [`Signed`]. The calls that read one take the `peer_id` of the node of the connection and check
 //! the signature against it ([`crate::signed`]); they give the message and keep the `Signed` as
@@ -65,8 +68,9 @@ fn decode<M: Message + Default>(part: &Part, what: &str) -> Result<M, WireError>
 /// `GenerateClient`: send one `Client` (index 1) with a `client_seed`, get a `Client` (1) or a
 /// `PoWRequired` (2). `binding` is a `Signed` `Client` (index 2) that has only the same
 /// `client_seed`, signed by the identity key of a peer: the node binds the new client to that
-/// peer, if it knows it. The binding goes first and the `Client` last: the node stops reading at
-/// the `Client` and waits only a short time for a binding after that.
+/// peer, if it knows it. The `Client` goes first. The node checks its proof of work, and only then
+/// reads the second message. With no binding that message is an empty `Signed`: the request stays
+/// open until the answer ends (`block_skip`), so the node would wait for it.
 ///
 /// The `client_id` of the answer is the one to use from then on. The caller never chooses it, and
 /// the node does not read the `client_id` of the request.
@@ -75,11 +79,11 @@ pub async fn generate_client<T: Transport>(
     request: &Client,
     binding: Option<&Signed>,
 ) -> Result<GenerateClientReply, WireError> {
-    let mut parts = Vec::with_capacity(2);
-    if let Some(binding) = binding {
-        parts.push(Part::new(2, binding.encode_to_vec()));
-    }
-    parts.push(Part::new(1, request.encode_to_vec()));
+    let binding = binding.map(Message::encode_to_vec).unwrap_or_default();
+    let parts = vec![
+        Part::new(1, request.encode_to_vec()),
+        Part::new(2, binding),
+    ];
     let answer = transport.call("GenerateClient", parts, &[1, 2]).await?;
     // The first part with a message index. Index 0 is raw bytes: not used here.
     for part in &answer {
@@ -246,8 +250,8 @@ pub async fn get_service_raw<T: Transport>(
         ..Default::default()
     };
     let parts = vec![
-        Part::new(1, hash.encode_to_vec()),
         Part::new(2, client.encode_to_vec()),
+        Part::new(1, hash.encode_to_vec()),
     ];
     transport
         .call_raw("GetService", parts, SERVICE_TRANSFER_TIMEOUT)
@@ -270,8 +274,8 @@ pub async fn get_service_skippable<T: Transport>(
         ..Default::default()
     };
     let parts = vec![
-        Part::new(1, hash.encode_to_vec()),
         Part::new(2, client.encode_to_vec()),
+        Part::new(1, hash.encode_to_vec()),
     ];
     transport
         .call_raw_skippable("GetService", parts, SERVICE_TRANSFER_TIMEOUT)
@@ -368,9 +372,14 @@ fn token_part(token: &str) -> Vec<Part> {
     vec![Part::new(1, message.encode_to_vec())]
 }
 
+/// The time limit of `StopService`. The node answers only when the instance is stopped: it can
+/// wait for the end of the stop notice of the service (`STOP_GRACE_SECONDS` of nodo, 15 seconds by
+/// default, set by the operator) and then for the VM.
+pub const STOP_TIMEOUT: Duration = Duration::from_secs(120);
+
 /// `StopService`: stop the instance. The node gives the unused balance of the instance
-/// back to the client and answers with that amount. The call has the instance token
-/// (index 1) and the `Client` (index 2): the node accepts it only from the client that
+/// back to the client and answers with that amount. The call has the `Client` (index 2)
+/// and then the instance token (index 1): the node accepts it only from the client that
 /// started the instance.
 ///
 /// A receiver drops an all-default message (it has no bytes), so no part means a
@@ -380,9 +389,11 @@ pub async fn stop_service<T: Transport>(
     token: &str,
     client_id: &str,
 ) -> Result<Refund, WireError> {
-    let mut parts = token_part(token);
-    parts.push(client_part(2, client_id));
-    let answer = transport.call("StopService", parts, &[1]).await?;
+    let mut parts = vec![client_part(2, client_id)];
+    parts.extend(token_part(token));
+    let answer = transport
+        .call_with_timeout("StopService", parts, &[1], STOP_TIMEOUT)
+        .await?;
     match answer.iter().find(|p| p.index == 1) {
         Some(part) => decode(part, "the Refund"),
         None => Ok(Refund::default()),
@@ -426,8 +437,8 @@ pub async fn get_client_metrics<T: Transport>(
 /// `ModifyDeposit`: move `difference_mu` MU from the parent of the instance (the client
 /// that started it) to the instance of the token `token`; a negative `difference_mu`
 /// moves MU from the instance back to the parent. The call has the
-/// `ModifyDepositInput` (index 1) and the `Client` (2), which must be that parent when the
-/// parent is a client. The node moves nothing if the parent has less, or the instance has less
+/// `Client` (index 2), which must be that parent when the parent is a client, and then the
+/// `ModifyDepositInput` (index 1). The node moves nothing if the parent has less, or the instance has less
 /// than it gives back: then the `Ack` has `accepted` false and `reason` says why. Nothing goes on
 /// a ledger: this moves credit that the client already has on the node.
 ///
@@ -449,8 +460,8 @@ pub async fn modify_deposit<T: Transport>(
         .call(
             "ModifyDeposit",
             vec![
-                Part::new(1, input.encode_to_vec()),
                 client_part(2, client_id),
+                Part::new(1, input.encode_to_vec()),
             ],
             &[1],
         )
@@ -474,9 +485,9 @@ pub struct ResourceChange {
 }
 
 /// `ModifyServiceSystemResources`: change the resources of the instance of the token
-/// `token`, or read them. The call has the `ModifyServiceSystemResourcesInput` (index 1)
-/// with `service_token` set, and the `Client` (2), which must be the parent of the instance when
-/// the parent is a client. The answer (1) is the `InstanceState` after the call.
+/// `token`, or read them. The call has the `Client` (index 2), which must be the
+/// parent of the instance when the parent is a client, and then the
+/// `ModifyServiceSystemResourcesInput` (index 1) with `service_token` set. The answer (1) is the `InstanceState` after the call.
 ///
 /// With an empty `change` the request changes nothing and the answer holds the current state.
 /// The node takes its fee from the balance of the instance, not from the client.
@@ -496,8 +507,8 @@ pub async fn modify_system_resources<T: Transport>(
         .call_with_timeout(
             "ModifyServiceSystemResources",
             vec![
-                Part::new(1, input.encode_to_vec()),
                 client_part(2, client_id),
+                Part::new(1, input.encode_to_vec()),
             ],
             &[1],
             RESOURCES_TIMEOUT,
@@ -518,6 +529,8 @@ fn resources_input(token: &str, change: ResourceChange) -> Result<ModifyServiceS
         service_token: token.to_string(),
         devices: change.devices,
         hibernated: change.hibernated,
+        // The app does not change the size of a share: each one keeps its size.
+        shares: Vec::new(),
         bibliography: Vec::new(),
     };
     let mut quantities: Vec<_> = input.resources.iter_mut().collect();
@@ -566,7 +579,7 @@ pub async fn generate_deposit_token<T: Transport>(
     Ok(message.token)
 }
 
-/// `Payable`: send the `Payment` (index 1) and the `Client` (2). The node accepts the
+/// `Payable`: send the `Client` (index 2) and then the `Payment` (index 1). The node accepts the
 /// payment with an OK status and an empty answer (index 1 is `buffer.Empty`). It refuses
 /// it with an error status.
 ///
@@ -579,8 +592,8 @@ pub async fn payable<T: Transport>(
     payment: &Payment,
 ) -> Result<(), WireError> {
     let parts = vec![
-        Part::new(1, payment.encode_to_vec()),
         client_part(2, client_id),
+        Part::new(1, payment.encode_to_vec()),
     ];
     transport.call("Payable", parts, &[1]).await?;
     Ok(())
@@ -627,8 +640,8 @@ pub async fn get_balance_statement<T: Transport>(
         });
     }
     let parts = vec![
-        Part::new(1, request.to_proto()?.encode_to_vec()),
         client_part(2, client_id),
+        Part::new(1, request.to_proto()?.encode_to_vec()),
     ];
     let answer = transport.call_with_timeout("GetBalanceStatement", parts, &[1], SETTINGS_TIMEOUT).await?;
     let signed: Signed = find(&answer, 1, "the Signed BalanceStatement")?;

@@ -78,8 +78,10 @@ fn signed(ts: u64) -> Signed {
     common::signed_peer(&node_peer(ts), &common::vectors())
 }
 
+/// The Client of a request: its first part. `GenerateClient` with no binding has a second part, the
+/// empty `Signed`.
 fn decode_client(parts: &[bee_rpc::frame::Part]) -> Client {
-    assert_eq!(parts.len(), 1);
+    assert!(parts[1..].iter().all(|p| p.index == 2 && p.data.is_empty()));
     assert_eq!(parts[0].index, 1);
     Client::decode(parts[0].data.as_slice()).unwrap()
 }
@@ -252,12 +254,12 @@ async fn the_seed_and_the_binding_go_to_the_node_and_the_node_chooses_the_id() {
     assert_eq!(id, NODE_CLIENT_ID);
     let (method, parts) = transport.request(0);
     assert_eq!(method, "GenerateClient");
-    // The binding (a Signed, index 2) goes first and the Client (index 1) last.
+    // The Client (index 1) goes first and the binding (a Signed, index 2) after it.
     assert_eq!(parts.len(), 2);
-    assert_eq!(parts[0].index, 2);
-    assert_eq!(parts[1].index, 1);
-    assert_eq!(Signed::decode(parts[0].data.as_slice()).unwrap(), binding);
-    let client = Client::decode(parts[1].data.as_slice()).unwrap();
+    assert_eq!(parts[0].index, 1);
+    assert_eq!(parts[1].index, 2);
+    assert_eq!(Signed::decode(parts[1].data.as_slice()).unwrap(), binding);
+    let client = Client::decode(parts[0].data.as_slice()).unwrap();
     assert_eq!(client.client_seed.as_deref(), Some(seed));
     assert!(client.client_id.is_empty());
     // The binding is a Signed Client with only the seed, and the key of the identity signed it.

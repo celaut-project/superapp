@@ -312,13 +312,12 @@ async fn stop_gives_the_refund_and_metrics_the_balance() {
     assert_eq!(s.stop("instance-token").await.unwrap(), 123);
     let (method, parts) = s.transport().request(2);
     assert_eq!(method, "StopService");
-    let token = TokenMessage::decode(parts[0].data.as_slice()).unwrap();
+    // The father client (index 2) goes first, then the token.
+    assert_eq!(indices(&parts), vec![2, 1]);
+    let token = TokenMessage::decode(parts[1].data.as_slice()).unwrap();
     assert_eq!(token.token, "instance-token");
-    // The father client goes at index 2.
-    assert_eq!(parts.len(), 2);
-    assert_eq!(parts[1].index, 2);
     assert_eq!(
-        Client::decode(parts[1].data.as_slice()).unwrap().client_id,
+        Client::decode(parts[0].data.as_slice()).unwrap().client_id,
         s.client_id()
     );
 
@@ -356,14 +355,12 @@ async fn a_top_up_moves_credit_to_the_instance_with_modify_deposit() {
     s.top_up("instance-token", 250_000).await.unwrap();
     let (method, parts) = s.transport().request(2);
     assert_eq!(method, "ModifyDeposit");
-    assert_eq!(parts.len(), 2);
-    assert_eq!(parts[0].index, 1);
-    assert_eq!(parts[1].index, 2);
+    assert_eq!(indices(&parts), vec![2, 1]);
     assert_eq!(
-        Client::decode(parts[1].data.as_slice()).unwrap().client_id,
+        Client::decode(parts[0].data.as_slice()).unwrap().client_id,
         s.client_id()
     );
-    let input = ModifyDepositInput::decode(parts[0].data.as_slice()).unwrap();
+    let input = ModifyDepositInput::decode(parts[1].data.as_slice()).unwrap();
     assert_eq!(input.service_token, "instance-token");
     assert_eq!(input.difference.unwrap().n, "250000");
     // The node refuses: the client has less credit than that.
@@ -396,11 +393,11 @@ async fn a_take_back_sends_a_negative_difference_to_modify_deposit() {
     s.take_back("instance-token", 400_000).await.unwrap();
     let (method, parts) = s.transport().request(2);
     assert_eq!(method, "ModifyDeposit");
-    let input = ModifyDepositInput::decode(parts[0].data.as_slice()).unwrap();
+    let input = ModifyDepositInput::decode(parts[1].data.as_slice()).unwrap();
     assert_eq!(input.service_token, "instance-token");
     assert_eq!(input.difference.unwrap().n, "-400000");
     assert_eq!(
-        Client::decode(parts[1].data.as_slice()).unwrap().client_id,
+        Client::decode(parts[0].data.as_slice()).unwrap().client_id,
         s.client_id()
     );
     // The node refuses: the instance has less than that.
@@ -452,16 +449,16 @@ fn change_answer(sysreq: Sysresources, balance: &str) -> Vec<Buffer> {
     )
 }
 
-/// The request of the call `n`: the input (index 1) and the father Client (index 2).
+/// The request of the call `n`: the father Client (index 2) and then the input (index 1).
 fn resource_request(s: &NodeSession<FixedStreams>, n: usize) -> ModifyServiceSystemResourcesInput {
     let (method, parts) = s.transport().request(n);
     assert_eq!(method, "ModifyServiceSystemResources");
-    assert_eq!(indices(&parts), vec![1, 2]);
+    assert_eq!(indices(&parts), vec![2, 1]);
     assert_eq!(
-        Client::decode(parts[1].data.as_slice()).unwrap().client_id,
+        Client::decode(parts[0].data.as_slice()).unwrap().client_id,
         s.client_id()
     );
-    let mut input = ModifyServiceSystemResourcesInput::decode(parts[0].data.as_slice()).unwrap();
+    let mut input = ModifyServiceSystemResourcesInput::decode(parts[1].data.as_slice()).unwrap();
     // The formals name entries of the bibliography of the request: read them back.
     let bibliography = Bibliography::new(&input.bibliography).unwrap();
     for d in input.resources.iter_mut().filter_map(|q| q.descriptor.as_mut()) {

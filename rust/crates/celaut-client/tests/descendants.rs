@@ -450,7 +450,7 @@ async fn a_second_read_goes_on_after_the_last_row_and_keeps_the_head() {
     {
         let sent = t.sent.lock().unwrap();
         let request =
-            celaut_proto::celaut::BalanceStatementRequest::decode(sent[0].1[0].data.as_slice())
+            celaut_proto::celaut::BalanceStatementRequest::decode(sent[0].1[1].data.as_slice())
                 .unwrap();
         assert_eq!(request.from_seq, 2);
     }

@@ -129,6 +129,26 @@ that matter to Celaut:
 - The `filesystem` references index `Service.bibliography` (celaut-project/nodo#874). Celaut does not keep the
   filesystem.
 
+`contract.lock` then moved to nodo dev `b6700d85c`. These changes matter to Celaut:
+
+- Breaking: the `Client` is the first message of each request that has one, whatever its index is. The node
+  checks it before it reads the rest, and refuses a request that starts with another message. The app changed
+  the order of `StopService`, `ModifyDeposit`, `ModifyServiceSystemResources`, `GetService`,
+  `GetBalanceStatement`, `Payable` and `GenerateClient` (section 3).
+- `GenerateClient`: the binding goes after the `Client`. With no binding the app sends an empty `Signed`.
+- `StopService` answers only when the instance is stopped. A service that asked for the stop notice has a time
+  before that (`STOP_GRACE_SECONDS`, default 15 seconds). The app waits up to 120 seconds
+  (`gateway::STOP_TIMEOUT`).
+- The formals of `celaut.Client` and `celaut.EstimatedCost` changed, so the `Signed` vectors in
+  `celaut-wire/tests/data` were made again.
+- The reputation contract changed (celaut-project/nodo#1047): new descriptor, ErgoTree and address. The app
+  holds no copy of it.
+- New and not used by Celaut: `GetObject`, `ShareSize`, the `shares` field of
+  `ModifyServiceSystemResourcesInput` and `InstanceState` (the app sends it empty, so each share keeps its
+  size) and `ShareLocationRequest.size`.
+- A start that fails can have the trailer `celaut-nothing-ran: 1`, and the node can keep the `initial_mu` of a
+  failed start. Celaut does not read the trailer.
+
 ## 1. Transport
 
 - **Port:** no fixed default. `network.GATEWAY_PORT: auto` picks a free port on the first
@@ -211,23 +231,26 @@ The node registry uses SHA3-256.
 Auth "client" = `client_id` must exist on the node (rate limit 120 calls / 60 s per
 client). Auth "token" = possession of an instance token.
 
+The request indices are in the order of the send. The `Client` is the first message of each request that
+has one: the node checks it before it reads the rest.
+
 | RPC | Request indices | Response indices | Auth |
 |---|---|---|---|
-| GenerateClient | 1 `Client` (with `client_seed`), 2 `Signed` `Client` (optional, send it first) | 1 `Client` or 2 `PoWRequired` | none |
+| GenerateClient | 1 `Client` (with `client_seed`), 2 `Signed` `Client` (empty: no binding) | 1 `Client` or 2 `PoWRequired` | none |
 | GetPeerInfo | 1 `Client` | 1 `Peer` | client |
 | GenerateDepositToken | 1 `Client` | 1 `TokenMessage` | client |
-| Payable | 1 `Payment`, 2 `Client` | 1 `buffer.Empty` | client |
+| Payable | 2 `Client`, 1 `Payment` | 1 `buffer.Empty` | client |
 | GetServiceEstimatedCost | 1 Client, 2 RecursionGuard, 3 Configuration, 4 `Metadata.HashTag.Hash`, 5 Metadata, 6 Service | signal, then 1 `EstimatedCost` | client |
 | StartService | same as above | signal, then 1 `ServiceInstance` (with the start receipt, [receipts.md](receipts.md)) | client |
-| StopService | 1 `TokenMessage{instance token}`, 2 `Client` (the father) | 1 `Refund` | token+client |
-| ModifyDeposit | 1 `ModifyDepositInput`, 2 `Client` (the father) | 1 `ModifyDepositOutput` | token+client |
-| ModifyServiceSystemResources | 1 `ModifyServiceSystemResourcesInput` (with `service_token`), 2 `Client` (the father) | 1 `ModifyServiceSystemResourcesOutput` | token+client |
+| StopService | 2 `Client` (the father), 1 `TokenMessage{instance token}` | 1 `Refund` | token+client |
+| ModifyDeposit | 2 `Client` (the father), 1 `ModifyDepositInput` | 1 `ModifyDepositOutput` | token+client |
+| ModifyServiceSystemResources | 2 `Client` (the father), 1 `ModifyServiceSystemResourcesInput` (with `service_token`) | 1 `ModifyServiceSystemResourcesOutput` | token+client |
 | GetMetrics | 1 `TokenMessage{instance token}` | 1 `Metrics` | token |
 | GetClientMetrics | 1 `Client` | 1 `Metrics` (free) | client |
-| GetResourceAvailability | 1 `ResourceAvailabilityRequest` (1 `main`, the old `ArchitectureResources`, and 2 `devices`), 2 `Client` | 1 `ResourceAvailability` | client |
-| GetService | 1 Hash, 2 Client (send Client first) | 4 Hash, 5 Metadata, 6 Service | client |
+| GetResourceAvailability | 2 `Client`, 1 `ResourceAvailabilityRequest` (1 `main`, the old `ArchitectureResources`, and 2 `devices`) | 1 `ResourceAvailability` | client |
+| GetService | 2 Client, 1 Hash | 4 Hash, 5 Metadata, 6 Service | client |
 | ServiceTunnel | 1 `TokenMessage{token, slot, receipts}` or 2 `DescendantTunnel{token, instance_ref, slot, receipts, remaining_hops}`, then 0 bytes | 0 bytes, 2 `ExecutionReceipt` | token |
-| GetBalanceStatement | 1 `BalanceStatementRequest`, 2 `Client` | 1 `BalanceStatement` | client |
+| GetBalanceStatement | 2 `Client`, 1 `BalanceStatementRequest` | 1 `BalanceStatement` | client |
 | Observe | 1 `ObserveRequest{instance_id = instance token}` | 1 `ObserveEvent` (stream) | token |
 | Chat | 1 `ChatMessage` | 1 `ChatAck` | client in the message (a binding to a peer is optional; [support-chat.md](support-chat.md)) |
 | GetChatThread | 1 `ChatThreadRequest`, 2 `Client` | 1 `ChatThread` (free) | client |
@@ -258,10 +281,12 @@ Notes:
     `issued_at` is not before the old `expires_at`, or after the local end of the old challenge.
     For a challenge that is still valid, a new `PoWRequired` is `PowRejected`.
   - The app checks `PoWRequired.bibliography` (normal form, each reference in range, no cycle).
-  - A `Signed` `Client` with only the same `client_seed`, signed by the identity key of a peer, goes
-    first (index 2) and the `Client` last (index 1). The node binds the client to the peer if it
+  - The `Client` (index 1) goes first and a `Signed` (index 2) after it. The node reads the second
+    message only after it accepted the proof of work. A `Signed` `Client` with only the same
+    `client_seed`, signed by the identity key of a peer, binds the client to the peer if the node
     knows it. Else use `AssociateClient` later. The app sends it only when the caller gives an
-    identity seed (`celaut_wire::gateway::sign_client_binding`).
+    identity seed (`celaut_wire::gateway::sign_client_binding`), else the `Signed` is empty: the
+    request stays open (`block_skip`), so the node would wait for the message.
   - A new client gets free credit (`free_tier.CREDIT_MU_PER_NEW_CLIENT`, default 4 500 000 MU).
   - The `PoWRequired` can hold blocks. The app calls with `block_skip` (section 2), so the node
     does not send the blocks that the app holds.
@@ -312,7 +337,7 @@ Notes:
   (`nodo:protos/gateway_bee.py:185-189`, `nodo:src/gateway/iterables/observe_iterable.py`).
 - **ModifyServiceSystemResources** (`nodo:src/gateway/gateway.py`, `nodo:src/manager/hibernation.py`):
   hibernate and wake use this call. There is no other RPC. Send part 1 with `service_token`
-  (the instance token) and `max_sysreq`, and part 2 with the `Client` of the father. The
+  (the instance token) and `max_sysreq`, after part 2 with the `Client` of the father. The
   answer has the resources of the instance and its balance.
   - Hibernate: `max_sysreq.cpu_quota` or `mem_limit` is 0. The node sends the answer before
     the VM stops. The answer has 0 for CPU and RAM, so it does not give the old resources.
@@ -360,8 +385,8 @@ Notes:
    `nanoERG`, and `Payment.amount = nanoERG × mu_per_unit` MU: the node divides and
    rounds down, so it asks for that `nanoERG`.
 6. **`Payable`** with `Payment{deposit_token, contract (echo it unchanged), amount=MU}`
-   at 1 and `Client` at 2. The order does not matter: the node reads the whole request
-   (`parse_with_client`, `nodo:src/gateway/client_gate.py`). An accepted payment gives
+   at 1 and `Client` at 2. The `Client` goes first: the node checks it before it reads the
+   `Payment` (`nodo:src/gateway/client_gate.py`). An accepted payment gives
    an OK status and an empty answer (index 1 is `buffer.Empty`). A refused one gives an
    error status, "Error: payment not valid." (`Payable` in `nodo:src/gateway/gateway.py`,
    `validate_payment_process` in `nodo:src/payment_system/payment_process.py`, `_validate`
