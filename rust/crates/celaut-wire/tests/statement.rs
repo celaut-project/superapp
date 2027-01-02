@@ -856,12 +856,12 @@ async fn the_call_sends_one_request_and_gives_the_checked_statement() {
     assert_eq!(t.calls.load(Ordering::SeqCst), 1);
     let sent = t.sent.lock().unwrap();
     assert_eq!(sent[0].0, "GetBalanceStatement");
-    assert_eq!(sent[0].1[0].index, 1);
+    assert_eq!(sent[0].1[0].index, 2, "the Client is at index 2 and goes first");
+    assert_eq!(sent[0].1[1].index, 1);
     assert_eq!(
-        BalanceStatementRequest::decode(sent[0].1[0].data.as_slice()).unwrap(),
+        BalanceStatementRequest::decode(sent[0].1[1].data.as_slice()).unwrap(),
         request().to_proto().unwrap()
     );
-    assert_eq!(sent[0].1[1].index, 2, "the Client is at index 2");
 }
 
 #[tokio::test]

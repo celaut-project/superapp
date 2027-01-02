@@ -4,7 +4,7 @@
 # The files stay committed: Android and iOS builds cannot download at build time.
 
 nodo   = celaut-project/nodo
-commit = 370dcc2f2794dc792882610d804ec1da51d11f77
+commit = b6700d85c96171bcaf3a8c452795cc338af3e8b6
 
 # Protobuf files of the Gateway. The Rust code in rust/crates/celaut-proto/src/gen is generated from
 # them by "cargo run -p gen-protos".

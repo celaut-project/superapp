@@ -185,7 +185,8 @@ impl Transport for Fixed {
         _accepted: &[i32],
     ) -> Result<Vec<Part>, WireError> {
         assert_eq!(method, "GetBalanceStatement");
-        let request = BalanceStatementRequest::decode(parts[0].data.as_slice()).unwrap();
+        // The Client is the first part, the request the second one.
+        let request = BalanceStatementRequest::decode(parts[1].data.as_slice()).unwrap();
         let (from_seq, to_seq) = (request.from_seq, request.to_seq);
         self.sent.lock().unwrap().push(request);
         let mut answers = self.answers.lock().unwrap();

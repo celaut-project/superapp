@@ -89,10 +89,10 @@ async fn get_service_asks_with_the_hash_and_the_client_and_gives_the_buffers_as_
     let (method, parts, timeout) = &seen[0];
     assert_eq!(method, "GetService");
     assert_eq!(*timeout, SERVICE_TRANSFER_TIMEOUT);
-    assert_eq!(parts.iter().map(|p| p.index).collect::<Vec<_>>(), [1, 2]);
-    let hash = Hash::decode(parts[0].data.as_slice()).unwrap();
+    assert_eq!(parts.iter().map(|p| p.index).collect::<Vec<_>>(), [2, 1]);
+    let hash = Hash::decode(parts[1].data.as_slice()).unwrap();
     assert_eq!((hash.r#type.as_slice(), hash.value.as_slice()), (SHA3_256_TYPE.as_slice(), ID.as_slice()));
-    assert_eq!(Client::decode(parts[1].data.as_slice()).unwrap().client_id, "client-1");
+    assert_eq!(Client::decode(parts[0].data.as_slice()).unwrap().client_id, "client-1");
 }
 
 #[tokio::test]

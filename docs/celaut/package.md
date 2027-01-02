@@ -280,7 +280,7 @@ also shows its own size.
 
 ## Where the app gets a service
 
-1. **A node that has it.** `GetService` gives the indices 4, 5 and 6, the same as
+1. **A node that has it.** `GetService` gives the indices 4 and 5, the same as
    `StartService`, so the answer can go to another node as it is. A node that has the
    service is one that gave a quote, or one that refused for another reason (closed,
    no room, no credit). `GetService` needs a client id on that node.

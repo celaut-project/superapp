@@ -12,7 +12,7 @@
 //!
 //! The Python needs the packages of `nodo/bash/requirements.txt` (cryptography, grpcio,
 //! protobuf, mnemonic, bip32, ecdsa, PyYAML, psutil, netifaces2, tabulate, requests) and
-//! `bee_rpc` v0.0.2. nodo dev `e3d12301` was used.
+//! `bee_rpc` v0.0.10. nodo dev `b6700d85c` was used.
 
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};

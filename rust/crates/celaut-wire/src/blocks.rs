@@ -90,10 +90,10 @@ impl BlockStore for HeldBlocks {
 ///
 /// `block_skip` keeps the request open until the answer ends. A handler of nodo that reads the request
 /// to its end would wait for that. These handlers stop when they hold what they need
-/// (`nodo:src/gateway/client_gate.py`, `parse_with_client_skipping`). `IntroducePeer` and `Payable`
-/// stop at the `Client`, so the request must have one with a `client_id` (index 2). `GenerateClient`
-/// needs the `Client` (index 1) with the `client_seed`. `GetPeerInfo` and `ListPeers` read at most one
-/// message.
+/// (`nodo:src/gateway/client_gate.py`). `IntroducePeer` and `Payable` read the `Client` first and then
+/// one message, so the request must have a `Client` with a `client_id` (index 2). `GenerateClient`
+/// needs the `Client` (index 1) with the `client_seed`, and reads one `Signed` after it. `GetPeerInfo`
+/// and `ListPeers` read at most one message.
 pub fn wants_block_skip(method: &str, parts: &[bee_rpc::frame::Part]) -> bool {
     let has = |index: i32| parts.iter().any(|p| p.index == index && !p.data.is_empty());
     match method {

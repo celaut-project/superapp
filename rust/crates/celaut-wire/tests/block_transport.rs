@@ -349,7 +349,7 @@ async fn payable_with_a_held_bibliography_sends_fewer_bytes() {
     let payment = payment_with_big_text(size);
     let parts = |payment: &Payment| {
         let client = Client { client_id: "client-1".into(), ..Default::default() };
-        vec![Part::new(1, payment.encode_to_vec()), Part::new(2, client.encode_to_vec())]
+        vec![Part::new(2, client.encode_to_vec()), Part::new(1, payment.encode_to_vec())]
     };
     let mut big_text = HeldBlocks::empty();
     if let Some(FormalKind::Text(text)) = &payment.bibliography[0].parts[0].part {

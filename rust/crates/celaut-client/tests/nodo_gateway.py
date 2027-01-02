@@ -1,6 +1,6 @@
 """Run the real nodo Gateway on a TLS port, for the integration test of celaut-client.
 
-Run from any directory, with a nodo checkout on the path (nodo dev e3d12301 was used):
+Run from any directory, with a nodo checkout on the path (nodo dev b6700d85c was used):
 
     PYTHONPATH=<nodo> python3 nodo_gateway.py [--free-clients N]
 
@@ -15,8 +15,8 @@ It prints one line, `READY <port> <peer_id>`, and serves until it is stopped. Wi
 `--free-clients` it also prints `POW_REQUIRED difficulty=<n>` when it asks for a proof of
 work, and `CLIENT_CREATED` when it makes a client.
 
-`--free-clients N` sets `free_tier.MAX_WORK_FREE_CLIENTS_PER_DIFFICULTY`. With a small N and
-N clients already made, the node asks for a proof of work.
+`--free-clients N` sets `free_tier.WORK_FREE_CLIENTS` and `free_tier.CLIENTS_PER_DIFFICULTY_STEP`.
+With a small N and N clients already made, the node asks for a proof of work.
 """
 import sys
 import threading
@@ -66,15 +66,17 @@ def main():
         import src.gateway.gateway as gateway_module
         import src.manager.manager as manager
         per_difficulty = int(sys.argv[sys.argv.index("--free-clients") + 1])
-        manager.max_work_free_clients_per_difficulty = lambda: per_difficulty
+        manager.work_free_clients = lambda: per_difficulty
+        manager.clients_per_difficulty_step = lambda: per_difficulty
         original = gateway_module.generate_client_or_pow_required
 
         def reporting(**kwargs):
             answer = original(**kwargs)
-            if isinstance(answer, celaut_pb2.PoWRequired):
-                print(f"POW_REQUIRED difficulty={answer.difficulty}", flush=True)
-            else:
+            # A PoWRequired can be a wrapper of nodo that keeps its texts on disk.
+            if isinstance(answer, celaut_pb2.Client):
                 print("CLIENT_CREATED", flush=True)
+            else:
+                print(f"POW_REQUIRED difficulty={answer.difficulty}", flush=True)
             return answer
 
         gateway_module.generate_client_or_pow_required = reporting

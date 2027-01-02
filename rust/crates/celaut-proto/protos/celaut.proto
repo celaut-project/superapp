@@ -576,7 +576,9 @@ message Configuration {
     // does not spend. If the build does not fit in the amount, or if the balance that
     // is left is less than what the conditions of the offer need, the node rejects the
     // start and charges nothing. If it is absent or zero, the node uses
-    // EstimatedCost.cost plus a default balance that it calculates.
+    // EstimatedCost.cost plus a default balance that it calculates. When a start fails,
+    // the node can keep all of this amount although no instance started (the RPC
+    // StartService).
     optional Amount initial_mu = 2;
     // Settings of the start, from the caller: a list of Policy in a requirement. A node
     // that does not know a setting, or does not understand its value, refuses the start.
@@ -873,12 +875,12 @@ message Signed {
 // Client that has only the client_id (or, in GenerateClient, only the client_seed),
 // signed by the identity key of that peer.
 message Client {
-    // The identifier of the client: 64 lowercase hexadecimal characters. The node
-    // makes it in GenerateClient, as the 32 characters of a UUID4 and a 32-character
-    // tag that only the node can compute. The caller does not choose it: it uses the
-    // one that the node returns. A node that gets a client_id of another node does not
-    // read its parts. Every request but GenerateClient has this field. GenerateClient
-    // does not read it.
+    // The identifier of the client: 64 lowercase hexadecimal characters, after an
+    // optional prefix that the node chose. The node makes the 64 characters as the 32
+    // characters of a UUID4 and a 32-character tag that only the node can compute. The
+    // caller does not choose the identifier: it uses the one that the node returns. A
+    // node that gets a client_id of another node does not read its parts. Every request
+    // but GenerateClient has this field. GenerateClient does not read it.
     string client_id = 1;
     // The challenge of a PoWRequired, without a change. Only in the GenerateClient
     // request that answers a PoWRequired.
@@ -993,6 +995,11 @@ message Peer {
 // off when the term is absent, the term is a condition. If the caller is equal or worse
 // off when the term is absent, the term is a promise. The node writes the conditions
 // and the promises of the offer that it keeps in the start movement of the instance.
+//
+// An instance keeps the conditions and the promises of the offer that it started with
+// for all its life. If it started with no valid offer, they are those that the node
+// offered at the time of the start. A later change of what the node offers applies only
+// to later offers.
 message EstimatedCost {
     // The cost that the start spends, in MU. It is the cost to build the service, plus
     // the cost to build its initial children. It does not include a balance, for the
@@ -1057,7 +1064,7 @@ message EstimatedCost {
 //   * after the first start failed, the node refuses with FAILED_PRECONDITION and the
 //     error of that start.
 // A request that the node answers from its reference needs no service: a Client and a
-// StartReference are enough. The StartReference must come before the hashes of the
+// StartReference are enough. The Client is first, as in each request. The StartReference must come before the hashes of the
 // service: the node can begin the start at the first one, and a reference that comes
 // after that is ignored.
 //
@@ -1185,9 +1192,19 @@ message ModifyDepositInput {
     string service_token = 2;
 }
 
+// The size of one shared directory of an instance.
+message ShareSize {
+    // The path of the directory, which names the share: a path does not repeat in a
+    // service.
+    string path = 1;
+    // The size of the share, in bytes.
+    uint64 size = 2;
+}
+
 // The request of ModifyServiceSystemResources. A node that cannot change a resource of a
 // running instance refuses the request, and its reason names the descriptor of that
-// resource.
+// resource. The disk is the exception: a node that does not resize a disk answers with
+// the values that the instance has, with no error.
 message ModifyServiceSystemResourcesInput {
     // The resources that the instance asks for, as a list of Quantity with only
     // descriptors of resources. A resource that is not in the list keeps the value of
@@ -1215,9 +1232,17 @@ message ModifyServiceSystemResourcesInput {
     // A node that cannot hibernate the instance refuses, and gives the reason. See
     // InstanceState.
     optional bool hibernated = 4;
+    // New sizes of shared directories of the instance. A share that is not in the list
+    // keeps its size. The disk in resources is the total, shares included: it is not
+    // more than at_most, and the image is that total less the shares. No part can
+    // become smaller than the data that it holds. The exporter, or its parent with the
+    // token, can ask; a guest cannot. A network share does not change its size while it
+    // exists. A node that does not resize a disk answers with the previous sizes, with
+    // no error.
+    repeated ShareSize shares = 5;
     // The bibliography of the request: the descriptors that the reference parts of its
     // descriptors point to, at any depth. It has the rules of Descriptor.
-    repeated Descriptor bibliography = 5;
+    repeated Descriptor bibliography = 6;
 }
 
 // A change of the devices of an instance. The node never changes a device that the
@@ -1318,7 +1343,9 @@ message AttachedDevice {
 //
 // The node charges a hibernated instance for the state that it keeps, at a Rate of
 // Peer.rates. The descriptor of that rate defines the base of the charge, for example
-// the size of the kept state. How long the node keeps a hibernated instance that cannot
+// the size of the kept state. It charges it for each instance with no process, also one
+// that it stopped on its own decision, except when the cause is a fault of the node:
+// then it charges nothing. How long the node keeps a hibernated instance that cannot
 // pay is a promise of the offer (EstimatedCost.promises). With no such promise, the
 // caller assumes none: the node can stop the instance.
 message InstanceState {
@@ -1335,9 +1362,12 @@ message InstanceState {
     // The addresses of the instance now. They can change when the node places the
     // instance again.
     Instance instance = 5;
+    // The shared directories of the instance that are a part of its disk (the ones that
+    // it exports, and the network shares that it is a member of), with their sizes now.
+    repeated ShareSize shares = 6;
     // The bibliography of the state: the descriptors that the reference parts of its
     // descriptors point to, at any depth. It has the rules of Descriptor.
-    repeated Descriptor bibliography = 6;
+    repeated Descriptor bibliography = 7;
 }
 
 // The answer of GetResourceAvailability.
@@ -1378,7 +1408,8 @@ message NetworkResolutionRequest {
 
 // The request of LocateShare: a network share. Two network shares are the same only if
 // the descriptors of their domains are equal (see Descriptor), and the values of their
-// domains, their names, their env and their env_value have the same bytes.
+// domains, their names, their env and their env_value have the same bytes, and their
+// sizes are equal. A request with no size matches a share of any size.
 message ShareLocationRequest {
     // The domain of the share: the descriptor and the value of Service.Network.domain,
     // after the node applies the settings of the network. Required, and it has at least
@@ -1392,11 +1423,14 @@ message ShareLocationRequest {
     // The value of that variable. Empty if the share has no variable, or if the
     // variable has no value.
     bytes env_value = 4;
+    // The size of the share, in bytes: it is a part of its identity. Absent: the caller
+    // declares no size and asks for a share of any size.
+    optional uint64 size = 5;
     // The descriptors that the reference parts of the descriptors of domain point to,
     // at any depth. It has the rules of Service.bibliography: the caller chooses the
     // order, and the order has no meaning. The node validates it and refuses a request
     // whose bibliography is not valid. See Descriptor.
-    repeated Descriptor bibliography = 5;
+    repeated Descriptor bibliography = 6;
 }
 
 // The answer of LocateShare.
@@ -1687,6 +1721,10 @@ message DescriptorPair {
 // descriptors. A reader takes the first descriptor of the object. It replaces each
 // reference to the old descriptor of a pair by a reference to the new one. It does not
 // replace any other part. It does this one time: it does not replace again in the result.
+// Each pair must replace one reference or more in the parts of the first descriptor,
+// also a pair of two equal descriptors. A reference in a bibliography entry that the
+// first descriptor names does not count. If one pair replaces nothing, the reader
+// refuses the derivation.
 // The result must be equal to the second descriptor of the object by structure. The
 // opinion does not affirm a pair. The reader must accept each pair as a synonym, by its
 // own decision. One subset claim is not sufficient. A pair of two equal descriptors needs
@@ -1754,23 +1792,44 @@ message ReputationProof {
 // celaut-gateway layer of each address gives, for each RPC, the message type at each
 // bee-rpc index and the kind of authentication (its line rpc.<method>), and what the
 // node checks for each kind (its lines auth.<kind>). A node refuses a request with a
-// status code. A message that a node signs travels as a Signed.
+// status code. A message that a node signs travels as a Signed. In each RPC that
+// identifies its caller with a Client, the Client is the first message of the request:
+// the node checks it before it reads the rest, and it saves nothing for a caller that it
+// does not identify. GenerateClient makes the Client: there the node checks the proof of work of the first message
+// before it reads the rest. In ServiceTunnel, the message with the token of the instance is
+// first, and the node checks it before it reads anything else.
 service Gateway {
-    // Starts a service. The caller sends a Client and the service as content hashes or as
-    // the full Service. It can also send a Configuration, a RecursionGuard and a
+    // Starts a service. The caller sends a Client first, and the service as content hashes or
+    // as the full Service. It can also send a Configuration, a RecursionGuard and a
     // StartReference. The node returns a ServiceInstance. The node can start the service
     // on a peer and give the addresses of that instance. If the node does not have the
     // service and the caller does not send it, the node refuses with an error. When the
     // node refuses because it does not know a descriptor, the details of the error status
     // carry each such descriptor (the celaut-gateway layer gives the form).
+    //
+    // The error status of the call can say that the call started no instance (the
+    // celaut-gateway layer gives the form). The node says it only if it knows that no
+    // instance ran, on it or on a peer that it asked, and that it gave back to the caller
+    // each charge of the call. A caller that gets an error without it must assume that an
+    // instance can have run, and that the node can keep the charge.
+    //
+    // When a start fails, the node can keep all of Configuration.initial_mu, not only the
+    // cost of the build, also when no instance started. The node gives the charge back
+    // when it knows that no instance ran and that the failure is its own.
     rpc StartService(stream buffer.Buffer) returns (stream buffer.Buffer) {}
     // Stops an instance. The TokenMessage gives the instance token. If the parent of
-    // the instance is a client, the request must also have that Client. The node gives
+    // the instance is a client, the request must also have that Client, first. The node gives
     // the unused balance back to the parent, and returns a Refund with that amount. If
     // the node does not know the token, the Refund is 0.
+    //
+    // The node answers only when the instance is stopped. If the service declared a stop
+    // notice, the call can wait until the end of the notice, or until the service ends
+    // before it. The call returns an error when the node cannot stop the instance. Then
+    // the instance can still run and the node still charges it. The node can stop the
+    // instance later, and then it gives the unused balance back to the parent.
     rpc StopService(stream buffer.Buffer) returns (stream buffer.Buffer) {}
     // Changes the balance of an instance (ModifyDepositInput). If the parent is a
-    // client, the request must also have that Client, for a positive and for a negative
+    // client, the request must also have that Client, first, for a positive and for a negative
     // difference. The node returns an Ack.
     rpc ModifyDeposit(stream buffer.Buffer) returns (stream buffer.Buffer) {}
     // Returns the Signed Peer of the node.
@@ -1788,6 +1847,15 @@ service Gateway {
     // takes with GetReputationProofs, and can refuse the call before it reads the proof.
     // The answer is an Ack. A node that does not accept pushed proofs refuses every call.
     rpc PushReputationProof(stream buffer.Buffer) returns (stream buffer.Buffer) {}
+    // Returns one object that the node publishes, by its digest. The caller sends a Client
+    // and a Hash. The answer is the bytes of the object: their digest, with the
+    // algorithm of Hash.type, is Hash.value. The caller checks this and does not trust the
+    // node. The node gives only the objects that it publishes for others to read: for
+    // example the Signed of a claim that it published on a ledger. If the node does not
+    // publish an object with that digest, or does not know the hash type, it refuses with
+    // NOT_FOUND. The node can limit the calls and the bytes of a caller, and the caller
+    // can limit the size of the answer.
+    rpc GetObject(stream buffer.Buffer) returns (stream buffer.Buffer) {}
 
     // Takes a NetworkResolutionRequest and returns the addresses of the members of that
     // network that the node can find. The node does not ask other nodes. The answer is
@@ -1804,18 +1872,21 @@ service Gateway {
     // holds no such share, and this is not an error. The node does not ask other nodes.
     // It never reports a share from a parent to its children.
     rpc LocateShare(stream buffer.Buffer) returns (stream buffer.Buffer) {}
-    // Sends the Signed Peer of the caller, with a Client. The node returns an Ack:
+    // Sends a Client, and then the Signed Peer of the caller. The node returns an Ack:
     // accepted is true if the node knows the caller now.
     rpc IntroducePeer(stream buffer.Buffer) returns (stream buffer.Buffer) {}
-    // Returns a new Client. The caller sends a Client with a client_seed (required), and
-    // optionally a Signed Client with the same client_seed to bind the client to a peer.
+    // Returns a new Client. The caller sends a Client with a client_seed (required) as the
+    // first message, and then a Signed Client with the same client_seed to bind the client
+    // to a peer, or an empty Signed if it has no binding. The node checks the proof of work
+    // of the Client before it reads the second message.
     // The node binds it only if it already knows that peer: if not, use AssociateClient
     // later. If the node needs a proof of work, it returns a PoWRequired. Then the caller
     // sends the Client again, with the same client_seed, the challenge and a solution.
     // The Client that the node returns has the client_id to use from then on.
     rpc GenerateClient(stream buffer.Buffer) returns (stream buffer.Buffer) {}
     // Binds a client_id to the identity of the caller, after IntroducePeer stored the
-    // caller as a peer. The caller sends a Signed Client. The node returns an Ack.
+    // caller as a peer. The caller sends the Client, and then a Signed Client. The node
+    // returns an Ack.
     rpc AssociateClient(stream buffer.Buffer) returns (stream buffer.Buffer) {}
     // Returns a TokenMessage with a new deposit token for the client. A local instance
     // of the node can call it with an empty client_id: the token then pays into the
@@ -1829,7 +1900,7 @@ service Gateway {
     // Changes the resources and the devices of an instance, and hibernates or wakes it
     // (see ModifyServiceSystemResourcesInput). A local instance of the node can call it
     // for itself: the node identifies it by its address. Anyone can call it for another
-    // instance with its service_token (and the Client of its parent, if the parent is a
+    // instance with its service_token (and the Client of its parent, first, if the parent is a
     // client). The node takes a fee from the balance of the instance that changes. It
     // returns the InstanceState.
     rpc ModifyServiceSystemResources(stream buffer.Buffer) returns (stream buffer.Buffer) {}
@@ -1863,7 +1934,8 @@ service Gateway {
     // delegated to another node.
     rpc GetBalanceStatement(stream buffer.Buffer) returns (stream buffer.Buffer) {}
     // Opens a byte stream to a declared slot of an instance. The caller sends a
-    // TunnelRequest, and then each side sends raw bytes. For a slot with a stream
+    // TunnelRequest first: it has the token of the instance, and the node checks it before
+    // it reads anything else. Then each side sends raw bytes. For a slot with a stream
     // transport, when the stream of the caller stops, the node closes the write side of
     // the connection to the service. For a slot with a datagram transport, each message
     // is one datagram. The node takes the traffic cost from the balance of the instance.

@@ -7,7 +7,7 @@
 //!   cargo test -p celaut-client --test nodo_service -- --ignored --test-threads=1
 //! ```
 //!
-//! nodo master `5649c2c` (2026-10-15) with bee_rpc v0.0.2 was used.
+//! nodo dev `b6700d85c` with bee_rpc v0.0.10 was used.
 
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
@@ -165,11 +165,11 @@ async fn a_service_goes_from_the_phone_to_node_a_then_from_node_a_to_node_b() {
     assert_eq!((info.layout, info.service_id, info.has_service), (Layout::Gateway, Some(id), true));
 
     // A transfer to node B that is cut in the middle of the Service: B refuses it.
-    let six = framed
+    let service_at = framed
         .iter()
-        .position(|b| b.head.as_ref().is_some_and(|h| h.index == 6))
+        .position(|b| b.head.as_ref().is_some_and(|h| h.index == 5))
         .expect("a Service part");
-    let cut_at = six + (framed.len() - six) / 2;
+    let cut_at = service_at + (framed.len() - service_at) / 2;
     let mut cut: Vec<Result<Buffer, WireError>> = framed.iter().take(cut_at).cloned().map(Ok).collect();
     cut.push(Err(WireError::Relay("the file is cut".into())));
     let error = sb
@@ -202,13 +202,13 @@ async fn a_service_goes_from_the_phone_to_node_a_then_from_node_a_to_node_b() {
     }
     let from_b = dir.join("from-b.bee");
     get(&sb, id, &from_b).await.expect("node B gives the service");
-    let mut parser = Parser::new(ParseOptions::accepting([4, 5, 6]));
+    let mut parser = Parser::new(ParseOptions::accepting([4, 5]));
     let mut parts = Vec::new();
     for b in buffers_of(&from_b).await {
         parts.extend(parser.push(b).unwrap());
     }
     parts.extend(parser.finish().unwrap());
-    let got = parts.iter().find(|p| p.index == 6).expect("a Service part");
+    let got = parts.iter().find(|p| p.index == 5).expect("a Service part");
     assert!(got.data == service, "node B has the service that the phone gave to node A");
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -219,11 +219,11 @@ async fn a_first_transfer_cut_in_the_service_is_not_stored() {
     let node = start();
     let s = session(&node).await;
     let (id, _service, buffers) = package(2, 3 * 1024 * 1024);
-    let six = buffers
+    let service_at = buffers
         .iter()
-        .position(|b| b.head.as_ref().is_some_and(|h| h.index == 6))
+        .position(|b| b.head.as_ref().is_some_and(|h| h.index == 5))
         .unwrap();
-    let mut items: Vec<Result<Buffer, WireError>> = buffers.into_iter().take(six + 2).map(Ok).collect();
+    let mut items: Vec<Result<Buffer, WireError>> = buffers.into_iter().take(service_at + 2).map(Ok).collect();
     items.push(Err(WireError::Relay("the file is cut".into())));
     let error = s
         .quote_with_service(id, Configuration::default(), stream(items), &Skips::new())
