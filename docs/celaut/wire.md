@@ -237,23 +237,25 @@ has one: the node checks it before it reads the rest.
 | RPC | Request indices | Response indices | Auth |
 |---|---|---|---|
 | GenerateClient | 1 `Client` (with `client_seed`), 2 `Signed` `Client` (empty: no binding) | 1 `Client` or 2 `PoWRequired` | none |
-| GetPeerInfo | 1 `Client` | 1 `Peer` | client |
+| GetPeerInfo | 1 `Client` | 1 `Signed` `Peer` | client |
 | GenerateDepositToken | 1 `Client` | 1 `TokenMessage` | client |
 | Payable | 2 `Client`, 1 `Payment` | 1 `buffer.Empty` | client |
-| GetServiceEstimatedCost | 1 Client, 2 RecursionGuard, 3 Configuration, 4 `Metadata.HashTag.Hash`, 5 Metadata, 6 Service | signal, then 1 `EstimatedCost` | client |
+| GetServiceEstimatedCost | 1 `Client`, 2 `RecursionGuard`, 3 `Configuration`, 4 `celaut.Hash`, 5 `Service`, 6 `StartReference` | signal, then 1 `Signed` `EstimatedCost` | client |
 | StartService | same as above | signal, then 1 `ServiceInstance` (with the start receipt, [receipts.md](receipts.md)) | client |
 | StopService | 2 `Client` (the father), 1 `TokenMessage{instance token}` | 1 `Refund` | token+client |
-| ModifyDeposit | 2 `Client` (the father), 1 `ModifyDepositInput` | 1 `ModifyDepositOutput` | token+client |
-| ModifyServiceSystemResources | 2 `Client` (the father), 1 `ModifyServiceSystemResourcesInput` (with `service_token`) | 1 `ModifyServiceSystemResourcesOutput` | token+client |
-| GetMetrics | 1 `TokenMessage{instance token}` | 1 `Metrics` | token |
-| GetClientMetrics | 1 `Client` | 1 `Metrics` (free) | client |
+| ModifyDeposit | 2 `Client` (the father), 1 `ModifyDepositInput` | 1 `Ack` | token+client |
+| ModifyServiceSystemResources | 2 `Client` (the father), 1 `ModifyServiceSystemResourcesInput` (with `service_token`) | 1 `InstanceState` | token+client |
+| GetMetrics | 1 `TokenMessage{instance token}` | 1 `InstanceState` | token |
+| GetClientMetrics | 1 `Client` | 1 `Amount` (free) | client |
 | GetResourceAvailability | 2 `Client`, 1 `ResourceAvailabilityRequest` (1 `main`, the old `ArchitectureResources`, and 2 `devices`) | 1 `ResourceAvailability` | client |
-| GetService | 2 Client, 1 Hash | 4 Hash, 5 Metadata, 6 Service | client |
-| ServiceTunnel | 1 `TokenMessage{token, slot, receipts}` or 2 `DescendantTunnel{token, instance_ref, slot, receipts, remaining_hops}`, then 0 bytes | 0 bytes, 2 `ExecutionReceipt` | token |
-| GetBalanceStatement | 2 `Client`, 1 `BalanceStatementRequest` | 1 `BalanceStatement` | client |
-| Observe | 1 `ObserveRequest{instance_id = instance token}` | 1 `ObserveEvent` (stream) | token |
-| Chat | 1 `ChatMessage` | 1 `ChatAck` | client in the message (a binding to a peer is optional; [support-chat.md](support-chat.md)) |
-| GetChatThread | 1 `ChatThreadRequest`, 2 `Client` | 1 `ChatThread` (free) | client |
+| GetService | 2 `Client`, 1 `celaut.Hash` | 4 `celaut.Hash`, 5 `Service` | client |
+| ServiceTunnel | 1 `TunnelRequest{token, instance_ref, port, policies}` (or 3 `TunnelAddress`), then 0 bytes | 0 bytes, 2 `Signed` `TunnelCheckpoint` | token |
+| GetBalanceStatement | 2 `Client`, 1 `BalanceStatementRequest` | 1 `Signed` `BalanceStatement` | client |
+
+The table has the RPCs of the Gateway that matter to the app (`nodo:protos/gateway_bee.py`,
+`GATEWAY_RPCS`). The observation and the support chat are not among them: they are the gRPC services
+`celaut.observe.Observe` (`Watch`) and `celaut.chat.Chat` (`Send`, `GetThread`) of the node, with no
+bee-rpc.
 
 Notes:
 
@@ -314,18 +316,18 @@ Notes:
     by their text, and a repeated key stays. The Rust port is in
     `rust/crates/celaut-client/src/peer.rs`, with vectors made by the nodo code.
 - **StartService / GetServiceEstimatedCost** (`nodo:src/gateway/iterables/abstract_input_service_iterable.py`):
-  send in this order: Client, `RecursionGuard{token: "", remaining_hops: 1}`,
-  Configuration, then one Hash per hash type. Send Metadata and Service only if the
+  send in this order: Client (1), `RecursionGuard` with one remaining hop (2),
+  Configuration (3), then one Hash per hash type (4). Send the Service (5) only if the
   node asks (no signal). The node starts the work on the message that makes the
-  service known (a Hash or the Metadata when the node has the service, else the
-  Service). Then it sends the signal, and after it the reply. It ignores a
+  service known (a Hash when the node has the service, else the Service). Then it sends the
+  signal, and after it the reply. It ignores a
   Configuration or a RecursionGuard that comes later (lines 118-138 and 194-231). For a
   quote, nodo sends only Client, Configuration and the hashes. StartService charges
   `Configuration.initial_mu` from the client balance: the `cost` of the quote (the builds,
   nodo#636) plus the balance of the instance, at least one maintenance period. With no
   `initial_mu`, it charges `cost` plus its default balance
   (`deposits.DEFAULT_INITIAL_PERIODS` periods; [balancer.md](balancer.md)). After the reply, half-close.
-- **RecursionGuard:** `remaining_hops: 1` makes the node run the service itself. It
+- **RecursionGuard:** one remaining hop makes the node run the service itself. It
   does not delegate it. A light client must send it: a delegated instance has no path
   for a phone (see the next item).
 - **ServiceInstance.instance.uri_slot[].uri** can be empty (no host ports). Then use
@@ -334,7 +336,7 @@ Notes:
   gives an alias token, and ServiceTunnel refuses it. A delegated instance is not
   reachable from the app.
 - **Observe** takes the instance token in `ObserveRequest.instance_id`
-  (`nodo:protos/gateway_bee.py:185-189`, `nodo:src/gateway/iterables/observe_iterable.py`).
+  (`nodo:src/gateway/extension_services.py`).
 - **ModifyServiceSystemResources** (`nodo:src/gateway/gateway.py`, `nodo:src/manager/hibernation.py`):
   hibernate and wake use this call. There is no other RPC. Send part 1 with `service_token`
   (the instance token) and `max_sysreq`, after part 2 with the `Client` of the father. The
@@ -350,7 +352,7 @@ Notes:
     hibernates the instance. This is from the nodo source, and no live node confirmed it.
   - The instance pays the call fee (`modify_resources_mu`), not the caller. A call that the
     node refuses after the charge is refunded.
-  - No RPC says that an instance is hibernated. `GetMetrics.suspended` is false for it.
+  - `InstanceState.hibernated` says that an instance is hibernated.
   - The node refuses an instance with a shared filesystem, and an instance that it cannot
     start again from its own disk. A delegated instance (alias token) gets "no local
     instance with that token". A node older than `service_token` ignores the field.
@@ -438,18 +440,17 @@ Notes:
 
 ## 5. ServiceTunnel bytes
 
-- Request: `Buffer{head{1}, chunk=TokenMessage{token, slot="<internal port>", receipts=true}, separator}`,
+- Request: `Buffer{head{1}, chunk=TunnelRequest{token, port=<internal port>, policies=<receipts>}, separator}`,
   then each payload as `Buffer{head{0}, chunk, separator}` (`head.index=0` is required).
 - Response: `Buffer{head{0}, chunk (64 KiB or less), separator}`.
 - The node also sends the signed checkpoints of the execution receipt (nodo#419). Each is
-  `Buffer{head{2}, chunk=ExecutionReceipt, separator}`.
+  `Buffer{head{2}, chunk=Signed TunnelCheckpoint, separator}`.
 - The client always asks for the receipts. It accepts index 2 also when it did not ask.
   See [receipts.md](receipts.md).
 - TCP: message boundaries carry no meaning. UDP: one message = one datagram.
-- To reach a descendant, send `DescendantTunnel` at index 2 in place of the `TokenMessage`
-  at index 1: the token of an ancestor, the `instance_ref` of the descendant, the slot, the
-  receipts flag and `remaining_hops`. The errors, the receipt naming and the answer of a
-  node that does not know index 2 are in [descendants.md](descendants.md).
+- To reach a descendant, send a `TunnelRequest` with the token of an ancestor, the
+  `instance_ref` of the descendant, the slot, the receipts setting and `remaining_hops`. The
+  errors and the receipt naming are in [descendants.md](descendants.md).
 - Half-closing the request closes the write side of the TCP connection to the service.
 
 ## 6. Node address in a QR code

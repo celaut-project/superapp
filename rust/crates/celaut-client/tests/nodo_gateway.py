@@ -1,6 +1,6 @@
 """Run the real nodo Gateway on a TLS port, for the integration test of celaut-client.
 
-Run from any directory, with a nodo checkout on the path (nodo dev e3d12301 was used):
+Run from any directory, with a nodo checkout on the path (nodo dev b6700d85c was used):
 
     PYTHONPATH=<nodo> python3 nodo_gateway.py [--free-clients N]
 

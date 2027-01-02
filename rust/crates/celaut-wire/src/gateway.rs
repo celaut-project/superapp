@@ -233,7 +233,7 @@ fn find<M: Message + Default>(answer: &[Part], index: i32, what: &str) -> Result
 pub const SERVICE_TRANSFER_TIMEOUT: Duration = Duration::from_secs(3600);
 
 /// `GetService`: the service with the id `service_id`, as the Buffers of the answer:
-/// the hashes (index 4), the Metadata (5) and the Service (6) with its blocks. These are
+/// the hashes (index 4) and the Service (5) with its blocks. These are
 /// the indices of `StartService`, so the Buffers can go to another node as they are.
 /// A node that does not have the service answers nothing.
 pub async fn get_service_raw<T: Transport>(
@@ -283,7 +283,7 @@ pub async fn get_service_skippable<T: Transport>(
 }
 
 /// `GetServiceEstimatedCost` with the service: the request parts, then `service` (the
-/// Buffers of a service with the `StartService` indices 4, 5 and 6). The node stores the
+/// Buffers of a service with the `StartService` indices 4 and 5). The node stores the
 /// service, so later calls need only its hash. If `service` fails, the node refuses the
 /// request and the error is [`WireError::Relay`].
 ///
